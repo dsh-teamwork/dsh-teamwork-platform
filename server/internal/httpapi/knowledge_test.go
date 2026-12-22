@@ -88,6 +88,76 @@ func TestKnowledgeIsReadByWhomItsSpaceAdmits(t *testing.T) {
 	})
 }
 
+func TestKnowledgeSettingsFollowTheOwnerNotEveryEditor(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, aID, _ := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID + "/knowledge"
+		created := must(t, admin.post(base+"/spaces", map[string]string{"name": "Guides"}), 201)
+		if created["description"] != "" || created["canManage"] != true {
+			t.Fatalf("new space: %v", created)
+		}
+		space := base + "/spaces/" + created["id"].(string)
+		refused(t, "the owner's agent changes settings", e.pluginFor(admin).send("PATCH", space, map[string]string{"description": "override"}), 403, "knowledge_not_editor")
+		policy := map[string]any{"reading": "members", "editors": []string{aID}}
+		must(t, admin.send("PUT", space+"/access", policy), 200)
+		for _, attrs := range []map[string]string{{"ownerId": aID}, {"edits": "direct"}, {"description": "grant access"}} {
+			refused(t, "editor changes settings", a.send("PATCH", space, attrs), 403, "knowledge_not_editor")
+		}
+		refused(t, "editor replaces access", a.send("PUT", space+"/access", policy), 403, "knowledge_not_editor")
+		refused(t, "editor deletes space", a.send("DELETE", space, nil), 403, "knowledge_not_editor")
+		refused(t, "nonreader changes description", b.send("PATCH", space, map[string]string{"description": "hidden"}), 404, "knowledge_not_found")
+		const guide = "Team guides\nNot instructions."
+		must(t, admin.send("PATCH", space, map[string]string{"description": "  " + guide + "  "}), 204)
+		read := func() map[string]any { return must(t, a.get(base), 200)["spaces"].([]any)[0].(map[string]any) }
+		if sp := read(); sp["description"] != guide || sp["canEdit"] != true || sp["canManage"] != false {
+			t.Fatalf("editor must read, not control, the description: %v", sp)
+		}
+		if got := spaceIDs(t, e.pluginFor(b).get(base)); len(got) != 0 {
+			t.Fatalf("hidden space leaked: %v", got)
+		}
+		must(t, admin.send("PATCH", space, map[string]string{"ownerId": aID}), 204)
+		if sp := read(); sp["canManage"] != true || sp["description"] != guide {
+			t.Fatalf("transfer lost settings: %v", sp)
+		}
+		refused(t, "owner must transfer before removing their edit grant", a.send("PUT", space+"/access", map[string]any{"reading": "members"}), 400, "knowledge_owner_not_editor")
+		must(t, a.send("PUT", space+"/access", policy), 200)
+		full := strings.Repeat("\U0001f4d6", 4000)
+		must(t, a.send("PATCH", space, map[string]string{"description": full}), 204)
+		refused(t, "overlength description", a.send("PATCH", space, map[string]string{"description": full + "x"}), 400, "invalid_request")
+		if got := must(t, e.pluginFor(a).get(base), 200)["spaces"].([]any)[0].(map[string]any)["description"]; got != full {
+			t.Fatal("agent did not receive the saved description")
+		}
+		must(t, a.send("PATCH", space, map[string]string{"description": ""}), 204)
+		if read()["description"] != "" {
+			t.Fatal("owner could not clear description")
+		}
+	})
+}
+
+func TestKnowledgeReviewOnlySurvivesPolicyChange(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, _, _, _, _ := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, admin.post(base+"/spaces", map[string]string{"name": "Guides"}), 201)["id"].(string)
+		doc := base + "/documents/" + must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "title": "Guide", "text": "original"}), 201)["id"].(string)
+		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]string{"edits": "review"}), 204)
+		agent := e.pluginFor(admin)
+		if got := must(t, agent.get(doc), 200); got["canEdit"] != false {
+			t.Fatal("agent can directly edit a review-only space")
+		}
+		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]string{"edits": "direct"}), 204)
+		proposal := must(t, agent.post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "suggested", "reviewOnly": true}), 201)
+		if proposal["state"] != "pending" || proposal["canDecide"] != false || must(t, admin.get(doc), 200)["text"] != "original" {
+			t.Fatal("a suggestion became a direct write after a policy change")
+		}
+		decision := base + "/proposals/" + proposal["id"].(string) + "/accept"
+		refused(t, "an agent cannot approve its own suggestion", agent.post(decision, nil), 403, "knowledge_space_reviews")
+		must(t, admin.post(decision, nil), 200)
+	})
+}
+
 func TestKnowledgeChangesOnlyThroughAnEditor(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
@@ -111,7 +181,6 @@ func TestKnowledgeChangesOnlyThroughAnEditor(t *testing.T) {
 		pa := e.pluginFor(a).as(map[string]string{"Teamwork-Session": "s-1", "Teamwork-Computer": "MacBook"})
 		refused(t, "an agent saves", pa.post(doc+"/versions", map[string]any{"baseVersion": 1, "text": "agent's"}), 403, "knowledge_space_reviews")
 		refused(t, "an agent renames", pa.send("PATCH", doc, map[string]any{"title": "X"}), 403, "knowledge_space_reviews")
-		refused(t, "an agent comments", pa.post(doc+"/comments", map[string]any{"version": 1, "body": "x"}), 403, "knowledge_space_reviews")
 		fromAgent := must(t, pa.post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "agent's"}), 201)
 		if fromAgent["actor"] != "agent" || fromAgent["client"] != "plugin" || fromAgent["computer"] != "MacBook" || fromAgent["state"] != "pending" {
 			t.Fatalf("agent's proposal %v", fromAgent)
@@ -276,6 +345,11 @@ func TestANewDocumentIsProposedLikeAChange(t *testing.T) {
 
 		// Saving directly, the editor's agent makes it at once, at the space's root.
 		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]any{"edits": "direct"}), 204)
+		// A request prepared for review must stay pending after the switch to direct.
+		review := must(t, e.pluginFor(a).post(base+"/proposals", map[string]any{"spaceId": space, "title": "Glossary", "text": "draft", "reviewOnly": true}), 201)
+		if review["state"] != "pending" || review["documentId"] != "" || review["version"] != float64(0) {
+			t.Fatalf("review-only request created a document: %v", review)
+		}
 		made := must(t, e.pluginFor(a).post(base+"/proposals", map[string]any{"spaceId": space, "title": "Glossary", "text": "g"}), 201)
 		if made["state"] != "accepted" || made["version"].(float64) != 1 || made["documentId"] == "" || made["folderId"] != "" {
 			t.Fatalf("the editor's agent's new document %v", made)
@@ -542,56 +616,6 @@ func TestKnowledgeTemplatesAreAFolderOfTheSpace(t *testing.T) {
 	})
 }
 
-func TestKnowledgeCommentsFollowTheDocument(t *testing.T) {
-	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
-		e := start(t, d, options{})
-		teamID, admin, a, b, aID, _ := knowledgeTeam(t, e)
-		base := "/api/teams/" + teamID + "/knowledge"
-		space := must(t, admin.post(base+"/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
-		must(t, admin.send("PUT", base+"/spaces/"+space+"/access", map[string]any{"reading": "members", "readers": []string{aID}, "editors": []string{}}), 200)
-		docID := must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "title": "Deploys", "text": "# Deploys\n\n## Freeze\n\nNo deploys on Friday.\n"}), 201)["id"].(string)
-		doc := base + "/documents/" + docID
-
-		// A reader opens a thread on a quote, and so does their agent, marked as one; one who cannot read sees nothing.
-		thread := must(t, a.post(doc+"/comments", map[string]any{"version": 1, "quote": "No deploys on Friday", "anchor": "freeze", "body": "Even hotfixes?"}), 201)
-		if thread["canResolve"] != true || thread["canDelete"] != true || thread["quote"] != "No deploys on Friday" {
-			t.Fatalf("thread %v", thread)
-		}
-		threadID := thread["id"].(string)
-		if byAgent := must(t, e.pluginFor(a).post(doc+"/comments", map[string]any{"version": 1, "body": "x"}), 201); byAgent["actor"] != "agent" || byAgent["canDelete"] != true {
-			t.Fatalf("the agent's comment %v", byAgent)
-		}
-		refused(t, "b reads comments", b.get(doc+"/comments"), 404, "knowledge_not_found")
-		refused(t, "a version the document lacks", a.post(doc+"/comments", map[string]any{"version": 2, "body": "x"}), 400, "invalid_request")
-		reply := must(t, admin.post(doc+"/comments", map[string]any{"parentId": threadID, "body": "Hotfixes are fine."}), 201)
-		if reply["version"].(float64) != 1 || reply["quote"] != "" || reply["canResolve"] != false {
-			t.Fatalf("reply %v", reply)
-		}
-		refused(t, "a reply to a reply", a.post(doc+"/comments", map[string]any{"parentId": reply["id"], "body": "x"}), 404, "knowledge_not_found")
-
-		// The author resolves their thread; the reader cannot delete the editor's reply.
-		refused(t, "a resolves a reply", a.send("PATCH", base+"/comments/"+reply["id"].(string), map[string]any{"resolved": true}), 409, "knowledge_comment_reply")
-		refused(t, "a deletes the editor's reply", a.send("DELETE", base+"/comments/"+reply["id"].(string), nil), 403, "knowledge_not_editor")
-		must(t, a.send("PATCH", base+"/comments/"+threadID, map[string]any{"resolved": true}), 204)
-		list := must(t, admin.get(doc+"/comments"), 200)["comments"].([]any)
-		if len(list) != 3 || list[0].(map[string]any)["resolvedBy"].(map[string]any)["id"] != aID {
-			t.Fatalf("comments %v", list)
-		}
-
-		// Deleting the thread takes its reply; deleting the document takes the rest.
-		must(t, admin.post(doc+"/comments", map[string]any{"version": 1, "body": "Whole document"}), 201)
-		must(t, a.send("DELETE", base+"/comments/"+threadID, nil), 204)
-		if got := must(t, admin.get(doc+"/comments"), 200)["comments"].([]any); len(got) != 2 {
-			t.Fatalf("after deleting the thread %v", got)
-		}
-		must(t, admin.send("DELETE", doc, nil), 204)
-		must(t, admin.send("DELETE", base+"/deleted/"+docID+confirmed(t, admin, doc), nil), 204)
-		if n := d.Client.KnowledgeComment.Query().CountX(t.Context()); n != 0 {
-			t.Fatalf("%d comments outlived their document", n)
-		}
-	})
-}
-
 func TestKnowledgeSearchMentionsAndRows(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
@@ -703,7 +727,7 @@ func TestKnowledgeTreeShowsEachDocumentsIcon(t *testing.T) {
 }
 
 // The phone app's token acts for its person, as the browser does (ADR 0084),
-// and so does the plugin's, their agent (ADR 0090): each comments, edits and
+// and so does the plugin's, their agent (ADR 0090): each edits and
 // decides a proposal, and what each does records who did it and from where.
 func TestAnAgentActsForItsPerson(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
@@ -717,17 +741,7 @@ func TestAnAgentActsForItsPerson(t *testing.T) {
 		agent := e.pluginFor(admin).as(map[string]string{"Teamwork-Actor": "agent", "Teamwork-Session": "s-9", "Teamwork-Computer": "  MacBook "})
 		panel := agent.as(map[string]string{"Teamwork-Actor": "Person"})
 
-		comment := map[string]any{"body": "Which window?", "version": 1, "quote": "v1", "anchor": "window"}
-		if got := must(t, app.post(doc+"/comments", comment), 201); got["actor"] != "person" || got["client"] != "app" {
-			t.Fatalf("the app's comment %v", got)
-		}
-		if got := must(t, agent.post(doc+"/comments", comment), 201); got["actor"] != "agent" || got["client"] != "plugin" || got["sessionId"] != "s-9" || got["computer"] != "MacBook" {
-			t.Fatalf("the agent's comment %v", got)
-		}
-		if got := must(t, panel.post(doc+"/comments", comment), 201); got["actor"] != "person" || got["client"] != "plugin" || got["sessionId"] != "" {
-			t.Fatalf("the panel's comment %v", got)
-		}
-		for who, c := range map[string]*plugin{"app": app, "agent": agent} {
+		for who, c := range map[string]*plugin{"app": app, "agent": agent, "panel": panel} {
 			if got := must(t, c.get(doc), 200); got["canEdit"] != true {
 				t.Fatalf("the %s does not edit as its editor: %v", who, got)
 			}

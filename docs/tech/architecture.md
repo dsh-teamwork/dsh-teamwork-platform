@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-11
+> **Status:** Current · **Updated:** 2026-12-22
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -36,7 +36,11 @@ access again. No document text, conversations or historic titles are copied.
 Edition team provisioning uses `Host.SubscribeTeams` (ADR 0026): callbacks
 borrow the creation/join transaction and return errors before either side
 commits. Creation carries the true creator once; approved invitation applications and
-password-admin additions emit only actual joins. Redeeming an invitation emits
+password-admin additions emit only actual joins. A member leaving, an admin
+removing one, and leaving the trial team on joining another each emit
+`MemberLeft`, with the membership already gone in the same transaction. An
+edition that calls an address a person gave holds it to the providers' rule
+through `Host.CheckAddress` and `Host.OutboundClient` (ADR 0006). Redeeming an invitation emits
 no membership event and leaves demonstration-team membership untouched. No subscriber means no
 extension work or historical replay. `Host.CreateSystemTeam` and
 `Host.JoinMember` add a sign-in-less owner and an ordinary member idempotently
@@ -51,11 +55,11 @@ operator (`Host.IsPlatformAdmin`: a verified email on `ADMIN_EMAILS`), who
 keeps both. `Host.OpenLoop` opens an ordinary ask as a member on the
 edition's behalf, outside that member's hourly limit.
 
-A seeded content reset (`edition.TeamSeed`: presets and plugins, knowledge
-spaces with folders, a templates folder, documents with their version history,
-comment threads and a pending agent proposal, and artifacts with their
+A seeded content reset (`edition.TeamSeed`: plugins, knowledge
+spaces with folders, a templates folder, documents with their version history
+and a pending agent proposal, and artifacts with their
 versions) replaces member content in place, or, with
-`PreservePublishedContent`, only the presets, plugins, installs, submissions
+`PreservePublishedContent`, only the plugins, installs, submissions
 and skill archives, and increments
 `teams.content_generation`; it never deletes the team, memberships, models,
 usage or financial records. A write admits the generation and checks it before
@@ -71,9 +75,12 @@ site; the premium edition serves its cloud computers' DSH web there.
 
 ## Data flow
 
-New teams receive a built-in assistant preset in their creation transaction.
-Like every preset it names no model (ADR 0079). The plugin exposes team-bound read/sync tools. The [team assistant plan](team-assistant.md)
-describes reviewed sharing, private packages, publication history and restoration.
+A team brings models, plugins and skills, and no presets
+([ADR 0112](../adr/0112-a-sessions-team-is-its-workspace.md)): a session runs
+on DSH's own preset and works for the team whose workspace it starts in, or
+the one its member binds it to, once ([session team](session-team.md)).
+[Shared resources](shared-resources.md) describes sharing, private packages,
+publication history and restoration.
 
 ```
 DSH + plugin ──Bearer──► server /api/configs, /api/llm/*  ──► ent ──► SQLite, Postgres or MySQL
@@ -89,19 +96,18 @@ prerendered public pages ([ADR 0014](../adr/0014-one-go-binary.md)).
 The plugin (`@dsh-teamwork/dsh-teamwork`, its own repository) never reaches the
 database or a provider directly. It syncs `GET /api/configs` — every team the
 member is in ([ADR 0013](../adr/0013-one-person-many-teams.md)) — into a local
-cache, registers each team's models and presets in DSH next to the member's
+cache, registers each team's models in DSH next to the member's
 own, and sends every team-model call to the gateway with its Bearer token.
 
 A member works with the team from DSH in two ways: the `/teamwork` command and,
 in DSH's web shell, a Teamwork entry in the sidebar. The panel signs in, shows
-the team, its role and sync state, and applies the team's presets, models and
-pinned plugins to a session. It calls the plugin's own host routes
+the team, its role and sync state, starts a session in the team's workspace,
+and installs the team's plugins and skills on this computer. It calls the plugin's own host routes
 (`api/teamwork/*`), which run the same functions as the command, so the Bearer
 token never reaches the browser. Publishing and members also have pages in the web
 console, one page per task under `/teams/{teamId}`: the member's `home`, the admin's `overview`, `models`
-(providers from `packages/shared/src/provider-catalog.ts`, and team models), `presets` (from
-the server's starter set, `GET /api/teams/{teamId}/starter`, or blank), `plugins`, `members`, `sharing` and `history`. The panel links
-there for management; separate host-approved agent tools call the same authorized server operations. Its components
+(providers from `packages/shared/src/provider-catalog.ts`, and team models), `plugins`, `skills`, `members`, `sharing` and `history`. The panel links
+there for management, and an administrator can also manage the team from `/teamwork`. Its components
 come from `@dsh-teamwork/ui`, the shared component library kept in the plugin
 repository's `ui/` until it moves to `dsh-teamwork/dsh-teamwork-ui`.
 
@@ -129,7 +135,7 @@ Instance administration is shared by all editions: [system management](system-ma
 | `identities` | Each door that reached an account: `provider`, `subject` | `(provider, subject)` unique; an account is joined by email only on an email the door verified |
 | `teams` | A name, its icon (`tw:{id}` for a drawn background, an uploaded picture's address, or none; ADR 0086) and `content_generation`, incremented by a seeded reset | A write admitted at an older generation cannot commit after the reset |
 | `memberships` | Who is in which team, as `admin` or `member` | `(user_id, team_id)` is the key: a person may be in several teams, once in each (ADR 0013) |
-| `team_configs` | `kind` (`model`, `preset`, `plugin`), `name`, `model_id` (a model's id in DSH and on the gateway), `data`, `version` | Unique per team, kind and name, and per team and `model_id` (ADR 0080); `data` validated by `wire.ConfigInput` on every write; an edit names its `version` |
+| `team_configs` | `kind` (`model`, `plugin`, `skill`), `name`, `model_id` (a model's id in DSH and on the gateway), `data`, `version` | Unique per team, kind and name, and per team and `model_id` (ADR 0080); `data` validated by `wire.ConfigInput` on every write; an edit names its `version` |
 | `invites` | A single-use token hash, issuer, expiry and use | Never stores the token; redemption is an application, not admission (ADR 0096) |
 | `team_join_requests` | Latest application per team and user, inviter, invitation, submission and decision | `(team_id, user_id)` unique; only a conditional pending-to-approved decision creates membership |
 | `verification_codes` | Emailed codes, as an HMAC under `AUTH_SECRET` | Ten minutes, at most five checks |
@@ -138,16 +144,12 @@ Instance administration is shared by all editions: [system management](system-ma
 | `passwords` | One scrypt hash per user and a must-change mark | Only where `SMTP_URL` is unset; the hash names its own parameters |
 | `schema_migrations` | Every migration applied, with its checksum | Append-only; a changed checksum stops the start |
 
-A preset names no model, as DSH's own agent presets do (ADR 0079): a
-session chooses its model apart from its preset. It depends on no plugin,
-skill or MCP server (ADR 0105): it is a prompt and the tools it asks for.
-
 
 Resource sharing adds `resource_submissions` (frozen proposals and decisions),
 `config_revisions` (immutable publication content) and `plugin_packages`
 (private archive metadata). Package bytes live under the persistent data
 directory. Config writes, approval and history commit together; history is
-retained after deletion. The [team assistant reference](team-assistant.md)
+retained after deletion. [Shared resources](shared-resources.md)
 describes access checks, export and restoration.
 
 An account is deleted by its owner (ADR 0039): refused while it administers a
@@ -328,28 +330,31 @@ the column or written past the API, gets one at the next start
 
 ## Attention
 
-The amber dots that say something waits on a person come from one read,
-`GET /api/attention`, which answers for every team they are in (ADR 0107).
-Two kinds of thing light a dot, and they clear differently:
+`GET /api/attention` answers for all the caller's teams (ADR 0109). The
+shared rules in `packages/shared/src/attention-rules.ts` let each client
+count actions only for destinations it exposes. Drafts, budget windows and
+configuration status stay on their own screens.
 
 | Kind | What | Clears when |
 | --- | --- | --- |
-| To deal with | loops waiting on them, not snoozed, and their drafts; proposals they may decide; budget windows near their limit; for an admin, applications to join and the overview's problems | it is dealt with |
-| New | artifacts shared with them that changed; documents that mention them; versions another member's agent saved into a space they own | they look, on any client |
+| Action (amber) | unsnoozed loops needing a reply or closure, proposals by others the reader can decide, applications for admins and edition page actions | resolved, deferred or no longer actionable |
+| Information (muted, local) | new direct artifact grants, new mentions and another member's agent editing the reader's space directly | the corresponding summary is shown on any client, or the mentioned document is opened for that mention |
 
 What is new is counted against `seen_marks`, one row per person, team and
-area (`artifacts`, `knowledge`), which `POST /api/teams/{teamId}/seen` moves
-forward to the time the attention read gave. Each service counts its own
-part (`loops.Waiting`, `knowledge.Attention`, `artifacts.Fresh`,
-`usage.Alerts`), and `internal/httpapi/attention.go` puts them together. The
-web console reads it every 20 seconds while visible and on focus. It draws
-the dot on the entry of each area and on the team switcher for the other
-teams, and it marks an area seen when the reader opens it: Knowledge, or the
-shared tab of Artifacts. Knowledge's tree marks a document by the same rules
-(`pages/team/knowledge/attention.ts`): a proposal the reader may decide and
-did not write, and a mention newer than the mark the page opened with, until
-that document is opened. A DSH session waiting for an answer is not part of
-it; that dot stays in the session lists, over the encrypted channel.
+area (`artifactShares`, `knowledgeMentions`, `knowledgeEdits`). A successful
+foreground view sends `POST /api/teams/{teamId}/seen` with the displayed
+snapshot's `through`. A later poll does not advance it. The server uses the
+start of a continuous grant or mention, not the document's last change.
+Knowledge summaries include one location per unread document, even if several
+versions count. A foreground document view sends `knowledgeMentions` with
+`documentId` and that mention's `through`. This sets `knowledge_mentions.seen`
+only for the matching person, document and start time. It never advances the
+area mark. Removing and reintroducing the mention creates an unread row.
+Narrowing team access retains existing readers without a new grant signal.
+An unchanged link written before a teammate joined does not notify them on
+the next edit. Migration backfills run by version with the history record.
+The web console refreshes every 20 seconds while visible and on return.
+DSH session requests stay on the encrypted channel, outside the team read.
 
 ## Deployment
 

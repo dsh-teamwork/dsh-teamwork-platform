@@ -5,13 +5,14 @@ description: Ask a teammate for an answer, a review or a handover, follow it thr
 
 A **loop** asks one teammate, several or the whole team for something that
 needs an answer: a question, a task, a review or a handover. It stays open until
-its owner closes it, and everyone in it sees all of it. Your agent can draft
+its owner closes it, and everyone in it sees the request and replies. Your agent can draft
 loops and replies, but only you send them.
 
 ## Send a request
 
 1. Open **Loops** and choose **New loop**, or pick a teammate under **Who do
-   you need?**, or choose **Open a loop about it** in a document's **⋯** menu.
+   you need?**. In a [knowledge document](/docs/knowledge), choose **Start a loop**
+   in the header or select a passage first.
 2. Say what you need in a sentence, and choose who it is for from **Who is this
    for?** above the box.
 3. Choose **Edit request details**. Where the server has its AI assistant on,
@@ -23,12 +24,17 @@ loops and replies, but only you send them.
 ![A new loop, from one sentence to the check before sending](/docs-media/en/loop-new.gif)
 
 Nothing is sent until you confirm; no AI call or keyboard shortcut sends for
-you.
+you. You can also start from an [artifact](/docs/artifacts). Opening a loop
+does not share a document or page. A recipient without access can read the request but
+not a protected quote. To follow up, open the request in **Loops** and use
+its citation to return to the version under review. A quoted passage is
+highlighted when its text still matches at the cited location.
 
 ## Answer a request
 
 What waits on you shows under **Waiting for me** and on Home, what is due within
-a day first.
+a day first. An amber dot means a reply or closure is due from you. Snoozing
+temporarily hides it. A draft does not add another action.
 
 - **I'll handle it** opens a new session on your computer with the loop in its
   input, not yet sent: your agent reads what it links and drafts a reply. The

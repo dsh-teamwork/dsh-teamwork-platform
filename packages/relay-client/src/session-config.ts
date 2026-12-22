@@ -27,15 +27,9 @@ export interface SessionOptions {
 const PresetSchema = z.object({
   id: z.string(),
   name: z.string(),
-  /** The team preset's avatar id (`@dsh-teamwork/shared`, avatars.ts); a DSH's own preset, or an older plugin, sends none. */
-  avatar: z.string().optional(),
   description: z.string(),
   isDefault: z.boolean(),
-  teamId: z.string().optional(),
-  teamName: z.string().optional(),
-  version: z.number().optional(),
   blocked: z.string().nullable(),
-  tools: z.array(z.object({ name: z.string(), required: z.boolean(), state: z.string() })),
 });
 const ModelSchema = z.object({
   id: z.string(),
@@ -59,6 +53,8 @@ const ConfigurationSchema = z.object({
   directories: z.string().array().default([]),
   /** Each team's default workspace on the computer, by team id, always one of `directories`. Older plugins send none. */
   teamDirectories: z.record(z.string(), z.string()).default({}),
+  /** Additional authorized team-only folders, never defaults or evidence of a session's team. */
+  dedicatedDirectories: z.record(z.string(), z.string()).optional(),
   /**
    * DSH's permission presets (read-only, workspace write, full access…), the session's current one and the default
    * (the plugin's `src/phone-permission.ts`). A `risky` one leaves the workspace's sandbox or skips approval, and a
@@ -68,6 +64,7 @@ const ConfigurationSchema = z.object({
     .object({
       current: z.string().nullable(),
       defaultPreset: z.string(),
+      fullAccessOffer: z.object({ callId: z.string().min(1), id: z.string().min(1), preset: z.literal('danger-full-access') }).optional(),
       options: z.array(z.object({ id: z.string(), name: z.string(), description: z.string().optional(), risky: z.boolean() })),
     })
     .nullable()
@@ -87,8 +84,21 @@ const ConfigurationSchema = z.object({
 });
 
 /** The ownership decision only needs the configuration reply, not the model catalog or session inventory. */
-export type WorkspaceScope = Pick<SessionConfiguration, 'teamDirectories' | 'current'>;
-export const workspaceScopeOf = (reply: unknown): WorkspaceScope => ConfigurationSchema.pick({teamDirectories:true,current:true}).parse(reply);
+const DirectoryScopeSchema = ConfigurationSchema.pick({teamDirectories:true,dedicatedDirectories:true});
+export type DirectoryScope = z.infer<typeof DirectoryScopeSchema>;
+export const directoryScopeOf = (reply: unknown): DirectoryScope => DirectoryScopeSchema.parse(reply);
+export type WorkspaceScope = DirectoryScope & Pick<SessionConfiguration, 'current'>;
+export const workspaceScopeOf = (reply: unknown): WorkspaceScope => ConfigurationSchema.pick({teamDirectories:true,dedicatedDirectories:true,current:true}).parse(reply);
+
+/** Compare only exact paths. A shared default remains available to each of its owners. */
+export function otherWorkspaceTeams(path: string | undefined, scope: DirectoryScope, teamId: string): string[] {
+  if (!path) return [];
+  const owners = new Set<string>();
+  for (const assignments of [scope.teamDirectories, scope.dedicatedDirectories ?? {}]) {
+    for (const [id, folder] of Object.entries(assignments)) if (folder === path) owners.add(id);
+  }
+  return owners.has(teamId) ? [] : [...owners];
+}
 
 export function directoriesOf(value: unknown): { path: string; name: string }[] {
   const parsed = z

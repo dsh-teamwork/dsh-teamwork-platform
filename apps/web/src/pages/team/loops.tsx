@@ -34,6 +34,44 @@ import { InviteColleagues } from './invite-colleagues';
 import { prefillNewSession } from './dsh-session';
 import { ActionMenu } from './knowledge/shared';
 import { useTeam } from './layout';
+import { createElement } from 'react';
+import { editionLoopAsk } from '@/lib/edition';
+import { artifactPrompt, subjectPath, useAskPersonal, useHandoff, useStartArtifactLoop, type ArtifactSubject } from './page-handoff';
+
+export { useAskPersonal, useStartArtifactLoop, type ArtifactSubject };
+
+export function ArtifactActions({ teamId, id, version }: { teamId: string; id: string; version: number }) {
+  const ask = useAskPersonal(teamId);
+  const start = useStartArtifactLoop(teamId);
+  const t = useTranslations('team.loops');
+  const subject: ArtifactSubject = { type: 'artifact', id, version };
+  return <>
+    <Button variant="outline" size="sm" onClick={() => ask(subject)}><Sparkles aria-hidden />{t('askPersonal')}</Button>
+    <Button variant="outline" size="sm" onClick={() => start(subject)}><MessageSquare aria-hidden />{t('startLoop')}</Button>
+  </>;
+}
+
+function sourcePath(teamId: string, subject: Schemas['LoopSubject']) {
+  const id = encodeURIComponent(subject.id);
+  return subject.type === 'document' ? `${teamPath(teamId)}/knowledge/documents/${id}${subject.version ? `?version=${subject.version}` : ''}` : `${teamPath(teamId)}/artifacts/${id}`;
+}
+
+function PageLink({ subject, loop, title }: { subject: Schemas['LoopSubject']; loop?: Loop; title?: string }) {
+  const { team } = useTeam();
+  const t = useTranslations('team.loops');
+  const page = useApi<{ title: string; archived: boolean }>(!title && subject.version ? sourcePath(team.id, subject) : null);
+  const ask = editionLoopAsk();
+  return <><Link className="flex min-w-0 flex-col gap-1 rounded-md border-l-2 border-brand bg-muted/40 px-3 py-2 text-sm hover:bg-muted" to={subjectPath(team.id, subject, loop?.id)}>
+    <span className="truncate font-medium text-foreground underline-offset-2 hover:underline">
+      {title ?? page.data?.title ?? t(`subject.${subject.type}`)}{subject.version && ` · ${t('pageVersion', { n: subject.version })}`}
+    </span>
+    {subject.quote && <blockquote className="whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">{subject.quote}</blockquote>}
+  </Link>
+  {ask && loop && !loop.archived && !page.error && page.data && !page.data.archived && !!subject.version && createElement(ask, {
+    teamId: team.id, loop: { id: loop.id, title: loop.title },
+    subject: { type: subject.type, id: subject.id, version: subject.version, title: page.data.title },
+  })}</>;
+}
 
 type Loop = Schemas['LoopDetail'];
 type Summary = Schemas['LoopSummary'];
@@ -401,17 +439,33 @@ function Unreadable({ list }: { list: Schemas['LoopUnreadable'][] }) {
 
 /** The new-loop composer has one text surface: describe, review in place, then send as a person. */
 function NewLoop() {
-  const { team, me, reloadAttention, loopAssist: assist } = useTeam();
+  const { team } = useTeam();
+  const handoff = useHandoff();
+  const subject = handoff?.subject;
+  const page = useApi<Schemas['ArtifactDetail'] | Schemas['KnowledgeDocument']>(subject ? sourcePath(team.id, subject) : null);
+  const tree = useApi<Schemas['KnowledgeTree']>(subject?.type === 'document' ? `${teamPath(team.id)}/knowledge` : null);
+  const word = useTeamError();
+  if (subject && !page.data) return page.error ? <Failure message={word(page.error)} /> : null;
+  if (subject?.type === 'document' && !tree.data) return tree.error ? <Failure message={word(tree.error)} /> : null;
+  const data = page.data;
+  const owner = data && ('spaceId' in data ? tree.data?.spaces.find(space => space.id === data.spaceId)?.ownerId : data.owner.id);
+  return <LoopComposer page={data} owner={owner} />;
+}
+
+function LoopComposer({ page, owner }: { page?: { title: string }; owner?: string }) {
+  const { team, me, reloadAttention, loopAssist } = useTeam();
+  const handoff = useHandoff();
+  const assist = !handoff && loopAssist;
   const t = useTranslations('team.loops');
   const word = useTeamError();
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const [type, subjectId] = search.get('subject')?.split(':') ?? [];
-  const subject = (type === 'document' || type === 'artifact') && subjectId ? { type, id: subjectId } : undefined;
+  const subject: Schemas['LoopSubject'] | undefined = handoff?.subject ?? ((type === 'document' || type === 'artifact') && subjectId ? { type, id: subjectId } : undefined);
   const [f, setF] = useState<Fields>(() => ({
-    kind: KINDS.find((k) => k === search.get('kind')) ?? 'ask', title: (search.get('title') ?? '').slice(0, 120), body: (search.get('body') ?? '').slice(0, 20000),
+    kind: KINDS.find((k) => k === search.get('kind')) ?? 'ask', title: (search.get('title') ?? '').slice(0, 120), body: handoff?.body ?? (search.get('body') ?? '').slice(0, 20000),
     everyone: search.get('everyone') === '1' && team.members.some((m) => m.userId !== me),
-    to: team.members.filter((m) => m.userId !== me && m.userId === search.get('to')).map((m) => m.userId), due: '',
+    to: team.members.filter((m) => m.userId !== me && m.userId === (owner ?? search.get('to'))).map((m) => m.userId), due: '',
   }));
   const [review, setReview] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -423,6 +477,7 @@ function NewLoop() {
   const busy = reading || pending;
   const hasPeople = team.members.some((m) => m.userId !== me);
   const canRead = !!f.body.trim() && Array.from(f.body.trim()).length <= 2000;
+  const tooLong = f.body.length > 20000;
   const preview = () => {
     if (busy || !f.body.trim()) return;
     setF((old) => ({ ...old, title: old.title.trim() || Array.from(old.body.trim().split('\n')[0]).slice(0, 120).join('') }));
@@ -467,7 +522,7 @@ function NewLoop() {
   };
 
   const primary = () => {
-    if (busy) return;
+    if (busy || tooLong) return;
     if (review) { if (ready(f)) setConfirming(true); }
     else if (assist) void read();
     else preview();
@@ -491,7 +546,7 @@ function NewLoop() {
               onChange={(e) => setF({ ...f, body: e.target.value })} placeholder={t('compose.placeholder')}
               className="min-h-44 resize-y rounded-none border-0 px-0 py-0 text-base leading-relaxed shadow-none focus-visible:ring-0 md:text-base"
               onKeyDown={(e) => { if (!review && !e.repeat && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); primary(); } }} />
-            {subject && <p className="text-xs text-muted-foreground">{t('beside', { type: t(`subject.${subject.type}`) })}</p>}
+            {subject && <PageLink subject={subject} title={page?.title} />}
           </div>
           {review && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pb-3 text-xs text-muted-foreground">
             <span>{t(`kind.${f.kind}`)}</span>{f.due && <span>{t('compose.due', { when: f.due.replace('T', ' ') })}</span>}
@@ -499,6 +554,7 @@ function NewLoop() {
           {review && <LoopSettings value={f} change={setF} />}
         </fieldset>
         {note && <p role="alert" className="text-sm text-warning">{note} {t('compose.failureHint')}</p>}
+        {tooLong && <p role="alert" className="text-xs text-warning">{t('shortenAnswer')}</p>}
         {!review && assist && f.body.trim() && !canRead && <p className="text-xs text-muted-foreground">{t('compose.tooLong')}</p>}
         {!hasPeople && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><p>{t('compose.noPeople')}</p><InviteColleagues variant="ghost" /></div>}
         {held && <Unreadable list={held.unreadable} />}
@@ -508,7 +564,7 @@ function NewLoop() {
             {review && !held && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { setReview(false); setNote(null); }}>{t('compose.back')}</Button>}
             {held && <Button type="button" variant="ghost" onClick={() => navigate(`${base}/drafts/${held.id}`)}>{t('draft.edit')}</Button>}
           </div>
-          <Button type="button" onClick={primary} disabled={busy || (review ? !ready(f) : !f.body.trim() || (assist && (!canRead || !hasPeople)))}>
+          <Button type="button" onClick={primary} disabled={busy || tooLong || (review ? !ready(f) : !f.body.trim() || (assist && (!canRead || !hasPeople)))}>
             {!review && assist ? <Sparkles className={cn('size-4', reading && 'animate-pulse motion-reduce:animate-none')} aria-hidden /> : <Send className="size-4" aria-hidden />}
             {reading ? t('compose.working') : review ? t('compose.previewSend') : t(assist ? 'compose.organize' : 'compose.preview')}
           </Button>
@@ -516,7 +572,7 @@ function NewLoop() {
         {!review && <p className="text-right text-xs text-muted-foreground" role="status">{t('compose.hint')}</p>}
         <ConfirmLoopSend open={confirming} close={() => setConfirming(false)} pending={pending} canSend={ready(f)}
           text={f.body} title={f.title} recipients={f.everyone ? t('members.everyone') : team.members.filter(m => f.to.includes(m.userId)).map(personName).join(', ')}
-          warning={held && <Unreadable list={held.unreadable} />} confirmLabel={t(held ? 'sendAnyway' : 'compose.send')} send={() => void submit()} />
+          warning={<>{subject && <PageLink subject={subject} title={page?.title} />}{held && <Unreadable list={held.unreadable} />}</>} confirmLabel={t(held ? 'sendAnyway' : 'compose.send')} send={() => void submit()} />
       </form>
       {!review && !f.body && <div className="flex flex-wrap gap-2" aria-label={t('guide.try')}>
         {(['ask', 'review', 'handoff'] as const).map((kind) => <button key={kind} type="button" disabled={busy} onClick={() => setF({ ...f, kind, body: t(`compose.suggestions.${kind}`) })} className="min-h-9 rounded-full border px-3 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{t(`guide.examples.${kind}.title`)}</button>)}
@@ -608,6 +664,7 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
           </div>
           <div className="flex flex-col gap-3 px-5 pt-5 pb-3">
             {!d.loop && <Input aria-label={t('titleLabel')} maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className="h-auto border-0 px-0 text-lg font-medium focus-visible:ring-0 md:text-lg" />}
+            {d.subject && <PageLink subject={d.subject} />}
             <Textarea aria-label={t(d.loop ? 'reply' : 'bodyLabel')} rows={7} maxLength={20000} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="min-h-44 border-0 px-0 text-base leading-relaxed focus-visible:ring-0 md:text-base" />
           </div>
           {!d.loop && <LoopSettings value={f} change={setF} />}
@@ -623,7 +680,7 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
         <ConfirmLoopSend open={confirming} close={() => setConfirming(false)} pending={pending} canSend={canSend}
           text={f.body} title={d.loop ? undefined : f.title}
           recipients={d.loop ? personName(d.loop.owner) : f.everyone ? t('members.everyone') : team.members.filter(m => f.to.includes(m.userId)).map(personName).join(', ')}
-          warning={<Unreadable list={d.unreadable} />} confirmLabel={t('compose.send')} send={() => void send()} />
+          warning={<>{d.subject && <PageLink subject={d.subject} />}<Unreadable list={d.unreadable} /></>} confirmLabel={t('compose.send')} send={() => void send()} />
       </form>
     </div>
   );
@@ -717,6 +774,7 @@ function LoopView({ id }: { id: string }) {
       </header>
       {l.archived && <LoopArchived l={l} path={path} back={base} manages={l.owner.id === me || team.role === 'admin'} reload={loop.reload} />}
       <Unreadable list={l.unreadable ?? []} />
+      {l.subject && <PageLink subject={l.subject} loop={l} />}
       <div className={cn('grid items-start gap-4', canActOnLoop(l, me) && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]')}>
         <div className="min-w-0">
           <section aria-label={t('workspace.request')}>
@@ -797,7 +855,7 @@ function useHandle() {
             if (guidance.basedOn === detail.events.at(-1)?.id) suggestion = guidance.action;
           } catch { /* The original request still makes a usable DSH draft. */ }
         }
-        prompt = handlePrompt(t, detail, new URL(`/${path}`, window.location.origin).href, suggestion);
+        prompt = handlePrompt(t, detail, new URL(`/${path}`, window.location.origin).href, suggestion, team.id);
         if (detail.myState !== 'in_progress') await api(`${path}/claim`, { method: 'POST', body: {} });
       });
       if (ok && prompt) openDraft(hostId, prompt);
@@ -813,10 +871,11 @@ type T = ReturnType<typeof useTranslations<'team.loops'>>;
 function replyLines(t: T, l: Loop) {
   return l.events.filter((e) => e.type === 'replied').map((e) => t('prompt.reply', { who: personName(e.by), body: e.body }));
 }
-function handlePrompt(t: T, l: Loop, url: string, suggestion: Schemas['LoopSuggestion'] | null) {
+function handlePrompt(t: T, l: Loop, url: string, suggestion: Schemas['LoopSuggestion'] | null, teamId: string) {
   const refs = [...new Set(l.events.flatMap(event => event.refs))];
   const parts = [t('prompt.handle', { id: l.id, kind: t(`kind.${l.kind}`), title: l.title, owner: personName(l.owner), body: l.events[0]?.body ?? '' }), url];
   if (l.dueAt) parts.push(t('prompt.due', { at: l.dueAt }));
+  if (l.subject?.version) parts.push(artifactPrompt(t, teamId, l.subject));
   if (refs.length) parts.push(t('prompt.refs', { refs: refs.join(', ') }));
   for (const event of l.events.slice(1)) {
     if (!event.body) continue;
@@ -874,7 +933,8 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
     await api(`${teamPath(team.id)}/loop-drafts/${encodeURIComponent(draft.id)}`, { method: 'DELETE' });
     setTexts((old) => ({ ...old, reply: '' })); setDiscarding(false); setReviewedAt(null);
   }, t('draft.discarded'));
-  const bring = (hostId: string) => handle.openDraft(hostId, t('prompt.bring', { title: l.title, body: l.events[0]?.body ?? '' }) + `\n\n${replyLines(t, l).join('\n\n')}`);
+  const bring = (hostId: string) => handle.openDraft(hostId, [t('prompt.bring', { title: l.title, body: l.events[0]?.body ?? '' }),
+    l.subject?.version && artifactPrompt(t, team.id, l.subject), ...replyLines(t, l)].filter(Boolean).join('\n\n'));
   return (
     <section className="flex w-full min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="loop-action">
       <div className="flex flex-wrap items-center justify-between gap-3">

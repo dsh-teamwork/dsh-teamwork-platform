@@ -20,6 +20,8 @@ const (
 	FieldTeamID = "team_id"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
+	// FieldDescription holds the string denoting the description field in the database.
+	FieldDescription = "description"
 	// FieldReading holds the string denoting the reading field in the database.
 	FieldReading = "reading"
 	// FieldCreatedBy holds the string denoting the created_by field in the database.
@@ -40,6 +42,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldTeamID,
 	FieldName,
+	FieldDescription,
 	FieldReading,
 	FieldCreatedBy,
 	FieldTemplatesFolderID,
@@ -153,6 +156,11 @@ func ByTeamID(opts ...sql.OrderTermOption) OrderOption {
 // ByName orders the results by the name field.
 func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
+}
+
+// ByDescription orders the results by the description field.
+func ByDescription(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDescription, opts...).ToFunc()
 }
 
 // ByReading orders the results by the reading field.

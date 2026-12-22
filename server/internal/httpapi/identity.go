@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"net/http"
 	"net/url"
 	"strings"
@@ -207,6 +208,20 @@ func (s *Server) requirePlugin(r *http.Request) (*caller, error) {
 	return &caller{user: user, via: claims.Via, bearer: true, team: claims.Team, host: claims.Host}, nil
 }
 
+// requirePluginTeam is requirePlugin for a route under /api/teams/{teamId}:
+// a computer token answers there for its own team alone, as a team the
+// caller is not in.
+func (s *Server) requirePluginTeam(r *http.Request) (*caller, error) {
+	c, err := s.requirePlugin(r)
+	if err != nil {
+		return nil, err
+	}
+	if c.team != "" && c.team != r.PathValue("teamId") {
+		return nil, wire.E(http.StatusNotFound, wire.TeamNotFound)
+	}
+	return c, nil
+}
+
 // MintComputerToken seals a computer token for a member of a team, for a host
 // such as an edition's dispatcher. Membership is re-read on every request it
 // makes, as for a plugin token.
@@ -317,8 +332,23 @@ func (s *Server) SessionIdentity(r *http.Request) (*edition.Identity, error) {
 	return who, nil
 }
 
+// cliAdmitted marks a request to a route an edition registered with
+// CLIRoute, where the CLI's token opens (ADR 0110).
+type cliAdmitted struct{}
+type cliRouteScope struct {
+	team string
+	read bool
+}
+
+// CLIRoute adds an edition's route that the CLI's token may open as well.
+func (s *Server) CLIRoute(pattern string, h http.Handler) {
+	s.Mux.Handle(pattern, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), cliAdmitted{}, cliRouteScope{team: r.PathValue("teamId"), read: strings.HasPrefix(pattern, "GET ")})))
+	}))
+}
+
 // BearerIdentity opens a token the plugin or the app holds, or is nil: the
-// CLI's and an MCP client's open no route of an edition's (ADR 0097, 0108).
+// CLI's opens only on a scoped CLIRoute, and an MCP client's never does.
 func (s *Server) BearerIdentity(ctx context.Context, token string) (*edition.Identity, error) {
 	if token == "" {
 		return nil, nil
@@ -326,15 +356,54 @@ func (s *Server) BearerIdentity(ctx context.Context, token string) (*edition.Ide
 	return s.open(ctx, auth.PluginBearer, token)
 }
 
+// AgentBearerIdentity opens a plugin's token as BearerIdentity does, or a
+// computer token (ADR 0038), whose identity names its one team; the CLI's token
+// opens neither.
+func (s *Server) AgentBearerIdentity(ctx context.Context, token string) (*edition.Identity, error) {
+	if token == "" {
+		return nil, nil
+	}
+	if _, err := s.Auth.Sealer.Open(auth.PluginBearer, token); err == nil {
+		return s.BearerIdentity(ctx, token)
+	}
+	claims, err := s.Auth.Sealer.Open(auth.ComputerBearer, token)
+	if err != nil || claims.Team == "" {
+		return nil, nil
+	}
+	user, err := s.Auth.DB.User.Get(ctx, claims.Sub)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	digest := sha256.Sum256([]byte(token))
+	return &edition.Identity{Client: origin.Computer, UserID: user.ID, Via: claims.Via, Team: claims.Team, SessionID: hex.EncodeToString(digest[:]), SessionExpires: time.Unix(claims.Exp, 0), SessionIssued: time.Unix(claims.Iat, 0)}, nil
+}
+
 // SameOrigin reports whether r, a write, came from this site.
 func (s *Server) SameOrigin(r *http.Request) bool { return s.sameOrigin(r) }
 
 func (s *Server) open(ctx context.Context, purpose auth.Purpose, token string) (*edition.Identity, error) {
 	open, err := s.openToken(ctx, purpose, token)
-	if err != nil || open == nil || auth.Agent(open.Claims.Client) {
+	if err != nil || open == nil || open.Claims.Client == auth.ClientMCP {
 		return nil, err
 	}
 	claims, lapses := open.Claims, open.Lapses
+	client := origin.Console
+	switch {
+	case purpose != auth.PluginBearer:
+	case claims.Client == auth.ClientCLI:
+		route, ok := ctx.Value(cliAdmitted{}).(cliRouteScope)
+		if !ok || !open.Scope.Reaches(route.team) || (!route.read && open.Scope.Access != auth.AccessWrite) {
+			return nil, nil
+		}
+		client = auth.ClientCLI
+	case claims.Client == auth.ClientApp:
+		client = origin.App
+	default:
+		client = origin.Plugin
+	}
 	user, err := s.Auth.DB.User.Get(ctx, claims.Sub)
 	if ent.IsNotFound(err) {
 		return nil, nil
@@ -345,7 +414,7 @@ func (s *Server) open(ctx context.Context, purpose auth.Purpose, token string) (
 	// Each issuance seals a fresh randomized JWE. Fingerprinting the verified
 	// token also gives an existing login a stable ID without reissuing it.
 	digest := sha256.Sum256([]byte(token))
-	id := &edition.Identity{UserID: user.ID, Via: claims.Via, SessionID: hex.EncodeToString(digest[:]), SessionExpires: lapses, Grant: claims.Grant, SessionIssued: time.Unix(claims.Iat, 0)}
+	id := &edition.Identity{Client: client, UserID: user.ID, Via: claims.Via, SessionID: hex.EncodeToString(digest[:]), SessionExpires: lapses, Grant: claims.Grant, SessionIssued: time.Unix(claims.Iat, 0)}
 	if user.Email != nil {
 		id.Email = *user.Email
 	}

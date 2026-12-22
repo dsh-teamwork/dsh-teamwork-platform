@@ -13,10 +13,11 @@
  * What DSH sends is read in `dsh.ts`; this module only holds the state the screens follow.
  */
 
+import { fileReferenceCandidates, sessionReferenceCandidates } from './references';
 import { unbase64 } from './secure-channel';
 import { z } from 'zod';
 import { UploadLimitsSchema } from './uploads';
-import { configurationOf, workspaceScopeOf, defaultDirectory, ModelSelectionSchema, startableDirectories } from './session-config';
+import { configurationOf, workspaceScopeOf, directoryScopeOf, otherWorkspaceTeams, defaultDirectory, ModelSelectionSchema, startableDirectories } from './session-config';
 import { CommandCatalogSchema, CommandRequestSchema, CommandResultSchema, CrossTeamRequestSchema, CrossTeamResultSchema, SkillContextSchema, SkillReceiptSchema, SkillRequestSchema } from './slash';
 import {
   approvalResult,
@@ -70,6 +71,7 @@ export type DshSessions = Pick<
   | 'skillContext' | 'crossTeamTask' | 'selectSkillTeam' | 'invokeSkill' | 'skillStatus' | 'commandCatalog' | 'executeCommand'
   | 'selectModel'
   | 'selectPermission'
+  | 'fileReferences' | 'sessionReferences'
   | 'listFiles'
   | 'searchFiles'
   | 'readFile'
@@ -121,21 +123,15 @@ const KeepSchema = z.union([
 
 const CatalogueItemSchema = z.object({
   id: z.string(),
-  kind: z.enum(['preset', 'plugin', 'skill', 'mcp']),
+  kind: z.enum(['plugin', 'skill']),
   name: z.string(),
   description: z.string(),
   version: z.number(),
-  avatar: z.string().optional(),
   author: z.string(),
   users: z.number(),
   recommended: z.number(),
   installed: KeepSchema.optional(),
   withdrawn: z.boolean(),
-  mcp: z.object({
-    credentials: z.object({ ref: z.string(), label: z.string(), help: z.string(), configured: z.boolean() }).array(),
-    held: z.object({ from: z.string(), to: z.string() }).optional(),
-    registered: z.boolean(),
-  }).optional(),
 });
 
 /** A computer's catalogue; an item the plugin writes in a shape this client does not know is left out. */
@@ -144,8 +140,8 @@ function catalogueOf(value: unknown): CatalogueItem[] {
   return value.flatMap((item) => {
     const read = CatalogueItemSchema.safeParse(item);
     if (!read.success) return [];
-    const { avatar, installed, mcp, ...rest } = read.data;
-    return [{ ...rest, ...(avatar ? { avatar } : {}), ...(installed ? { installed } : {}), ...(mcp ? { mcp: { ...mcp, ...(mcp.held ? { held: mcp.held } : {}) } } : {}) }];
+    const { installed, ...rest } = read.data;
+    return [{ ...rest, ...(installed ? { installed } : {}) }];
   });
 }
 
@@ -228,8 +224,8 @@ const DSH_ERRORS: Record<string, RelayErrorCode> = {
   'session/model-unavailable': 'model_unavailable', 'session/provider-credentials-unavailable': 'model_unavailable',
   'session/provider-models-unavailable': 'model_unavailable', 'agent-preset/not-found': 'preset_unavailable',
   'agent-preset/invalid': 'preset_unavailable', 'agent-preset/locked': 'busy',
-  'teamwork/busy': 'busy', 'teamwork/not_found': 'not_found', 'teamwork/not_authenticated': 'not_authenticated',
-  'teamwork/missing_tools': 'missing_tools', 'teamwork/preset_unavailable': 'preset_unavailable',
+  'teamwork/busy': 'busy', 'teamwork/not_found': 'not_found', 'teamwork/outside_workspace': 'outside_workspace', 'teamwork/not_authenticated': 'not_authenticated',
+  'teamwork/preset_unavailable': 'preset_unavailable',
   'teamwork/image_model_unsupported': 'image_model_unsupported',
   'teamwork/file_type': 'file_type', 'teamwork/file_name': 'file_name', 'teamwork/file_too_large': 'file_too_large', 'teamwork/invalid_upload': 'invalid_upload',
   'teamwork/upload_expired': 'upload_expired', 'teamwork/upload_failed': 'upload_failed', 'session/attachment-invalid': 'upload_expired',
@@ -632,6 +628,11 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     retryLater();
   }
 
+  async function selectPermission(computerId: string, sessionId: string, preset: string, offerId?: string) {
+    const request = { sessionId, preset, ...(offerId !== undefined && { offerId }) };
+    return z.object({ current: z.string() }).parse(await call(computerId, 'teamwork/selectPermission', { request })).current;
+  }
+
   return {
     ended(computerId, reason) {
       recentInventory.delete(computerId);
@@ -741,14 +742,18 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       };
     },
 
-    async older(computerId, sessionId) {
-      const followed = [...follows].find((f) => f.computerId === computerId && f.sessionId === sessionId);
-      const before = followed?.state.earlier;
-      if (before == null) return;
-      const page = historyOf(await call(computerId, 'session/page', { request: { address: { kind: 'session', sessionId }, beforeSeq: before, maxMessages: HISTORY_PAGE } }));
-      // Another read got there first: the items it read stay as they are.
-      if (followed!.state.earlier !== before) return;
-      tellFollowers(computerId, sessionId, { type: 'older', items: page.items, earlier: page.earlier });
+    async older(computerId, sessionId, signal) {
+      const follow = [...follows].find(f => f.computerId === computerId && f.sessionId === sessionId && f.ready);
+      if (signal?.aborted || !follow || follow.state.earlier === null) return;
+      const before = follow.state.earlier;
+      const opening = follow.opening;
+      const response = await call(computerId, 'session/page', { request: { address: { kind: 'session', sessionId }, beforeSeq: before, maxMessages: HISTORY_PAGE } });
+      // A reconnect may reuse both the follow object and the cursor. Only update this exact stream.
+      if (signal?.aborted || !follows.has(follow) || !follow.ready || follow.opening !== opening || follow.state.earlier !== before) return;
+      const page = historyOf(response);
+      const event: SessionEvent = { type: 'older', items: page.items, earlier: page.earlier };
+      follow.state = applySessionEvent(follow.state, event);
+      follow.emit(event);
     },
 
     getGoal,
@@ -770,7 +775,22 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     async createSession(computerId, choice = {}) {
+      const teamId = choice.teamId;
+      const readFolders = async () => {
+        const offered = await call(computerId, 'teamwork/configuration', { request: {} }).catch(error => {
+          if (teamId) throw error;
+          return null;
+        }) as { directories?: unknown } | null;
+        const scope = directoryScopeOf(offered ?? {});
+        const allowed = (path: string) => !teamId || !otherWorkspaceTeams(path, scope, teamId).length;
+        return { offered, allowed, teams: scope.teamDirectories };
+      };
       if (choice.workspaceId) {
+        if (teamId) {
+          const { allowed } = await readFolders();
+          const workspace = workspaceWatches.get(computerId)?.projection?.items.find(item => item.id === choice.workspaceId);
+          if (!workspace || !allowed(workspace.path)) throw new RelayError('invalid_directory');
+        }
         const created = (await call(computerId, 'session/create', {
           request: { workspaceId: choice.workspaceId, ...(choice.agentPreset ? { agentPreset: choice.agentPreset } : {}) },
         })) as { sessionId?: unknown } | null;
@@ -779,9 +799,8 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         return { id: created.sessionId, directory: '' };
       }
       const sessions = await call(computerId, 'session/list', { _request: {} });
-      const offered = (await call(computerId, 'teamwork/configuration', { request: {} }).catch(() => null)) as { directories?: unknown; teamDirectories?: unknown } | null;
-      const directories = startableDirectories(sessions, Array.isArray(offered?.directories) ? offered.directories.filter((path): path is string => typeof path === 'string') : []);
-      const teams = z.record(z.string(), z.string()).catch({}).parse(offered?.teamDirectories ?? {});
+      const { offered, allowed, teams } = await readFolders();
+      const directories = startableDirectories(sessions, Array.isArray(offered?.directories) ? offered.directories.filter((path): path is string => typeof path === 'string') : []).filter(item => allowed(item.path));
       const cwd = choice.cwd ?? defaultDirectory(directories, teams, choice.teamId);
       if (!cwd) throw new RelayError('no_directory');
       if (!directories.some(directory => directory.path === cwd)) throw new RelayError('invalid_directory');
@@ -790,6 +809,12 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       return { id: created.sessionId, directory: directoryName(cwd) };
     },
 
+    async fileReferences(computerId, sessionId, query) {
+      return fileReferenceCandidates(await call(computerId, 'fileReferences/list', { agentId: sessionId, query }));
+    },
+    async sessionReferences(computerId, sessionId, query) {
+      return sessionReferenceCandidates(await call(computerId, 'sessionReferenceResolver/candidates', { agentId: sessionId, query }));
+    },
     async skillContext(computerId, sessionId) {
       return SkillContextSchema.parse(await call(computerId, 'teamwork/skillContext', { request: { sessionId } }));
     },
@@ -925,9 +950,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       ]).parse(await call(computerId, 'teamwork/changeDiff', { request: { sessionId, seq, index } }));
     },
 
-    async selectPermission(computerId, sessionId, preset) {
-      return z.object({ current: z.string() }).parse(await call(computerId, 'teamwork/selectPermission', { request: { sessionId, preset } })).current;
-    },
+    selectPermission,
 
     async selectModel(computerId, sessionId, selection) {
       return z.object({ selected: ModelSelectionSchema }).parse(await call(computerId, 'teamwork/selectModel', { request: { sessionId, ...selection } })).selected;
@@ -1077,6 +1100,13 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         }
         value = questionsResult(waiting, selected);
       } else if (waiting.kind === 'approval' && answer.kind === 'approval') {
+        if (answer.approve && answer.fullAccessOffer) {
+          const { preset, id, callId } = answer.fullAccessOffer;
+          if (!callId || callId !== waiting.callId || !id || preset !== 'danger-full-access') throw new RelayError('stale');
+          const current = await selectPermission(computerId, sessionId, preset, id);
+          if (current !== preset || events.get(computerId) !== watched || watched?.waiting.get(eventId) !== live ||
+              pendingFor(computerId, sessionId)?.id !== pendingId) throw new RelayError('stale');
+        }
         value = approvalResult(answer.approve);
       } else {
         throw new RelayError('stale');

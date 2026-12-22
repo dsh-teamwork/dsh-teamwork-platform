@@ -581,15 +581,23 @@ type Grant struct {
 // GrantTeamRef is a team a grant lists.
 type GrantTeamRef struct{ ID, Name string }
 
+// AppGrantActive checks a subscription without treating delivery as user activity.
+func (s *Service) AppGrantActive(ctx context.Context, userID, grantID string) (bool, error) {
+	return s.activeGrants(userID).Where(plugingrant.ID(grantID), plugingrant.Client(ClientApp)).Exist(ctx)
+}
+
+func (s *Service) activeGrants(userID string) *ent.PluginGrantQuery {
+	now := s.now()
+	return s.DB.PluginGrant.Query().Where(plugingrant.UserID(userID), plugingrant.UsedAtGT(now.Add(-GrantIdle)), plugingrant.CreatedAtGT(now.Add(-GrantMaxTTL)))
+}
+
 // Grants is every sign-in of the account that still opens, the most
 // recently used first.
 func (s *Service) Grants(ctx context.Context, userID string) ([]Grant, error) {
-	now := s.now()
 	// An MCP client's grant whose code was never redeemed opens nothing and
 	// is no sign-in yet.
-	rows, err := s.DB.PluginGrant.Query().
-		Where(plugingrant.UserID(userID), plugingrant.UsedAtGT(now.Add(-GrantIdle)), plugingrant.CreatedAtGT(now.Add(-GrantMaxTTL)),
-			plugingrant.Not(plugingrant.And(plugingrant.Client(ClientMCP), plugingrant.RefreshHashIsNil()))).
+	rows, err := s.activeGrants(userID).
+		Where(plugingrant.Not(plugingrant.And(plugingrant.Client(ClientMCP), plugingrant.RefreshHashIsNil()))).
 		Order(ent.Desc(plugingrant.FieldUsedAt), ent.Desc(plugingrant.FieldID)).WithTeams(func(q *ent.GrantTeamQuery) { q.WithTeam() }).All(ctx)
 	if err != nil {
 		return nil, err

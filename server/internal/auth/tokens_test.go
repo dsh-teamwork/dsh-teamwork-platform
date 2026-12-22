@@ -219,8 +219,22 @@ func TestHandoffCarriesItsClientIntoTheBearer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if o, err := s.OpenBearer(ctx, token); err != nil || o.Claims.Client != client {
-				t.Fatalf("a %q code's bearer: %+v, %v", client, o.Claims, err)
+			o, err := s.OpenBearer(ctx, token)
+			if err != nil || o.Claims.Client != client {
+				t.Fatalf("a %q code's bearer: %+v, %v", client, o, err)
+			}
+			claims := o.Claims
+			if ok, err := s.AppGrantActive(ctx, claims.Sub, claims.Grant); err != nil || ok != (client == auth.ClientApp) {
+				t.Fatalf("checking %q grant: %v %v", client, ok, err)
+			}
+			if ok, err := s.AppGrantActive(ctx, "different-user", claims.Grant); err != nil || ok {
+				t.Fatal("grant owner was not checked")
+			}
+			if _, err := s.RevokeGrant(ctx, claims.Sub, claims.Grant); err != nil {
+				t.Fatal(err)
+			}
+			if ok, err := s.AppGrantActive(ctx, claims.Sub, claims.Grant); err != nil || ok {
+				t.Fatal("revoked grant still active")
 			}
 		}
 	})

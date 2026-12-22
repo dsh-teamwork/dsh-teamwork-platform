@@ -34,9 +34,11 @@ func (s *Server) uploadSkill(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// downloadSkill is a skill archive's bytes, for a member's DSH or the CLI to install.
+// downloadSkill is a skill archive's bytes, for a member's DSH or the CLI to
+// install, and for a computer token of its own team: a closed edition's agent
+// reads a recommended skill's archive as its member (edition.Host.TeamSkills).
 func (s *Server) downloadSkill(w http.ResponseWriter, r *http.Request) error {
-	c, e := s.requireUser(r)
+	c, e := s.requirePluginTeam(r)
 	if e != nil {
 		return e
 	}

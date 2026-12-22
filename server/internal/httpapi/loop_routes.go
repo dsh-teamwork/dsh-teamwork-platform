@@ -2,8 +2,10 @@ package httpapi
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
 // loopRoutes registers the loops' routes (docs/tech/loops.md). Each answers
@@ -37,7 +39,19 @@ func (s *Server) loopRoutes(get, post func(string, handler), write func(string, 
 	team := func(r *http.Request) string { return r.PathValue("teamId") }
 
 	get("/api/teams/{teamId}/loops", route(200, func(r *http.Request, c loops.Caller) (any, error) {
-		return l.List(r.Context(), c, team(r), r.URL.Query().Get("box"))
+		q := r.URL.Query()
+		offset := 0
+		if q.Has("offset") {
+			n, err := strconv.ParseUint(q.Get("offset"), 10, 31)
+			if err != nil {
+				return nil, wire.E(http.StatusBadRequest, "invalid_request")
+			}
+			offset = int(n)
+		}
+		if q.Has("subject") && (q.Get("subject") == "" || len(q["subject"]) != 1) {
+			return nil, wire.E(http.StatusBadRequest, "invalid_request")
+		}
+		return l.List(r.Context(), c, team(r), q.Get("box"), q.Get("q"), q.Get("subject"), offset)
 	}))
 	post("/api/teams/{teamId}/loops", route(201, func(r *http.Request, c loops.Caller) (any, error) {
 		var in loops.Input

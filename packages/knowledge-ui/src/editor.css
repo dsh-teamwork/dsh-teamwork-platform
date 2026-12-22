@@ -355,8 +355,7 @@
  * A mention: the member's name on a faint brand ground, the reader's own a
  * little stronger, one who has left the team struck through. An embedded
  * artifact is a card with lucide's layout icon, its title and kind; one the
- * reader cannot open is dashed. The words a comment quotes are underlined in
- * amber, the open thread's on a faint amber ground.
+ * reader cannot open is dashed. A passage is marked only on the cited version.
  */
 .knowledge-document .knowledge-mention {
   padding: 0 0.2em;
@@ -414,13 +413,10 @@
   border-style: dashed;
   color: var(--muted-foreground);
 }
-.knowledge-document .knowledge-comment-mark {
+.knowledge-document .knowledge-passage {
   text-decoration: underline 2px;
   text-decoration-color: var(--signal);
   text-underline-offset: 3px;
-  cursor: pointer;
-}
-.knowledge-document .knowledge-comment-mark.is-active {
   background: color-mix(in oklch, var(--signal) 22%, transparent);
 }
 

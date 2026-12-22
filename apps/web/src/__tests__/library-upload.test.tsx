@@ -7,8 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TeamConfig } from '@/lib/api';
 import { api, uploadPackage } from '@/lib/api';
 import { inspectPluginArchive } from '@/lib/plugin-archive';
-import { PluginDialog, PresetDialog, presetExport } from '@/pages/team/library-upload';
-import { importedDraft, PresetImportError } from '@/pages/team/presets';
+import { PluginDialog } from '@/pages/team/library-upload';
 
 vi.mock('use-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -105,60 +104,5 @@ describe('PluginDialog', () => {
     }
     expect(uploadPackage).toHaveBeenCalledTimes(1);
     expect(api).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('preset import and export', () => {
-  const preset = {
-    id: 'preset-id', kind: 'preset', name: 'Reviewer', version: 3, updatedAt: '2026-11-30T00:00:00Z',
-    data: {
-      avatar: 'researcher', description: 'Review work', instructions: 'Start a session', outputDescription: 'Findings',
-      systemPrompt: 'Inspect carefully', requiredTools: ['read'], optionalTools: ['bash'],
-    },
-  } as Extract<TeamConfig, { kind: 'preset' }>;
-
-  it('round-trips the portable JSON through the complete editor draft', () => {
-    const exported = JSON.parse(presetExport(preset));
-    expect(exported).toEqual({ kind: 'preset', name: preset.name, data: preset.data });
-    expect(exported.memberAsset).toBeUndefined();
-    expect(importedDraft(exported)).toMatchObject({
-      name: 'Reviewer', description: 'Review work', systemPrompt: 'Inspect carefully', required: ['read'], optional: ['bash'],
-    });
-  });
-
-  it('reads a file from before presets depended on nothing, and refuses one that depends on anything', () => {
-    // ADR 0105: empty lists are what an older export holds; a plugin, skill or MCP server listed is refused.
-    const old = { kind: 'preset', name: 'Reviewer', data: { ...preset.data, pluginDependencies: [], skills: [], mcpServers: [] } };
-    expect(importedDraft(old)).toMatchObject({ name: 'Reviewer', required: ['read'] });
-    const pinned = { kind: 'preset', name: 'Reviewer', data: { ...preset.data, skills: [{ configId: 's1', version: 1 }] } };
-    expect(() => importedDraft(pinned)).toThrow('data.skills');
-  });
-
-  it('hands a valid file to the editor without publishing it directly', async () => {
-    const container = document.body.appendChild(document.createElement('div'));
-    const root = createRoot(container);
-    const onImport = vi.fn();
-    try {
-      await act(async () => { root.render(<PresetDialog onImport={onImport} onClose={() => {}} />); });
-      const input = container.querySelector('input[type=file]')!;
-      Object.defineProperty(input, 'files', { value: [new File([presetExport(preset)], 'preset.json')] });
-      await act(async () => {
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-        await Promise.resolve();
-      });
-      expect(onImport).toHaveBeenCalledWith(expect.objectContaining({ name: 'Reviewer', systemPrompt: 'Inspect carefully' }));
-      expect(api).not.toHaveBeenCalled();
-    } finally {
-      await act(async () => root.unmount());
-      container.remove();
-    }
-  });
-
-  it('names an unknown field instead of silently dropping it', () => {
-    expect(() => importedDraft({ kind: 'preset', name: 'Broken', data: { unexpected: true } }))
-      .toThrowError(expect.objectContaining({ path: 'data.unexpected' }) as PresetImportError);
-    // A preset names no model (ADR 0079); a file exported when one could is refused by the field it names.
-    expect(() => importedDraft({ kind: 'preset', name: 'Broken', data: { modelConfigId: 'model' } }))
-      .toThrowError(expect.objectContaining({ path: 'data.modelConfigId' }) as PresetImportError);
   });
 });

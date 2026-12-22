@@ -59,7 +59,7 @@ func (Membership) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("user_id", "team_id").Unique(), index.Fields("team_id")}
 }
 
-// TeamConfig is a model, preset, plugin or skill a team publishes. Data is the
+// TeamConfig is a model, plugin or skill a team publishes. Data is the
 // kind's shape, validated on every write and stored as the JSON it was given.
 type TeamConfig struct{ ent.Schema }
 
@@ -67,11 +67,10 @@ func (TeamConfig) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} }
 func (TeamConfig) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32),
-		field.Enum("kind").Values("model", "preset", "plugin", "skill", "mcp"),
+		field.Enum("kind").Values("model", "plugin", "skill"),
 		field.String("name").MaxLen(runes(120)),
 		// A model's id in DSH and on the gateway's wire, unique in its team (ADR 0080).
 		field.String("model_id").MaxLen(runes(64)).Optional().Nillable(),
-		field.String("builtin").MaxLen(40).Optional().Nillable().Immutable(),
 		field.JSON("data", json.RawMessage{}),
 		field.String("route_owner").MaxLen(40).Default("").Immutable(),
 		field.String("route_reference").MaxLen(100).Default("").Immutable(),
@@ -88,7 +87,7 @@ func (TeamConfig) Edges() []ent.Edge {
 	return []ent.Edge{edge.From("team", Team.Type).Ref("configs").Field("team_id").Unique().Required()}
 }
 func (TeamConfig) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("team_id", "kind", "asset_owner_id", "name").Unique(), index.Fields("team_id", "builtin").Unique(), index.Fields("team_id", "model_id").Unique()}
+	return []ent.Index{index.Fields("team_id", "kind", "asset_owner_id", "name").Unique(), index.Fields("team_id", "model_id").Unique()}
 }
 
 // TeamProvider is a team's model provider (ADR 0006): the address its admin
@@ -160,7 +159,7 @@ func (TeamJoinRequest) Indexes() []ent.Index {
 
 // SeenMark is how far one person has looked at one of a team's areas
 // that shows what is new to them (docs/tech/architecture.md, "Attention"):
-// what changed after seen_at carries the amber dot on every client, and
+// what changed after seen_at is new on every client, and
 // looking on one clears it on all. It only moves forward.
 type SeenMark struct{ ent.Schema }
 
@@ -169,7 +168,7 @@ func (SeenMark) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("user_id").MaxLen(32).Immutable(),
 		field.String("team_id").MaxLen(32).Immutable(),
-		field.Enum("area").Values("artifacts", "knowledge").Immutable(),
+		field.Enum("area").Values("artifactShares", "knowledgeMentions", "knowledgeEdits").Immutable(),
 		field.Time("seen_at").SchemaType(mysqlTime),
 	}
 }

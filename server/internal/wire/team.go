@@ -3,7 +3,6 @@ package wire
 import (
 	"bytes"
 	"encoding/json"
-	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -59,11 +58,6 @@ const (
 
 var semver = regexp.MustCompile(`^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$`)
 var npmPackage = regexp.MustCompile(`^(?:@[a-z0-9-]+/)?[a-z0-9][a-z0-9._-]*$`)
-
-// avatarID is the shape of a preset avatar's id. The library itself is the
-// clients' (packages/shared/src/avatars.ts), and a client draws an id it does
-// not know as a fallback, so the server checks only the shape.
-var avatarID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
 
 func length(s string) int { return utf8.RuneCountInString(s) }
 
@@ -186,187 +180,6 @@ func (m *ModelData) validate(is *Issues) {
 	}
 }
 
-// PresetData is what a preset composes over the member's own DSH: its
-// prompt and the tools it asks for. It names no model, as DSH's own agent
-// presets do not, and depends on no plugin, skill or MCP server: those are
-// installed on their own (ADR 0105). A tool name is not checked against a
-// list; a session whose DSH lacks a required one does not start.
-type PresetData struct {
-	Avatar            string   `json:"avatar,omitempty"`
-	Description       string   `json:"description"`
-	Instructions      string   `json:"instructions"`
-	OutputDescription string   `json:"outputDescription"`
-	RequiredTools     []string `json:"requiredTools"`
-	OptionalTools     []string `json:"optionalTools"`
-	SystemPrompt      string   `json:"systemPrompt"`
-	// Sandbox is the mode a session on the preset starts in: "read-only",
-	// which DSH's sandbox enforces and the member may relax, or "" for the
-	// session's own (docs/tech/team-catalogue.md).
-	Sandbox string `json:"sandbox,omitempty"`
-}
-
-func toolList(is *Issues, list []string, field string) []string {
-	if len(list) > 50 {
-		is.Add("At most 50", "data", field)
-	}
-	out := make([]string, 0, len(list))
-	for i, t := range list {
-		t = strings.TrimSpace(t)
-		if length(t) < 1 || length(t) > 100 {
-			is.Add("Between 1 and 100 characters", "data", field, i)
-		}
-		out = append(out, t)
-	}
-	return out
-}
-
-func (p *PresetData) validate(is *Issues) {
-	if p.Avatar != "" && !avatarID.MatchString(p.Avatar) {
-		is.Add("A preset avatar's id", "data", "avatar")
-	}
-	maxLen(is, p.Description, 500, "data", "description")
-	maxLen(is, p.Instructions, 4000, "data", "instructions")
-	maxLen(is, p.OutputDescription, 2000, "data", "outputDescription")
-	maxLen(is, p.SystemPrompt, 20_000, "data", "systemPrompt")
-	if p.Sandbox != "" && p.Sandbox != "read-only" {
-		is.Add("read-only, or none", "data", "sandbox")
-	}
-	p.RequiredTools = toolList(is, p.RequiredTools, "requiredTools")
-	p.OptionalTools = toolList(is, p.OptionalTools, "optionalTools")
-	tools := map[string]bool{}
-	for _, t := range append(append([]string{}, p.RequiredTools...), p.OptionalTools...) {
-		if tools[t] {
-			is.Add("A tool is listed twice.", "data", "requiredTools")
-			break
-		}
-		tools[t] = true
-	}
-}
-
-// McpCredential is one value a member supplies for a team MCP server on
-// their own computer: the reference its headers name, and how to ask for it.
-type McpCredential struct {
-	Ref   string `json:"ref"`
-	Label string `json:"label"`
-	Help  string `json:"help"`
-}
-
-// McpData is a team MCP server as a template (docs/tech/team-catalogue.md):
-// a remote server over Streamable HTTP whose headers hold no secret, only
-// ${credential:REF} references to values each member keeps on their computer.
-type McpData struct {
-	ServerName  string            `json:"serverName"`
-	Transport   string            `json:"transport"`
-	URL         string            `json:"url"`
-	Headers     map[string]string `json:"headers"`
-	Credentials []McpCredential   `json:"credentials"`
-	Description string            `json:"description"`
-	// Icon is the server's own icon as a data URL, written by the server alone
-	// (ADR 0104); what a caller sends is replaced.
-	Icon string `json:"icon,omitempty"`
-}
-
-var (
-	// McpServerName is a server's name, also its tools' namespace in DSH and
-	// its key in another harness's settings.
-	McpServerName = regexp.MustCompile(`^[a-z0-9]+(?:[-_][a-z0-9]+)*$`)
-	// CredentialRef is DSH's credential grammar: a POSIX shell identifier.
-	CredentialRef = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
-	// CredentialTemplate is a reference inside a header value.
-	CredentialTemplate = regexp.MustCompile(`\$\{credential:([^}]*)\}`)
-	headerName         = regexp.MustCompile(`^[A-Za-z0-9!#$%&'*+.^_|~-]{1,64}$`)
-	// A query parameter named like one of these carries a secret in the URL.
-	secretParam = regexp.MustCompile(`(?i)key|token|secret|password|auth|sig`)
-)
-
-// literalHeaders may hold a literal value: none of them carries a secret.
-var literalHeaders = map[string]bool{"accept": true, "content-type": true, "mcp-protocol-version": true, "user-agent": true}
-
-func (d *McpData) validate(is *Issues) {
-	validIcon(d.Icon, is)
-	if len(d.ServerName) > 64 || !McpServerName.MatchString(d.ServerName) {
-		is.Add("A server name: lowercase letters and digits, single hyphens or underscores between them, at most 64", "data", "serverName")
-	}
-	if d.Transport == "" {
-		d.Transport = "streamable-http"
-	}
-	if d.Transport != "streamable-http" {
-		is.Add("streamable-http", "data", "transport")
-	}
-	if !mcpURL(d.URL) {
-		is.Add("An https address, or http to this computer, with no user, password or secret in it", "data", "url")
-	}
-	maxLen(is, d.Description, 1000, "data", "description")
-	if d.Headers == nil {
-		d.Headers = map[string]string{}
-	}
-	if d.Credentials == nil {
-		d.Credentials = []McpCredential{}
-	}
-	if len(d.Headers) > 20 {
-		is.Add("At most 20", "data", "headers")
-	}
-	if len(d.Credentials) > 10 {
-		is.Add("At most 10", "data", "credentials")
-	}
-	listed, used := map[string]bool{}, map[string]bool{}
-	for i, c := range d.Credentials {
-		if !CredentialRef.MatchString(c.Ref) || listed[c.Ref] {
-			is.Add("A distinct reference: a letter or _, then letters, digits and _, at most 64", "data", "credentials", i, "ref")
-		}
-		listed[c.Ref] = true
-		if length(c.Label) < 1 || length(c.Label) > 80 {
-			is.Add("Between 1 and 80 characters", "data", "credentials", i, "label")
-		}
-		maxLen(is, c.Help, 300, "data", "credentials", i, "help")
-	}
-	for name, value := range d.Headers {
-		if !headerName.MatchString(name) || length(value) > 1000 || strings.ContainsAny(value, "\r\n") {
-			is.Add("A header name and a value of at most 1000 characters", "data", "headers", name)
-			continue
-		}
-		refs := CredentialTemplate.FindAllStringSubmatch(value, -1)
-		for _, m := range refs {
-			if !listed[m[1]] {
-				is.Add("Each ${credential:REF} names a listed credential", "data", "headers", name)
-			}
-			used[m[1]] = true
-		}
-		// A header with no reference holds its value literally, which only a header that carries no secret may.
-		if len(refs) == 0 && !literalHeaders[strings.ToLower(name)] {
-			is.Add("Put the secret in a credential: ${credential:REF}", "data", "headers", name)
-		}
-	}
-	for i, c := range d.Credentials {
-		if !used[c.Ref] {
-			is.Add("A credential no header uses", "data", "credentials", i, "ref")
-		}
-	}
-}
-
-// mcpURL is an address a team MCP server may have: https, or http to the
-// member's own computer; never a user, a password or a secret-looking query.
-func mcpURL(raw string) bool {
-	u, err := url.Parse(raw)
-	if err != nil || len(raw) > 2000 || u.User != nil || u.Host == "" || u.Fragment != "" {
-		return false
-	}
-	for name := range u.Query() {
-		if secretParam.MatchString(name) {
-			return false
-		}
-	}
-	switch u.Scheme {
-	case "https":
-		return true
-	case "http":
-		host := u.Hostname()
-		ip := net.ParseIP(host)
-		return host == "localhost" || ip != nil && ip.IsLoopback()
-	}
-	return false
-}
-
 // SkillData is one uploaded skill archive (docs/tech/team-catalogue.md): the
 // archive's id and digest, and what its SKILL.md and listing say, which the
 // server holds equal to the archive when it is published.
@@ -483,10 +296,8 @@ type ConfigInput struct {
 	Data    json.RawMessage `json:"data"`
 
 	Model  *ModelData  `json:"-"`
-	Preset *PresetData `json:"-"`
 	Plugin *PluginData `json:"-"`
 	Skill  *SkillData  `json:"-"`
-	Mcp    *McpData    `json:"-"`
 }
 
 // Validate parses Data for the kind and holds it to the kind's rules.
@@ -514,11 +325,6 @@ func (c *ConfigInput) Validate() error {
 		if strict(c.Model) {
 			c.Model.validate(&is)
 		}
-	case "preset":
-		c.Preset = &PresetData{}
-		if strict(c.Preset) {
-			c.Preset.validate(&is)
-		}
 	case "plugin":
 		c.Plugin = &PluginData{}
 		if strict(c.Plugin) {
@@ -529,13 +335,8 @@ func (c *ConfigInput) Validate() error {
 		if strict(c.Skill) {
 			c.Skill.validate(&is)
 		}
-	case "mcp":
-		c.Mcp = &McpData{}
-		if strict(c.Mcp) {
-			c.Mcp.validate(&is)
-		}
 	default:
-		is.Add("One of model, preset, plugin, skill, mcp", "kind")
+		is.Add("One of model, plugin, skill", "kind")
 	}
 	return is.Err()
 }
@@ -547,14 +348,10 @@ func (c *ConfigInput) Canonical() json.RawMessage {
 	switch {
 	case c.Model != nil:
 		v = c.Model
-	case c.Preset != nil:
-		v = c.Preset
 	case c.Plugin != nil:
 		v = c.Plugin
 	case c.Skill != nil:
 		v = c.Skill
-	case c.Mcp != nil:
-		v = c.Mcp
 	}
 	b, _ := json.Marshal(v)
 	return b

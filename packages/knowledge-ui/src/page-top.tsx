@@ -14,7 +14,7 @@ import { useRef, type ReactNode } from 'react';
 import { PAGE_ART, PAGE_COVERS, PAGE_ICONS, pageCover, pageIcon } from '@dsh-teamwork/shared/page-art';
 
 import type en from '../messages/en.json';
-import { AvatarArt } from './art';
+import { IconArt } from './art';
 import { cn } from './utils';
 import { useWords } from './words';
 
@@ -160,7 +160,7 @@ export function PageTop({ icon: written, editable, look, onIcon, children, ...ed
                 onClick={() => onIcon(`${PAGE_ART}${id}`)}
                 className={cn('grid place-items-center rounded-lg p-1 hover:bg-accent', icon === `${PAGE_ART}${id}` && 'bg-accent ring-1 ring-foreground')}
               >
-                <AvatarArt art={pageIcon(`${PAGE_ART}${id}`)!} className="size-8" />
+                <IconArt art={pageIcon(`${PAGE_ART}${id}`)!} className="size-8" />
               </button>
             </Popover.Close>
           ))}

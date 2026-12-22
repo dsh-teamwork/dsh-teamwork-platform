@@ -18,7 +18,7 @@ func TestCommitFenceRejectsStaleGeneration(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		ctx := context.Background()
 		teams := &team.Service{DB: d.Client}
-		created, err := teams.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "owner", OwnerName: "Owner", Name: "Demo", Locale: "en"})
+		created, err := teams.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "owner", OwnerName: "Owner", Name: "Demo"})
 		if err != nil {
 			t.Fatal(err)
 		}

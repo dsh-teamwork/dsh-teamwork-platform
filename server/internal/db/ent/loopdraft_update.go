@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/schema"
 )
 
 // LoopDraftUpdate is the builder for updating LoopDraft entities.
@@ -135,6 +136,18 @@ func (_u *LoopDraftUpdate) SetNillableSubjectID(v *string) *LoopDraftUpdate {
 	if v != nil {
 		_u.SetSubjectID(*v)
 	}
+	return _u
+}
+
+// SetSubjectLocation sets the "subject_location" field.
+func (_u *LoopDraftUpdate) SetSubjectLocation(v *schema.PageLocation) *LoopDraftUpdate {
+	_u.mutation.SetSubjectLocation(v)
+	return _u
+}
+
+// ClearSubjectLocation clears the value of the "subject_location" field.
+func (_u *LoopDraftUpdate) ClearSubjectLocation() *LoopDraftUpdate {
+	_u.mutation.ClearSubjectLocation()
 	return _u
 }
 
@@ -292,6 +305,12 @@ func (_u *LoopDraftUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.SubjectID(); ok {
 		_spec.SetField(loopdraft.FieldSubjectID, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.SubjectLocation(); ok {
+		_spec.SetField(loopdraft.FieldSubjectLocation, field.TypeJSON, value)
+	}
+	if _u.mutation.SubjectLocationCleared() {
+		_spec.ClearField(loopdraft.FieldSubjectLocation, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.Refs(); ok {
 		_spec.SetField(loopdraft.FieldRefs, field.TypeJSON, value)
 	}
@@ -436,6 +455,18 @@ func (_u *LoopDraftUpdateOne) SetNillableSubjectID(v *string) *LoopDraftUpdateOn
 	if v != nil {
 		_u.SetSubjectID(*v)
 	}
+	return _u
+}
+
+// SetSubjectLocation sets the "subject_location" field.
+func (_u *LoopDraftUpdateOne) SetSubjectLocation(v *schema.PageLocation) *LoopDraftUpdateOne {
+	_u.mutation.SetSubjectLocation(v)
+	return _u
+}
+
+// ClearSubjectLocation clears the value of the "subject_location" field.
+func (_u *LoopDraftUpdateOne) ClearSubjectLocation() *LoopDraftUpdateOne {
+	_u.mutation.ClearSubjectLocation()
 	return _u
 }
 
@@ -622,6 +653,12 @@ func (_u *LoopDraftUpdateOne) sqlSave(ctx context.Context) (_node *LoopDraft, er
 	}
 	if value, ok := _u.mutation.SubjectID(); ok {
 		_spec.SetField(loopdraft.FieldSubjectID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.SubjectLocation(); ok {
+		_spec.SetField(loopdraft.FieldSubjectLocation, field.TypeJSON, value)
+	}
+	if _u.mutation.SubjectLocationCleared() {
+		_spec.ClearField(loopdraft.FieldSubjectLocation, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.Refs(); ok {
 		_spec.SetField(loopdraft.FieldRefs, field.TypeJSON, value)

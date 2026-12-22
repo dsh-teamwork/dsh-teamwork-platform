@@ -9,13 +9,14 @@
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, Trash2, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useRelayError, canRetryRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
 
 import {
-  applySessionEvent,
+  applySessionEvent, parseReferences, withoutTeamReferences, type ReferenceCandidate,
+  OPENING_WINDOW,
   frameBatch,
   defaultDirectory,
   deliverFiles,
@@ -36,6 +37,7 @@ import {
   modelDetail,
   pinPrompt,
   RelayError,
+  bindSessionTeam,
   sessionReads,
   rowsOf,
   queueDockState,
@@ -46,6 +48,9 @@ import {
   type SessionContentSearch,
   type SessionSearchRow as SessionSearchRowData,
   type WorkspaceProjection,
+  type WorkspaceScope,
+  type DirectoryScope,
+  otherWorkspaceTeams,
   visibleConversationRows,
   type ModelSelection,
   type QueuedPrompt,
@@ -65,7 +70,7 @@ import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { ARTIFACT_ICON, ArtifactViewer } from '@/components/artifact-viewer';
 import { TeamIcon } from '@/components/team-icon';
-import { PresetAvatar } from '@/components/preset-avatar';
+import { teamFolderLabel } from '@/lib/team-workspaces';
 import { ProviderMark } from '@/components/provider-mark';
 import { Button } from '@/components/ui/button';
 import { CodePrompt, CodeSlots } from '@/components/ui/code-entry';
@@ -75,9 +80,6 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { dshNavigationStart, dshTiming } from '@/lib/dsh-timing';
 import { listPreviewRows, readPreview, recentMessages, savePreview, workspacePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
-import type { TeamConfig } from '@/lib/api';
-import { useApi } from '@/lib/use-api';
-import { otherWorkspaceTeams } from '@/lib/team-workspaces';
 import { usePreview } from '@/lib/use-preview';
 import { relayFor } from '@/lib/relay';
 import { cn } from '@/lib/utils';
@@ -91,14 +93,16 @@ import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState 
 import { SessionMarkdown } from './session-markdown';
 import { SessionAttachments } from './session-attachments';
 import { MessageActions } from './session-message-actions';
-import { useConversationScroll } from './session-scroll';
+import { useHandoff, useStartArtifactLoop } from './page-handoff';
+import { useConversationScroll, useOpeningHistory } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
 import { turnsOf } from './session-turns';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
 import { TodoPanel } from './dsh-todos';
-import { useSlash, type SlashOptions } from './session-slash';
+import { useReferences, ReferenceMessage, readReferenceTeam, type ReferenceScope, type ReferenceSource } from './session-references';
+import { useCommands, useSlash, type ComposerCommands, type SlashOptions } from './session-slash';
 
 /** What the session parts speak to: a computer's sessions and its PIN. */
 export type SessionClient = Pick<
@@ -109,6 +113,7 @@ export type SessionClient = Pick<
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
   | 'watchPin' | 'unlock' | 'setPin'
   | 'listTasks' | 'watchTasks' | 'createTask' | 'updateTask' | 'deleteTask' | 'runTask' | 'taskHistory'
+  | 'skillContext' | 'selectSkillTeam' | 'fileReferences' | 'sessionReferences'
 > & Partial<SlashPort>;
 
 /** A client a page provides in place of this browser's relay, for computers it reaches another way. */
@@ -344,7 +349,7 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
  * content hits and reveals its target after opening. A live `workspace/follow` projection includes empty Workspaces;
  * older plugins fall back to `session/list` marks and local search. `unavailable` explains why no list can be read.
  */
-type SessionListProps = { scopedProjection?: WorkspaceProjection | null; preview?: PreviewRow[] | null; cachedWorkspaces?: WorkspaceProjection | null; cacheScope?: PreviewScope | null; startedAt?: number; computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
+type SessionListProps = { directories?: DirectoryScope; scopedProjection?: WorkspaceProjection | null; preview?: PreviewRow[] | null; cachedWorkspaces?: WorkspaceProjection | null; cacheScope?: PreviewScope | null; startedAt?: number; computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
 export function SessionList(props: SessionListProps) {
   const { me } = useTeam();
   const storageKey = 'dsh.session-view:' + JSON.stringify([me, props.base, props.computerId]);
@@ -379,7 +384,8 @@ function sanitizeSearchQuery(value: string): string {
   return clean.slice(0, last >= 0xD800 && last <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF ? 499 : 500);
 }
 
-function ComputerSessionList({ scopedProjection, preview, cachedWorkspaces, cacheScope, startedAt, computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
+function ComputerSessionList({ directories, scopedProjection, preview, cachedWorkspaces, cacheScope, startedAt, computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
+  const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const relay = useSessionClient();
   const { open, searchRequest } = useContext(SessionColumnContext);
@@ -619,7 +625,9 @@ function ComputerSessionList({ scopedProjection, preview, cachedWorkspaces, cach
                 const renderOne = (index: number): { node: ReactNode; next: number } => {
                   const group = rows[index]!;
                   const key = group.workspace?.id ?? '';
-                  const name = group.workspace?.title ?? t('ungrouped');
+                  const registered = workspaceProjection?.items.find(item => item.id === key);
+                  const label = registered && teamFolderLabel(directories, team, registered.path, registered.title, name => t('settings.historyWorkspace', { name }));
+                  const name = label?.name ?? group.workspace?.title ?? t('ungrouped');
                   const open = isOpen(group);
                   const active = key === currentKey || currentGroup?.workspace?.ancestors?.some((ancestor) => ancestor.id === key);
                   const children: ReactNode[] = [];
@@ -634,14 +642,14 @@ function ComputerSessionList({ scopedProjection, preview, cachedWorkspaces, cach
                   const watermark = Math.max(baseline, watermarks[key] ?? 0);
                   const shown = group.sessions.slice(0, watermark);
                   const hidden = group.sessions.length - shown.length;
-                  const newHere = group.workspace ? `${base}?${new URLSearchParams({ workspace: group.workspace.id, workspaceName: group.workspace.title })}` : '';
+                  const newHere = group.workspace ? `${base}?${new URLSearchParams({ workspace: group.workspace.id, workspaceName: name })}` : '';
                   const node = (
                     <div key={key} className="mt-1 flex flex-col gap-0.5 first:mt-0">
                       <div style={{ paddingInlineStart: `calc(0.625rem + ${group.depth * 12}px)` }} className={cn(row, 'group group/workspace gap-0 pr-1 text-sm')}>
                         <button type="button" onClick={() => fold(key, open)} aria-expanded={open} title={t(open ? 'collapse' : 'expand', { name })}
                           className="flex min-w-0 flex-1 items-center rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                           <span className="relative grid size-4 shrink-0 place-items-center text-muted-foreground">
-                            {open ? <FolderOpen className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} /> : <FolderClosed className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} />}
+                            {label?.primary ? <TeamIcon team={team} className="size-4 group-hover/workspace:hidden" /> : open ? <FolderOpen className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} /> : <FolderClosed className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} />}
                             <ChevronRight className={cn('hidden size-3.5 transition-transform motion-reduce:transition-none group-hover/workspace:inline', open && 'rotate-90')} aria-hidden />
                           </span>
                           <span className="ml-1.5 min-w-0 flex-1 truncate text-left">{name}</span>
@@ -980,8 +988,7 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
   const { team } = useTeam();
   const workspaceId = sessionId ? null : search.get('workspace');
   const workspace = workspaceId ? { id: workspaceId, title: search.get('workspaceName') || workspaceId } : undefined;
-  // A team preset or model the new session starts with, by its configuration's id or readable model id.
-  const preset = sessionId ? undefined : search.get('preset') ?? undefined;
+  // A team model the new session starts with, by its readable model id.
   const model = sessionId ? undefined : search.get('model') ?? undefined;
   const [born, setBorn] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -1007,7 +1014,6 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
       sessions={sessions}
       icon={icon}
       workspace={workspace}
-      preset={preset}
       modelId={model}
       started={(id, path) => {
         setBorn(id);
@@ -1022,13 +1028,15 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace: workspaceLink, preset: askedPreset, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string; modelId?: string }) {
+function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace: workspaceLink, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; modelId?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
   const relay = useSessionClient();
   // The session's id, from the address, or once its first message started it.
   const [id, setId] = useState(sessionId);
+  const handoff = useHandoff();
+  const startLoop = useStartArtifactLoop(team.id);
   const [state, setState] = useState<SessionState>(EMPTY_SESSION);
   const [draftOptions, setOptions] = useState<SessionOptions>({});
   const [hasSnapshot, setHasSnapshot] = useState(false);
@@ -1039,19 +1047,26 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const lastSave = useRef(0);
   const targetAtSave = useRef<PreviewScope | null>(null);
   const lastSnapshot = useRef<SessionState['items'] | null>(null);
-  const reader = useMemo(() => cacheScope && id && !hasSnapshot && !unavailable ? () => readPreview(cacheScope, id) : null, [cacheScope, id, hasSnapshot, unavailable]);
+  const readEarlier = useCallback((signal?: AbortSignal) => relay.older(computerId, id, signal), [relay, computerId, id]);
+  const { content, staging, stop } = useOpeningHistory(!!sessionId, hasSnapshot, unavailable, state.earlier, readEarlier);
+  const reader = useMemo(() => cacheScope && id && staging ? () => readPreview(cacheScope, id) : null, [cacheScope, id, staging]);
   const preview = usePreview(reader);
+  const previewList = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = previewList.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [preview]);
   const firstSnapshot = useRef(false);
   const firstPreview = useRef(false);
   useEffect(() => {
-    if (hasSnapshot && !firstSnapshot.current) {
+    if (hasSnapshot && !staging && !firstSnapshot.current) {
       firstSnapshot.current = true;
       dshTiming('detail-live-visible', performance.now() - entered);
     } else if (preview && !firstPreview.current) {
       firstPreview.current = true;
       dshTiming('detail-preview-visible', performance.now() - entered);
     }
-  }, [entered, hasSnapshot, preview]);
+  }, [entered, hasSnapshot, preview, staging]);
   // Live events are applied a frame at a time (`frameBatch`), not one render each; a snapshot shows at once.
   useEffect(() => {
     if (!id) return;
@@ -1071,8 +1086,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       if (event.type === 'closed') setUnavailable(true);
       if (event.type === 'snapshot') setUnavailable(false);
       batch.push(event);
-      if (event.type === 'snapshot') batch.flush();
-    }, { minMessages: 8, minTurns: 2 });
+      if (event.type === 'snapshot' || event.type === 'older') batch.flush();
+    }, OPENING_WINDOW);
     return () => { active = false; stop(); batch.stop(); };
   }, [relay, computerId, id]);
 
@@ -1092,23 +1107,12 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   }, [cacheScope, id, hasSnapshot, state.items, unavailable]);
   const [rawConfig, setConfig, configUnavailable] = useConfiguration(computerId, id, !id || hasSnapshot || unavailable);
   const config = useMemo(() => rawConfig && teamConfiguration(rawConfig, team.id), [rawConfig, team.id]);
-  const originalDefault = rawConfig?.presets.find(item => item.isDefault);
-  const validDefault = config?.presets.find(item => item.isDefault && !item.blocked);
-  const replaceDefault = !!originalDefault && !validDefault;
-  const needsAssistant = !id && config?.presets.some(item => presetTeam(item) === team.id && !item.blocked);
-  const assets = useApi<TeamConfig[]>(needsAssistant ? `teams/${team.id}/configs` : null);
-  const assistant = assets.data?.find(item => item.kind === 'preset' && item.builtin === 'team-assistant' && !item.assetArchived);
-  const allowedPreset = (id: string | undefined) => config?.presets.find(item => item.id === id && !item.blocked)?.id;
-  const assistantPending = !!needsAssistant && !assets.data && !assets.error;
-  const automaticPreset = assistantPending ? undefined : allowedPreset(assistant && `team:${team.id}:${assistant.id}`) ??
-    (validDefault && presetTeam(validDefault) === team.id ? validDefault.id : config?.presets.find(item => !presetTeam(item) && !item.blocked)?.id);
-  // No manual choice yet, an explicit desktop default (empty), or a specific preset.
-  const [manualPreset, setManualPreset] = useState<string>();
-  const desktopDefault = manualPreset === '' && !!validDefault;
-  const chosenPreset = desktopDefault ? undefined : (manualPreset !== undefined ? allowedPreset(manualPreset) :
-    allowedPreset(askedPreset && `team:${team.id}:${askedPreset}`)) ?? automaticPreset;
+  // DSH's own presets (ADR 0108): its default unless the member picks another, which must be one it can run.
+  const [manualPreset, setManualPreset] = useState('');
+  const chosenPreset = manualPreset ? config?.presets.find(item => item.id === manualPreset && !item.blocked)?.id : undefined;
+  const defaultBlocked = !!config?.presets.some(item => item.isDefault && item.blocked);
   const options = { ...draftOptions, cwd: config?.directories.find(item => item.path === draftOptions.cwd)?.path, agentPreset: chosenPreset };
-  const registry = useWorkspaceProjection(workspaceLink && !id ? computerId : '');
+  const registry = useWorkspaceProjection((workspaceLink && !id) || config?.dedicatedDirectories?.[team.id] ? computerId : '');
   const workspace = workspaceLink && registry?.items.find(item => item.id === workspaceLink.id && config?.directories.some(d => d.path === item.path));
   const directory = config && (options.cwd ?? defaultDirectory(config.directories, config.teamDirectories, team.id));
   const defaultModelHidden = !!rawConfig?.defaultModel && !visibleProvider(rawConfig.defaultModel.provider, team.id);
@@ -1161,7 +1165,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const turns = useMemo(() => turnsOf(state.items), [state.items]);
   const turnAnchors = useMemo(() => new Map(turns.map((turn) => [turn.anchorId, turn.turn] as const)), [turns]);
   const refreshConversation = scroll.refresh;
-  useLayoutEffect(() => { refreshConversation(); }, [state.items, state.pending?.id, refreshConversation]);
+  useLayoutEffect(() => { if (!staging) refreshConversation(state.earlier); }, [state.items, state.earlier, state.pending?.id, staging, refreshConversation]);
 
   async function act(run: () => Promise<void>) {
     setBusy(true);
@@ -1177,20 +1181,59 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
     }
   }
 
+  const [reveal, setReveal] = useState({ path: '', revision: 0 });
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!sessionId && handoff?.prompt) {
+      navigate('.', { replace: true, state: { ...handoff, prompt: undefined } });
+    }
+  }, [handoff, navigate, sessionId]);
+  const byId = !options.cwd && workspace;
+  const chosen = { cwd: byId ? undefined : directory ?? undefined, workspaceId: byId ? byId.id : undefined, agentPreset: options.agentPreset, teamId: team.id };
+  const references: ReferenceScope = {
+    relay, computerId, sessionId: id, sessions, teamId: team.id, teamName: team.name, workspace: JSON.stringify(chosen),
+    target: async () => {
+      if (id) return id;
+      if (!config || (!directory && !workspace)) throw new RelayError('no_directory');
+      return (await files.target(chosen)).id;
+    },
+  };
+  async function openReference(item: ReferenceCandidate) {
+    if (item.kind === 'file' && openFile) return openFile({ path: item.id });
+    if (item.kind === 'directory' && openFile) {
+      setReveal(old => ({ path: item.id, revision: old.revision + 1 }));
+      return changeSidebar(s => openTab(s, { kind: 'files' }));
+    }
+    if (item.kind === 'session' && sessions?.some(s => s.id === item.id)) return started(encodeURIComponent(item.id));
+    if (item.kind === 'knowledge' || item.kind === 'artifact') {
+      try {
+        const binding = await readReferenceTeam(references, id);
+        const page = item.kind === 'knowledge' ? 'knowledge' : 'artifacts';
+        return navigate(`/teams/${encodeURIComponent(binding.team)}/${page}/${encodeURIComponent(item.id)}`);
+      } catch { /* Do not try a different team. */ }
+    }
+    toast.error(t('references.failed'));
+  }
+  async function checkTeam(message: string, session: string) {
+    if (!parseReferences(message).some(ref => ref.kind === 'knowledge' || ref.kind === 'artifact')) return;
+    const binding = await readReferenceTeam(references, session);
+    if (!binding.fixed || (!id && binding.team !== team.id)) throw new RelayError('unavailable');
+  }
   async function start(text?: string) {
     if (text !== undefined) setSent(text || files.files.map((file) => file.name).join(', '));
     const ok = await act(async () => {
       if (!config) throw new RelayError('unavailable');
       if (!directory && !workspace) throw new RelayError('no_directory');
-      if (!options.agentPreset && !desktopDefault && (replaceDefault || assistantPending || !!rawConfig?.presets.length)) throw new RelayError('preset_unavailable');
+      if (!options.agentPreset && (manualPreset || defaultBlocked)) throw new RelayError('preset_unavailable');
       if ((defaultModelHidden && !options.model) || (options.model && !config.models.some(m => m.provider === options.model!.provider && m.id === options.model!.model))) throw new RelayError('model_unavailable');
-      const byId = !options.cwd && workspace;
-      const chosen = { cwd: byId ? undefined : directory!, workspaceId: byId ? byId.id : undefined, agentPreset: options.agentPreset, teamId: team.id };
-      // Files need their session before their bytes move; a retry after a failed upload reuses it.
-      const created = files.files.length ? await files.target(chosen) : await relay.createSession(computerId, chosen);
+      // References and uploads share the same provisional session, including a retry after a failed upload.
+      const created = await files.target(chosen);
       if (options.model) await relay.selectModel(computerId, created.id, options.model);
       if (options.permission) await relay.selectPermission(computerId, created.id, options.permission);
+      // Started from this team's page, the session works for this team even outside its workspace (ADR 0109).
+      await bindSessionTeam(relay, computerId, created.id, team.id);
       // The session exists from here: it is followed and in the address, and a failed send is retried in it.
+      if (text) await checkTeam(text, created.id);
       setId(created.id);
       started(created.id, byId ? byId.path : directory!);
       // A skill needs the new session's team and model before its first, explicit submission.
@@ -1205,7 +1248,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const current = id ? config?.current : null;
   const preset = current ? config?.presets.find((item) => item.id === current.agentPreset) : undefined;
   const presetName = preset ? presetDisplayName(preset, (id) => t(`settings.agentPresets.${id}`)) : current?.agentPreset ?? t('settings.noPreset');
-  const directoryTitle = current ? directoryDisplayTitle({ path: current.cwd, name: directoryName(current.cwd) || current.cwd }, sessions, t('settings.defaultWorkspace')) : '';
+  const folder = current && teamFolderLabel(config ?? undefined, team, current.cwd, registry?.items.find(item => item.path === current.cwd)?.title, name => t('settings.historyWorkspace', { name }));
+  const directoryTitle = folder?.name ?? (current ? directoryDisplayTitle({ path: current.cwd, name: directoryName(current.cwd) || current.cwd }, sessions, t('settings.defaultWorkspace')) : '');
 
   const shownRows = visibleConversationRows(rows, isWorkOpen);
   const [picker, setPicker] = useState<'model' | 'permission' | 'rename' | null>(null);
@@ -1224,7 +1268,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           </section>
         )}
         {!id && config && (
-          <StartSettings onPreset={setManualPreset} config={config} disabled={sent !== ''} value={options} workspace={workspace} sessions={sessions} onChange={(next) => {
+          <StartSettings onPreset={setManualPreset} config={config} disabled={sent !== ''} value={options} workspace={workspace} registry={registry} sessions={sessions} onChange={(next) => {
             // Another folder or preset is another session: files sent to the old one are sent again.
             if (next.cwd !== options.cwd || next.teamId !== options.teamId || next.agentPreset !== options.agentPreset) files.retarget();
             setOptions(next);
@@ -1237,6 +1281,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         {id && <QueuedMessages queue={state.queue ?? []} running={running} disabled={busy || !!preview || !!state.closed}
           update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
+          key={team.id}
+          references={references}
           slash={{
             relay, computerId, sessionId: id, config, running: !settingsEnabled || !!state.closed,
             prepare: () => start(),
@@ -1252,7 +1298,9 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           }}
           busy={busy || !!preview || (!id && sent !== '')}
           rows={hero ? 3 : 2}
-          draftKey={sessionKey}
+          draftKey={!sessionId && handoff?.spaceId ? `${sessionKey}:space:${team.id}:${handoff.me}:${handoff.spaceId}`
+            : !sessionId && handoff?.subject ? `${sessionKey}:${handoff.subject.type}:${team.id}:${handoff.me}:${handoff.subject.id}:${handoff.subject.version}:${handoff.subject.anchor ?? ''}` : sessionKey}
+          initialPrompt={!sessionId ? handoff?.prompt : undefined}
           placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
           files={files}
           stop={running ? { run: () => void act(() => relay.cancel(computerId, id)), disabled: busy } : undefined}
@@ -1272,6 +1320,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             scroll.tail(true);
             if (!id) return start(message);
             return act(async () => {
+              await checkTeam(message, id);
               if (files.files.length) await files.send(id, message, mode);
               else await relay.prompt(computerId, id, message, undefined, mode);
             });
@@ -1298,7 +1347,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   // One width container for the conversation and the composer below it, so `.session-content` resolves to the same
   // width in both and the docks line up with the text.
   return (
-    <div className={cn('@container flex h-dvh min-w-0 flex-1 flex-col', hero ? 'overflow-y-auto' : 'overflow-hidden')}>
+    <div className={cn('@container flex h-dvh min-w-0 flex-1 flex-col', hero ? 'overflow-y-auto' : 'overflow-hidden')}
+      onWheelCapture={stop} onPointerDownCapture={stop} onKeyDownCapture={stop}>
       {!hero && (
         <header className="flex h-[76px] shrink-0 flex-col justify-center gap-1 border-b-[0.5px] border-border bg-background px-5 md:px-7">
           <div className="flex h-[30px] shrink-0 items-center gap-3">
@@ -1310,25 +1360,29 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           </div>
           {current && (
             <p className="flex h-4 min-w-0 items-center gap-1.5 text-xs text-muted-foreground" title={current.cwd}>
-              <Folder className="size-3.5 shrink-0" aria-hidden />
+              {folder?.primary ? <TeamIcon team={team} className="size-3.5 shrink-0" /> : <Folder className="size-3.5 shrink-0" aria-hidden />}
               <span className="max-w-40 truncate">{directoryTitle}</span>
               <span aria-hidden>·</span>
-              {preset && <PresetAvatar avatar={preset.avatar} name={presetName} className="size-4" />}
               <span className="max-w-40 truncate">{presetName}</span>
             </p>
           )}
         </header>
       )}
       <div ref={scroll.frame} className={cn('relative flex min-h-0 flex-col', hero ? 'flex-none' : 'flex-1')}>
-        <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll absolute inset-0 overflow-y-auto">
-          <section className="session-content mx-auto flex min-h-full min-w-0 flex-col gap-5 py-5">
-            {!hero && notice}
-            {preview && <>
+        {staging && <div className="session-content mx-auto flex min-h-0 flex-col gap-5 overflow-hidden py-5">
+            {notice}
+            {preview?.length ? <>
               <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>
-              {preview.map(row => <p key={row.id} className={cn('whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.text}</p>)}
-            </>}
+              <div ref={previewList} className="flex min-h-0 flex-col gap-5 overflow-y-auto">
+                {preview.map(row => <p key={row.id} className={cn('shrink-0 whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.kind === 'user' ? <ReferenceMessage text={row.text} /> : row.text}</p>)}
+              </div>
+            </> : <Loader role="status" className="mx-auto size-4 animate-spin text-muted-foreground" />}
+        </div>}
+        <div ref={scroll.scroller} onScroll={scroll.onScroll} inert={staging} className={cn('session-conversation-scroll absolute inset-0 overflow-y-auto', staging && 'invisible')}>
+          <section ref={content} className="session-content mx-auto flex min-w-0 flex-col gap-5 py-5">
+            {!hero && !staging && notice}
             {!hero && state.earlier !== null && (
-              <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(() => relay.older(computerId, id)))}>
+              <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(state.earlier, readEarlier))}>
                 {t('earlier')}
               </Button>
             )}
@@ -1354,7 +1408,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                         <bdi className="truncate" title={row.teamwork.name}>{row.teamwork.name}</bdi>
                       </>}
                     </span>}
-                    {row.text}
+                    <ReferenceMessage text={row.text} open={openReference} />
                   </p>}
                   <MessageActions text={row.text} createdAt={row.createdAt} />
                 </div>
@@ -1364,7 +1418,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
                   <SessionMarkdown text={row.text} openFile={row.streaming ? undefined : openFile} />
                   {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
-                  <MessageActions text={row.text} createdAt={row.createdAt} />
+                  <MessageActions text={row.text} createdAt={row.createdAt} onLoop={!handoff?.spaceId && !row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
                 </div>
               ) : row.kind === 'failed' ? (
                 <div key={row.id} role="alert" className="flex items-start gap-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive">
@@ -1424,10 +1478,11 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
               <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">
                 <p className="font-medium">{state.pending.title}</p>
                 {state.pending.detail && <pre className="overflow-x-auto text-xs whitespace-pre-wrap">{state.pending.detail}</pre>}
-                <div className="flex gap-2">
-                  <Button size="sm" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve: true }))}>{t('allow')}</Button>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve: false }))}>{t('deny')}</Button>
-                </div>
+                <ApprovalActions callId={state.pending.callId} key={JSON.stringify([computerId, id, state.pending.id, state.pending.callId])} computerId={computerId} sessionId={id} busy={busy}
+                  onAnswer={(approve, fullAccessOffer) => void act(async () => {
+                    await relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve, fullAccessOffer });
+                    if (fullAccessOffer) setConfig(read => read?.permissions ? { ...read, permissions: { ...read.permissions, current: fullAccessOffer.preset } } : read);
+                  })} />
               </div>
             )}
             {state.closed && <p role="alert" className="text-destructive">{word(new RelayError(state.closed, undefined, state.closedRetryable), 'read')}</p>}
@@ -1447,7 +1502,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 );
               }
               if (tab.kind === 'files') {
-                return <FilesPage client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={error => word(error, 'read')} reload={reload} onReload={onReload}
+                return <FilesPage key={reveal.revision} directory={reveal.path} client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={error => word(error, 'read')} reload={reload} onReload={onReload}
                   onOpen={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { pane: pane.id }))} />;
               }
               if (tab.kind === 'changes') {
@@ -1470,7 +1525,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             <ArrowDown aria-hidden />{state.pending && t(state.pending.kind === 'approval' ? 'pendingApproval' : 'pendingAnswer')}
           </button>
         )}
-        {!hero && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
+        {!hero && !staging && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
       </div>
       {composerNode}
     </div>
@@ -1482,8 +1537,38 @@ const modelKey = (model: ModelSelection | null | undefined) => (model ? JSON.str
 /** A chip on the composer: a `Select` without its outline, as DSH draws the controls in its input bar. */
 const chip = 'h-7 max-w-56 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent';
 
+type FullAccessOffer = NonNullable<SessionConfiguration['permissions']>['fullAccessOffer'];
+
+function ApprovalActions({ computerId, sessionId, callId, busy, onAnswer }: {
+  callId?: string;
+  computerId: string; sessionId: string; busy: boolean; onAnswer: (approve: boolean, offer?: FullAccessOffer) => void;
+}) {
+  const t = useTranslations('team.dsh');
+  const relay = useSessionClient();
+  const [offer, setOffer] = useState<FullAccessOffer>();
+  const [checked, setChecked] = useState(false);
+  useEffect(() => {
+    if (!callId) return;
+    let live = true;
+    relay.configuration(computerId, sessionId).then(config => {
+      const offered = config.permissions?.fullAccessOffer;
+      if (live) setOffer(config.current?.sessionId === sessionId && offered?.callId === callId ? offered : undefined);
+    }, () => { if (live) setOffer(undefined); });
+    return () => { live = false; };
+  }, [relay, computerId, sessionId, callId]);
+  return <>
+    {offer && <label className="flex cursor-pointer items-start gap-2 text-sm">
+      <input type="checkbox" className="mt-1" checked={checked} disabled={busy} onChange={event => setChecked(event.target.checked)} />
+      <span>{t('fullAccessSession')}<span className="block text-xs text-muted-foreground">{t('fullAccessWarning')}</span></span>
+    </label>}
+    <div className="flex gap-2">
+      <Button size="sm" disabled={busy} onClick={() => onAnswer(true, checked ? offer : undefined)}>{t(checked && offer ? 'allowAndSwitch' : 'allow')}</Button>
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => onAnswer(false)}>{t('deny')}</Button>
+    </div>
+  </>;
+}
+
 /** Never apply configuration from another computer or session, including late responses. */
-type WorkspaceScope = Pick<SessionConfiguration, 'teamDirectories' | 'current'>;
 type ConfigUpdate = (update: (previous: SessionConfiguration | null) => SessionConfiguration | null) => void;
 type PageConfiguration = readonly [SessionConfiguration | null, ConfigUpdate, boolean, WorkspaceScope | null];
 export const PageConfigurationContext = createContext<{ computerId:string; sessionId:string; value:PageConfiguration } | null>(null);
@@ -1517,15 +1602,10 @@ function visibleProvider(provider: string, teamId: string) {
   return !provider.startsWith(TEAM_PROVIDER_PREFIX) || provider === teamProvider(teamId);
 }
 
-function presetTeam(preset: SessionConfiguration['presets'][number]) {
-  return preset.teamId ?? /^team:([^:]+):/.exec(preset.id)?.[1];
-}
-
 function teamConfiguration(config: SessionConfiguration, teamId: string): SessionConfiguration {
   const own = config.teamDirectories[teamId];
   return { ...config, teamDirectories: own ? { [teamId]: own } : {},
-    directories: config.directories.filter(d => !otherWorkspaceTeams(d.path, config.teamDirectories, teamId).length),
-    presets: config.presets.filter(p => !presetTeam(p) || presetTeam(p) === teamId),
+    directories: config.directories.filter(d => !otherWorkspaceTeams(d.path, config, teamId).length),
     models: config.models.filter(m => visibleProvider(m.provider, teamId)),
   };
 }
@@ -1540,55 +1620,49 @@ function shortWorkspacePath(path: string) {
   return parts.length > 2 ? ['…', ...parts.slice(-2)].join(separator) : path;
 }
 
-function StartSettings({ config, disabled, value, onChange, onPreset, workspace, sessions }: { onPreset: (id: string) => void; config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { id: string; title: string }; sessions?: readonly SessionSummary[] | null }) {
+function StartSettings({ config, disabled, value, onChange, onPreset, workspace, registry, sessions }: { onPreset: (id: string) => void; config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { path: string; title: string }; registry: WorkspaceProjection | null; sessions?: readonly SessionSummary[] | null }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh.settings');
   const word = useRelayError();
-  const requested = value.cwd ? undefined : workspace;
-  const cwd = value.cwd ?? defaultDirectory(config.directories, config.teamDirectories, team.id) ?? '';
-  const teamChoices = config.directories.some(d => d.path === config.teamDirectories[team.id]) ? [team] : [];
-  const workspaceTeam = !requested && teamChoices.find(t => config.teamDirectories[t.id] === cwd);
-  const listedPaths = new Set(teamChoices.map((item) => config.teamDirectories[item.id]));
-  const otherDirectories = config.directories.filter(({ path }) => {
-    if (listedPaths.has(path)) return false;
-    listedPaths.add(path);
-    return true;
-  });
+  const cwd = value.cwd ?? workspace?.path ?? defaultDirectory(config.directories, config.teamDirectories, team.id) ?? '';
+  const primary = config.teamDirectories[team.id] ?? config.dedicatedDirectories?.[team.id];
+  const options = [...new Map(config.directories.map(item => [item.path, item])).values()]
+    .sort((a, b) => Number(b.path === primary) - Number(a.path === primary))
+    .map(item => {
+      const path = item.path;
+      const linked = workspace?.path === path ? workspace : undefined;
+      const title = config.dedicatedDirectories?.[team.id] === path ? registry?.items.find(w => w.path === path)?.title : undefined;
+      const folder = teamFolderLabel(config, team, path, title, name => t('historyWorkspace', { name }));
+      return {
+        value: path,
+        label: folder?.name ?? (linked ? workspaceDisplayTitle(linked.title, t('defaultWorkspace')) : directoryDisplayTitle(item, sessions, t('defaultWorkspace'))),
+        title: path,
+        detail: linked || folder ? undefined : shortWorkspacePath(path),
+        icon: folder?.primary ? <TeamIcon team={team} className="size-4" /> : <Folder className="size-4 text-muted-foreground" aria-hidden />,
+      };
+    });
   const fallback = config.presets.find((item) => item.isDefault && !item.blocked);
   const fallbackName = fallback ? presetDisplayName(fallback, (id) => t(`agentPresets.${id}`)) : undefined;
+  // DSH's default first, then every preset it offers; one its computer cannot run yet is shown, with why, and cannot
+  // be chosen.
   const presets = [
-    ...(fallback ? [{ value: '', label: [t('desktopDefault'), fallbackName].filter(Boolean).join(' · '), icon: fallback && <PresetAvatar avatar={fallback.avatar} name={fallbackName!} className="size-4" /> }] : []),
-    // A preset its computer cannot run yet (a missing tool or plugin) is shown, with why, and cannot be chosen.
-    ...config.presets.map((item) => {
+    ...(fallback ? [{ value: '', label: [t('desktopDefault'), fallbackName].filter(Boolean).join(' · ') }] : []),
+    ...config.presets.filter((item) => item !== fallback).map((item) => {
       const name = presetDisplayName(item, (id) => t(`agentPresets.${id}`));
       return {
         value: item.id,
         label: [name, item.blocked && word(new RelayError(item.blocked as RelayErrorCode), 'read')].filter(Boolean).join(' · '),
         disabled: !!item.blocked,
-        icon: <PresetAvatar avatar={item.avatar} name={name} className="size-4" />,
       };
     }),
   ];
   return (
     // The preset wraps under the folder when both do not fit, and a name longer than the row is cut short.
     <div className="flex flex-wrap items-center gap-0.5">
-      {(config.directories.length > 0 || requested || teamChoices.length > 0) && (
-        <Select label={t('workspace')} menuClassName="max-w-[min(22rem,calc(100vw-1rem))]" value={requested ? 'requested' : workspaceTeam ? `team:${workspaceTeam.id}` : `folder:${cwd}`} disabled={disabled} className={cn(chip, 'max-w-full font-medium', workspaceTeam && '[&_.lucide-chevron-down]:hidden')}
-          options={[
-            ...teamChoices.map((item) => ({
-              value: `team:${item.id}`,
-              label: item.name,
-              title: config.teamDirectories[item.id],
-              icon: <TeamIcon team={item} className="size-4" />,
-            })),
-            ...(workspace ? [{ value: 'requested', label: workspaceDisplayTitle(workspace.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
-            ...otherDirectories.map((item) => ({ value: `folder:${item.path}`, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), detail: shortWorkspacePath(item.path), title: item.path, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
-          ]}
-          change={(path) => {
-            if (path === `team:${team.id}`) {
-               onChange({ ...value, cwd: config.teamDirectories[team.id] });
-             } else onChange({ ...value, cwd: path === 'requested' ? undefined : path.slice('folder:'.length) });
-          }} />
+      {config.directories.length > 0 && (
+        <Select label={t('workspace')} menuClassName="max-w-[min(22rem,calc(100vw-1rem))]" value={cwd} disabled={disabled} className={cn(chip, 'max-w-full font-medium', cwd === primary && '[&_.lucide-chevron-down]:hidden')}
+          options={options}
+          change={(path) => onChange({ ...value, cwd: path === workspace?.path ? undefined : path })} />
       )}
       <Select label={t('preset')} value={value.agentPreset ?? ''} options={presets} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
         change={onPreset} />
@@ -1818,6 +1892,12 @@ async function compressAttachment(file: File, limit: number): Promise<File> {
 type Files = ReturnType<typeof useFiles>;
 
 /**
+ * What the composer needs of a message's files: a session's `useFiles`, or another page's own (an edition's
+ * assistant). `limits` null offers no paperclip, and its `add` takes nothing.
+ */
+export type ComposerFiles = Pick<Files, 'files' | 'limits' | 'progress' | 'failed' | 'add' | 'remove' | 'preview'>;
+
+/**
  * A message's files in this browser (docs/tech/relay.md, "File attachments"): chosen with the browser's picker and
  * kept as the page's own `File`s, checked against the computer's limits, and sent at Send: their bytes in
  * acknowledged chunks, then one prompt with their receipts (`attachments` of the relay client, which the phone app
@@ -1889,6 +1969,7 @@ function useFiles(computerId: string, config: SessionConfiguration | null, confi
   }
 
   const retarget = useCallback(() => {
+    draft.current.creating = undefined;
     draft.current.target = undefined;
     draft.current.uploaded.clear();
   }, []);
@@ -1921,7 +2002,7 @@ function useFiles(computerId: string, config: SessionConfiguration | null, confi
   };
 }
 
-function AttachButton({ files, disabled }: { files: Files; disabled: boolean }) {
+function AttachButton({ files, disabled }: { files: ComposerFiles; disabled: boolean }) {
   const t = useTranslations('team.dsh.files');
   const input = useRef<HTMLInputElement>(null);
   if (!files.limits) return null;
@@ -1947,7 +2028,7 @@ function AttachmentThumbnail({ file }: { file?: File }) {
   return <FileText className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />;
 }
 
-function FileCards({ files, disabled }: { files: Files; disabled: boolean }) {
+function FileCards({ files, disabled }: { files: ComposerFiles; disabled: boolean }) {
   const t = useTranslations('team.dsh.files');
   if (!files.files.length && !files.failed && !files.progress) return null;
   return (
@@ -2070,36 +2151,57 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash }: {
+export function Composer({ references, referenceSource, busy, rows, draftKey, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+  references?: ReferenceScope;
+  referenceSource?: ReferenceSource;
   slash?: SlashOptions;
+  /** A page's own commands in place of a session's (`slash`). */
+  commands?: ComposerCommands;
+  /** Classes over the card's own, for a page whose composer is not a session's. */
+  cardClassName?: string;
   busy: boolean;
   rows: number;
   /** The Session whose plain-text draft survives navigation and reload. */
   draftKey?: string;
+  initialPrompt?: string;
   placeholder: string;
   send: (text: string, mode: PromptMode) => Promise<boolean>;
-  files: Files;
+  files: ComposerFiles;
   stop?: { run: () => void; disabled: boolean };
+  /** Whether a message written while `stop` is offered chooses between queueing and steering; without it, it queues. */
+  delivery?: boolean;
   /** Beside the paperclip on the left: the permission preset. */
   tools?: ReactNode;
   children?: ReactNode;
 }) {
   const t = useTranslations('team.dsh');
   const draftName = draftKey ? `dsh-teamwork:composer:${draftKey}` : null;
-  const [text, setText] = useState(() => draftName ? sessionStorage.getItem(draftName) ?? localStorage.getItem(draftName) ?? '' : '');
+  const draftTeam = references?.teamId;
+  const [text, setText] = useState(() => {
+    if (!draftName) return '';
+    const saved = sessionStorage.getItem(draftName) ?? localStorage.getItem(draftName) ?? '';
+    const owner = sessionStorage.getItem(`${draftName}:team`);
+    const draft = owner && owner !== draftTeam ? withoutTeamReferences(saved) : saved;
+    return initialPrompt && !draft.endsWith(initialPrompt) ? [draft, initialPrompt].filter(Boolean).join('\n\n') : draft;
+  });
   const previousDraft = useRef(draftName);
   const [delivery, setDelivery] = useState<PromptMode>('queue');
   const area = useRef<HTMLTextAreaElement>(null);
   const lastEscape = useRef(0);
   useEffect(() => {
     // A locally created session adopts its new-session draft; an ordinary session switch remounts SessionView.
-    if (previousDraft.current && previousDraft.current !== draftName) sessionStorage.removeItem(previousDraft.current);
+    if (previousDraft.current && previousDraft.current !== draftName) {
+      sessionStorage.removeItem(previousDraft.current);
+      sessionStorage.removeItem(`${previousDraft.current}:team`);
+    }
     previousDraft.current = draftName;
     if (!draftName) return;
     // Keep an unsent edit in this tab across reloads without clearing a sibling tab's draft.
     if (text) sessionStorage.setItem(draftName, text); else sessionStorage.removeItem(draftName);
+    if (draftTeam && text !== withoutTeamReferences(text)) sessionStorage.setItem(`${draftName}:team`, draftTeam);
+    else sessionStorage.removeItem(`${draftName}:team`);
     localStorage.removeItem(draftName);
-  }, [draftName, text]);
+  }, [draftName, draftTeam, text]);
   useLayoutEffect(() => {
     const element = area.current;
     if (!element) return;
@@ -2111,16 +2213,23 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   useEffect(() => {
     if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) area.current?.focus();
   }, [draftName]);
-  const palette = useSlash(slash, text, setText, area, busy || files.progress !== null, files.files.length > 0);
+  const sessionPalette = useSlash(commands ? undefined : slash, text, setText, area, busy || files.progress !== null, files.files.length > 0);
+  const ownPalette = useCommands(commands, text, setText, area, busy || files.progress !== null);
+  const palette = commands ? ownPalette : sessionPalette;
   const body = palette.inline ? text.replace(/^\/teamwork\s?/, '') : text;
+  const refs = useReferences(palette.special && !palette.inline ? undefined : references, body, (value) => {
+    const prefix = text === '/teamwork' && /^[-\s/\\]/.test(value) ? '/teamwork' : '/teamwork ';
+    palette.edit(palette.inline ? prefix + value : value);
+  }, area, busy || palette.pending, referenceSource);
   const hasContent = text.trim() !== '' || files.files.length > 0;
   const stopAction = !hasContent ? stop : undefined;
-  const actionLabel = stopAction ? t('stop') : stop && !palette.special ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
-  const can = !busy && files.progress === null && hasContent && !palette.pending;
+  const choosesDelivery = !!stop && offerDelivery && !palette.special;
+  const actionLabel = stopAction ? t('stop') : choosesDelivery ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
+  const can = !refs.over && !refs.pending && !busy && files.progress === null && hasContent && !palette.pending;
   const submit = async () => {
     if (!can) return;
     if (palette.special) return palette.submit();
-    if (await send(text.trim(), stop ? delivery : 'queue')) palette.edit('');
+    if (await send(text.trim(), choosesDelivery ? delivery : 'queue')) palette.edit('');
   };
   return (
     <form
@@ -2141,29 +2250,28 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
         }
       }}
     >
-      <div className="flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
+      <div className={cn('flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring', cardClassName)}>
         <FileCards files={files} disabled={busy || files.progress !== null} />
         {palette.panel}
+        {refs.panel}
         {palette.inline && <div className="flex min-w-0 items-center gap-2 pl-1">
           <span className="text-sm font-medium">/teamwork</span>
           {palette.teamControl}
         </div>}
         <div className="relative min-w-0">
+          {refs.overlay}
           <Textarea
             ref={area}
-            value={body}
+            value={refs.value}
             rows={rows}
-            readOnly={busy || palette.pending}
+            readOnly={busy || palette.pending || refs.pending}
             {...palette.aria}
+            {...refs.field}
             aria-description={palette.hint}
             aria-label={placeholder}
             placeholder={palette.hint ?? placeholder}
-            className="min-h-0 resize-none border-0 p-1 text-base shadow-none focus-visible:ring-0 md:text-sm"
-            onChange={(event) => {
-              const value = event.target.value;
-              const prefix = text === '/teamwork' && /^[-\s/\\]/.test(value) ? '/teamwork' : '/teamwork ';
-              palette.edit(palette.inline ? prefix + value : value);
-            }}
+            className={cn('min-h-0 resize-none border-0 p-1 text-base shadow-none focus-visible:ring-0 md:text-sm', refs.overlay && 'text-transparent caret-foreground')}
+            onChange={event => refs.change(event.target.value, event.target.selectionStart)}
             onPaste={(event) => {
               if (!busy && event.clipboardData.files.length) {
                 event.preventDefault();
@@ -2176,7 +2284,7 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
                 palette.edit('');
                 return;
               }
-              if (palette.keyDown(event)) return;
+              if (refs.keyDown(event) || palette.keyDown(event)) return;
               if (event.key === 'Escape' && stop && !event.nativeEvent.isComposing) {
                 const now = Date.now();
                 if (now - lastEscape.current < 500) {
@@ -2196,10 +2304,11 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
         </div>
         <div className="flex items-center gap-0.5">
           <AttachButton files={files} disabled={busy} />
+          {refs.button}
           {tools}
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-0.5">
             {children}
-            {stop && hasContent && !palette.special && (
+            {choosesDelivery && hasContent && (
               <Select label={t('deliveryMode')} value={delivery} change={(mode) => setDelivery(mode as PromptMode)}
                 options={[{ value: 'queue', label: t('queueMessage') }, { value: 'steer', label: t('steerMessage') }]}
                 className="h-7 w-auto max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />

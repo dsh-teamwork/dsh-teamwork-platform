@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { MyDshPage } from './my-dsh';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RelayError, EMPTY_SESSION, configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
+import { RelayError, EMPTY_SESSION, OPENING_WINDOW, configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
 import { listPreviewRows, savePreview, workspacePreview } from '@/lib/session-preview';
 import messages from '@/messages/en.json';
 import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, useComputer, type SessionClient } from './dsh-session';
@@ -15,7 +15,7 @@ vi.mock('@/lib/relay', async (original) => ({ ...(await original<typeof import('
   myComputers: vi.fn(async () => [{ id: 'pc', name: 'Computer', os: 'linux', online: true, teams: ['team', 'other'], pairings: [{ current: true, status: 'confirmed', id: 'paired' }] }]),
   useComputersChanged: vi.fn(),
 }));
-vi.mock('@/lib/use-api', () => ({ useApi: (path: string | null) => ({ data: path === 'teams/team/configs' ? [{ id: 'agent', kind: 'preset', builtin: 'team-assistant' }] : undefined }) }));
+vi.mock('@/lib/use-api', () => ({ useApi: () => ({ data: undefined }) }));
 
 vi.mock('./layout', () => ({ useTeam: () => ({ me: 'member', team: { id: 'team', name: 'Team One' }, teams: [{ id: 'team', name: 'Team One' }, { id: 'other', name: 'Other Team', icon: '/api/team-icons/other' }] }) }));
 
@@ -49,6 +49,9 @@ function client(): SessionClient {
     renameSession: vi.fn(async (_computerId, _sessionId, title: string) => title),
     pinSession: vi.fn(async () => {}),
     archiveSession: vi.fn(async () => {}),
+    // A new session starts in its team's workspace, which binds it already.
+    skillContext: vi.fn(async () => ({ revision: 'r', teams: [{ id: 'team', name: 'Team One' }], teamId: 'team', fixed: true, modelLabel: 'p/m', requiresDisclosure: false })),
+    selectSkillTeam: vi.fn(),
   } as unknown as SessionClient;
 }
 
@@ -160,11 +163,62 @@ describe('the native-shaped Web session list', () => {
     </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
     expect(container.textContent).toContain('Saved reply');
     expect(relay.configuration).not.toHaveBeenCalled();
-    expect(relay.follow).toHaveBeenCalledWith('cloud', 's1', expect.any(Function), { minMessages: 8, minTurns: 2 });
+    expect(relay.follow).toHaveBeenCalledWith('cloud', 's1', expect.any(Function), OPENING_WINDOW);
     await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, items: [{ kind: 'assistant', id: 'r', text: 'Current reply' }] } }));
     expect(container.textContent).toContain('Current reply');
     expect(relay.configuration).toHaveBeenCalledTimes(1);
     expect(container.textContent).not.toContain('Saved reply');
+  });
+
+  it.each(['filled', 'wheel'] as const)('stages short history behind the cached preview until %s and anchors manual history', async (outcome) => {
+    const scope = ['member', 'team', 'cloud', 'real-cloud-id'] as const;
+    savePreview(scope, [{ kind: 'assistant', id: 'cached', text: 'Previous reply' }], 's1');
+    relay.follow = vi.fn(() => () => {});
+    relay.older = vi.fn(async () => {});
+    relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: null }, { current: null, presets: [] }));
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
+      <Conversation cacheScope={scope} computerId="cloud" sessionId="s1" title="Session" name="Computer" started={() => {}} />
+    </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
+    const receive = vi.mocked(relay.follow).mock.calls[0]![2];
+    const viewport = container.querySelector<HTMLElement>('.session-conversation-scroll')!;
+    const content = viewport.querySelector('section')!;
+    let height = 120;
+    Object.defineProperty(content, 'offsetHeight', { get: () => height });
+    Object.defineProperties(viewport, { scrollHeight: { get: () => Math.max(height, 500) }, clientHeight: { value: 500 } });
+    viewport.scrollTo = vi.fn();
+    const item = (id: string) => ({ kind: 'user' as const, id, text: id });
+    const page = (earlier: number) => act(async () => receive({ type: 'older', items: [item(`message-${earlier}`)], earlier }));
+    await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, earlier: 100, items: [item('latest')] } }));
+    expect(relay.older).toHaveBeenCalledWith('cloud', 's1', expect.any(AbortSignal));
+    expect(viewport.hasAttribute('inert')).toBe(true);
+    expect(container.textContent).toContain('Previous reply');
+    const signal = vi.mocked(relay.older).mock.calls[0]![2]!;
+    if (outcome === 'wheel') {
+      await act(async () => viewport.parentElement!.dispatchEvent(new WheelEvent('wheel', { bubbles: true })));
+      expect(relay.older).toHaveBeenCalledTimes(1);
+    } else {
+      height = 340;
+      await page(80);
+      expect(viewport.classList.contains('invisible')).toBe(true);
+      expect(container.textContent).toContain('Previous reply');
+      expect(viewport.scrollTo).not.toHaveBeenCalled();
+      height = 710;
+      await page(60);
+      expect(relay.older).toHaveBeenCalledTimes(2);
+    }
+    expect(signal.aborted).toBe(true);
+    expect(container.textContent).not.toContain('Previous reply');
+    expect(viewport.hasAttribute('inert')).toBe(false);
+    expect(viewport.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: viewport.scrollHeight, behavior: 'auto' });
+    const anchor = viewport.querySelector<HTMLElement>('.session-chat-flow > *')!;
+    let y = 40;
+    anchor.getBoundingClientRect = () => new DOMRect(0, y - viewport.scrollTop, 300, 40);
+    await click(viewport.querySelector('button')!);
+    viewport.scrollTop = 30;
+    y += 600;
+    height += 600;
+    await page(40);
+    expect(anchor.getBoundingClientRect().top).toBe(10);
   });
 
   it('shows a read-only destination only for tagged user bubbles and leaves the original text intact', async () => {
@@ -214,19 +268,21 @@ describe('the native-shaped Web session list', () => {
     return <><output data-route>{location.pathname}</output><button data-foreign-route onClick={() => navigate('/teams/team/my-dsh/pc/secret')}>Test navigation</button></>;
   }
 
-  async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>, modelRead?: Promise<void>, cachedOnly = false) {
+  async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>, modelRead?: Promise<void>, cachedOnly = false, handoff?: object) {
     const base = '/teams/team/my-dsh/pc';
     const workspaces = [
       { id: 'owned', path: '/work/shared', title: 'Shared workspace', sessionIds: ['own'] },
       { id: 'outside', path: '/work/outside', title: 'Outside workspace', sessionIds: ['secret'] },
       { id: 'ordinary', path: '/work/local', title: 'Ordinary workspace', sessionIds: ['public'] },
+      { id: 'dedicated', path: '/work/legacy', title: 'Outside workspace (dedicated)', sessionIds: ['legacy'] },
     ];
-    const titles = ['Shared session', 'Outside session', 'Ordinary session'];
+    const titles = ['Shared session', 'Outside session', 'Ordinary session', 'Outside session (dedicated)'];
     const config = (id?: string) => configurationOf({ items: [] }, { default: null, groups: [] }, {
       uploads: { maxFiles: 2, maxFileBytes: 1024, maxMessageBytes: 1024, chunkBytes: 16, extensions: ['txt'] },
       presets: [], directories: workspaces.map(w => w.path), teamDirectories: { team: '/work/shared', other: '/work/outside', third: '/work/shared' },
+      dedicatedDirectories: { team: '/work/local', other: '/work/legacy' },
       current: id ? { sessionId: id, cwd: (id === 'new-session' ? '/work/shared' : workspaces.find(w => w.sessionIds.includes(id))!.path),
-        agentPreset: 'team:other:agent', model: null, started: true, running: false } : null,
+        agentPreset: 'standard', model: null, started: true, running: false } : null,
     });
     const projection = { items: workspaces.map(w => ({ ...w, createdAt: '', updatedAt: '' })), pinned: [], archived: [] };
     relay.watchWorkspaces = (_pc, receive) => { receive(projection); return () => {}; };
@@ -241,6 +297,7 @@ describe('the native-shaped Web session list', () => {
       items: [{ id: 'reply', kind: 'assistant', text: id === 'secret' ? 'Hidden message text' : 'Visible reply' }] } }); return () => {}; });
     relay.searchSessions = vi.fn(async () => ({ items: [
       { sessionId: 'secret', snippet: 'Hidden matching content' }, { sessionId: 'public', snippet: 'Visible matching content' },
+      { sessionId: 'legacy', snippet: 'Hidden matching content (dedicated)' },
     ], hasMore: false }));
     if (cachedOnly) {
       const scope = ['member','team','paired','paired'] as const;
@@ -254,10 +311,27 @@ describe('the native-shaped Web session list', () => {
     localStorage.setItem(key, JSON.stringify({ revision: 2, grouping, filter: 'hide', sort: 'desktop' }));
     localStorage.setItem(key + ':groups', JSON.stringify({ owned: true, ordinary: true, outside: true }));
     await act(async () => root.render(<IntlProvider locale="en" timeZone="UTC" messages={messages}>
-      <SessionClientContext.Provider value={relay}><MemoryRouter initialEntries={[base + (sessionId ? '/' + sessionId : '')]}>
-        <RouteProbe /><Routes><Route path="/teams/:teamId/my-dsh/:hostId/:sessionId?" element={<MyDshPage />} /></Routes>
+      <SessionClientContext.Provider value={relay}><MemoryRouter initialEntries={[{ pathname: handoff ? '/teams/team/my-dsh' : base + (sessionId ? '/' + sessionId : ''), state: handoff }]}>
+        <RouteProbe /><Routes><Route path="/teams/:teamId/my-dsh/:hostId?/:sessionId?" element={<MyDshPage />} /></Routes>
       </MemoryRouter></SessionClientContext.Provider></IntlProvider>));
   }
+
+  it.each([
+    { subject: { type: 'artifact', id: 'page', version: 3 } },
+    { subject: { type: 'document', id: 'page', version: 3, quote: 'Friday', anchor: '{"start":69,"end":75}' } },
+    { spaceId: 'page' },
+  ])('carries an editable question from %o without sending or replacing a regular draft', async source => {
+    sessionStorage.setItem('dsh-teamwork:composer:paired.new:', 'Ordinary draft');
+    relay.prompt = vi.fn();
+    const prompt = 'Review this source. Wait for confirmation.';
+    await showTeamPage('flat', '', undefined, undefined, false, { teamId: 'team', me: 'member', prompt, ...source });
+    expect(container.querySelector('[data-route]')?.textContent).toBe('/teams/team/my-dsh/pc');
+    const editor = container.querySelector('textarea')!;
+    expect(editor.value).toBe(prompt);
+    expect(editor.readOnly).toBe(false);
+    expect(relay.prompt).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('dsh-teamwork:composer:paired.new:')).toBe('Ordinary draft');
+  });
 
   it('keeps the first message and attachment across the created-session route, reports rejection, and retries in that session', async () => {
     await showTeamPage('flat');
@@ -307,7 +381,7 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).not.toMatch(/Outside workspace|Outside session/);
     if (grouping === 'workspaceTree') {
       expect(group('Shared workspace')).toBeTruthy();
-      expect(group('Ordinary workspace')).toBeTruthy();
+      expect(group('Ordinary workspace · Previous folder')).toBeTruthy();
     }
     await click(container.querySelector('button[aria-label="Search sessions"]')!);
     const search = container.querySelector('input[aria-label="Search sessions"]')!;
@@ -373,7 +447,7 @@ describe('the native-shaped Web session list', () => {
     expect(relay.configuration).toHaveBeenCalledTimes(1);
   });
 
-  it('admits an ordinary folder’s session even when its mounted preset belongs to the other team', async () => {
+  it('admits an ordinary folder’s session on a team page', async () => {
     await showTeamPage('workspaceTree', 'public');
     expect(container.textContent).toContain('Visible reply');
     expect(container.querySelector('textarea')).not.toBeNull();
@@ -420,6 +494,23 @@ describe('the native-shaped Web session list', () => {
     loose.marks!.workspace = null;
     await renderList([loose], 's2');
     expect(container.querySelector('a[aria-label="New session in w"]')).toBeNull();
+  });
+
+  it.each([false, true])('only presents the confirmed dedicated path as a team when no separate default exists (default: %s)', async hasDefault => {
+    const projection = { items: [
+      { id: 'dedicated', path: '/teams/hash', sessionIds: ['s1'] },
+      { id: 'other', path: '/unrelated', sessionIds: ['s2'] },
+    ].map(item => ({ ...item, title: 'Team One - team', createdAt: '', updatedAt: '' })), pinned: [], archived: [] };
+    const directories: ComponentProps<typeof SessionList>['directories'] = { teamDirectories: hasDefault ? {team: '/current'} : {}, dedicatedDirectories: {team: '/teams/hash'} };
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter>
+      <SessionClientContext.Provider value={relay}>
+        <SessionList directories={directories} scopedProjection={projection} computerId="computer" base="/base" sessions={[summary('s1', 'dedicated'), summary('s2', 'other')]} completionUnread={new Set()} sessionId="s1" onPick={() => {}} />
+      </SessionClientContext.Provider>
+    </MemoryRouter></IntlProvider>));
+    const label = hasDefault ? 'Team One · Previous folder' : 'Team One';
+    expect(!!group(label).querySelector('clipPath')).toBe(!hasDefault);
+    expect(group('Team One - team').querySelector('clipPath')).toBeNull();
+    expect(container.querySelector(`a[aria-label="New session in ${label}"]`)?.getAttribute('href')).toContain('workspace=dedicated&');
   });
 
   it('renders child Workspaces before their parent’s own sessions', async () => {
@@ -589,7 +680,7 @@ describe('the native-shaped Web session list', () => {
       { items: [] },
       { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
       {
-        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null, tools: [] }],
+        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null }],
         directories: [], teamDirectories: {}, permissions: null, files: false,
         current: { sessionId: 's1', cwd: '/work/project', agentPreset: 'standard', model: null, started: true, running: false },
       },
@@ -698,7 +789,7 @@ describe('the native-shaped Web session list', () => {
       { items: [] },
       { default: null, groups: [], failures: [] },
       {
-        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null, tools: [] }],
+        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null }],
         directories: ['/work/project'], teamDirectories: {}, permissions: null, files: false, current: null,
       },
     );
@@ -723,23 +814,20 @@ describe('the native-shaped Web session list', () => {
     expect(container.querySelector('button[aria-label="Preset"]')?.textContent).toContain('Standard mode');
   });
 
-  function scopedConfig(existing = false, hasTeamPreset = true) {
-    const preset = { description: '', blocked: null, isDefault: false, tools: [] };
+  function scopedConfig(existing = false) {
+    const preset = { description: '', blocked: null, isDefault: false };
     return configurationOf({ items: [] }, { default: null, groups: [
       ['teamwork-platform-team', 'Team A', 'Model A'], ['teamwork-platform-other', 'Team B', 'Model B'], ['local', 'Local provider', 'Local model'],
     ].map(([id, name, model]) => ({ id, name, models: [{ id: `id-${id}`, name: model }] })) }, {
       directories: ['/work/b', '/work/local', '/work/a'], teamDirectories: { other: '/work/b', team: '/work/a' },
-      presets: [{ ...preset, id: 'standard', name: 'standard' },
-        { ...preset, id: 'team:other:agent', name: 'Assistant B', teamId: 'other', isDefault: true },
-        ...(hasTeamPreset ? [{ ...preset, id: 'team:team:agent', name: 'Assistant A', teamId: 'team' }] : [])],
+      presets: [{ ...preset, id: 'standard', name: 'standard', isDefault: true }, { ...preset, id: 'reviewer', name: 'Reviewer' }],
       current: existing ? { sessionId: 's1', cwd: '/work/a', agentPreset: 'standard', started: true, running: false,
         model: { provider: 'teamwork-platform-other', model: 'id-teamwork-platform-other' } } : null,
     });
   }
 
-  async function showScoped(existing = false, hasTeamPreset = true, localDefault = false) {
-    const config = scopedConfig(existing, hasTeamPreset);
-    if (localDefault) config.presets = config.presets.map(preset => ({ ...preset, isDefault: preset.id === 'standard' }));
+  async function showScoped(existing = false) {
+    const config = scopedConfig(existing);
     relay.configuration = vi.fn(async () => config);
     relay.uploadCapabilities = vi.fn(async () => null);
     relay.follow = vi.fn((_computer, _session, receive) => { receive({ type: 'snapshot', state: EMPTY_SESSION }); return () => {}; });
@@ -754,15 +842,16 @@ describe('the native-shaped Web session list', () => {
     return button;
   }
 
-  it('offers only the console team and unowned items, without offering another team’s desktop default', async () => {
+  it('offers DSH\'s own presets, its default first, and only the console team\'s models', async () => {
     await showScoped();
     const picker = container.querySelector<HTMLButtonElement>('button[aria-label="Preset"]')!;
-    expect(picker.textContent).toContain('Assistant A');
+    expect(picker.textContent).toMatch(/Desktop default.*Standard mode/);
     await click(picker);
-    const options = [...document.querySelectorAll('[role="option"]')];
-    expect(options.map(row => row.textContent).join(' ')).not.toMatch(/Assistant B|Desktop default/i);
-    expect(options.map(row => row.textContent).join(' ')).toContain('Assistant A');
-    await click(options.find(row => row.textContent?.includes('Standard mode'))!);
+    const options = [...document.querySelectorAll('[role="option"]')].map(row => row.textContent ?? '');
+    expect(options).toHaveLength(2);
+    expect(options[0]).toMatch(/Desktop default.*Standard mode/);
+    expect(options[1]).toContain('Reviewer');
+    await click(document.querySelectorAll('[role="option"]')[0]!);
     const button = await openModelMenu();
     expect(document.querySelector('[role="group"][aria-label="Team A"]')?.textContent).toContain('Model A');
     expect(document.querySelector('[role="group"][aria-label="Team B"]')).toBeNull();
@@ -773,34 +862,20 @@ describe('the native-shaped Web session list', () => {
     expect(relay.configuration).toHaveBeenCalledTimes(1);
   });
 
-  it('prefers the current team assistant and honors a later explicit desktop default selection', async () => {
-    await showScoped(false, true, true);
-    const picker = container.querySelector('button[aria-label="Preset"]')!;
-    expect(picker.textContent).toContain('Assistant A');
-    await click(picker);
-    await click([...document.querySelectorAll('[role="option"]')].find(row => row.textContent?.includes('Desktop default'))!);
-    expect(picker.textContent).toMatch(/Desktop default.*Standard mode/);
-    relay.createSession = vi.fn(async () => ({ id: 'created', directory: '/work/a' }));
+  it('starts on the preset the member picks and binds a session outside the team workspace to the team', async () => {
+    await showScoped();
+    await click(container.querySelector('button[aria-label="Preset"]')!);
+    await click([...document.querySelectorAll('[role="option"]')].find(row => row.textContent?.includes('Reviewer'))!);
+    relay.createSession = vi.fn(async () => ({ id: 'created', directory: '/work/local' }));
     relay.prompt = vi.fn(async () => {});
+    relay.skillContext = vi.fn(async () => ({ revision: 'r1', teams: [{ id: 'team', name: 'Team One' }, { id: 'other', name: 'Other Team' }], fixed: false, modelLabel: 'p/m', requiresDisclosure: true }));
     const input = container.querySelector('textarea')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     await act(async () => { setter.call(input, 'Hello'); input.dispatchEvent(new Event('input', { bubbles: true })); });
     await click(container.querySelector('button[aria-label="Send"]')!);
-    expect(relay.createSession).toHaveBeenCalledWith('computer', expect.objectContaining({ agentPreset: undefined, teamId: 'team' }));
-  });
-
-  it('uses the first DSH preset when the desktop default is foreign and the console team has no preset', async () => {
-    await showScoped(false, false);
-    const button = container.querySelector('button[aria-label="Preset"]')!;
-    expect(button.textContent).toContain('Standard mode');
-    expect(button.textContent).not.toMatch(/Desktop default/i);
-    relay.createSession = vi.fn(async () => ({ id: 'created', directory: '/work/a' }));
-    relay.prompt = vi.fn(async () => {});
-    const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
-    await act(async () => { setter.call(input, 'Hello'); input.dispatchEvent(new Event('input', { bubbles: true })); });
-    await click(container.querySelector('button[aria-label="Send"]')!);
-    expect(relay.createSession).toHaveBeenCalledWith('computer', expect.objectContaining({ agentPreset: 'standard', teamId: 'team' }));
+    expect(relay.createSession).toHaveBeenCalledWith('computer', expect.objectContaining({ agentPreset: 'reviewer', teamId: 'team' }));
+    expect(relay.selectSkillTeam).toHaveBeenCalledWith('computer', 'created', 'team', 'r1');
+    expect(relay.prompt).toHaveBeenCalledWith('computer', 'created', 'Hello');
   });
 
   it('keeps the existing model chip readable without offering the other team’s model in the menu', async () => {
@@ -813,7 +888,7 @@ describe('the native-shaped Web session list', () => {
 
   it('ignores an older computer’s response after switching', async () => {
     const config = (name: string) => configurationOf({items:[]}, {default:null,groups:[]}, {
-      directories:[`/work/${name}`], current:null, presets:[{ id:'team:team:agent', name:'Team agent', description:'',blocked:null,isDefault:false,tools:[] }],
+      directories:[`/work/${name}`], current:null, presets:[{ id:'standard', name:'standard', description:'',blocked:null,isDefault:false }],
     });
     let finish!: (v: ReturnType<typeof config>) => void;
     relay.configuration = vi.fn(async (computer) => {
@@ -841,7 +916,7 @@ describe('the native-shaped Web session list', () => {
     const teamDirectories: Record<string, string> = { other: foreign };
     if (shared) teamDirectories.team = foreign;
     relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { default: null, groups: [] }, {
-      directories: [foreign, '/work/personal'], teamDirectories, presets: [], current: null,
+      directories: ['/work/legacy', foreign, '/work/personal'], teamDirectories, dedicatedDirectories: {other:'/work/legacy'}, presets: [], current: null,
     }));
     relay.uploadCapabilities = vi.fn(async () => null);
     relay.createSession = vi.fn(async () => ({ id: 'created', directory: expected }));
@@ -889,6 +964,7 @@ describe('the native-shaped Web session list', () => {
     const rows = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
     await click(picker);
     expect(rows().map(row => row.textContent).join(' ')).not.toMatch(/Other Team|other/);
+    expect(rows()).toHaveLength(3);
     expect(rows().map(row => row.textContent).join(' ')).toMatch(/personal/);
     await click(rows().find(row => row.textContent?.includes('personal'))!);
     expect(picker.textContent).toBe('personal');
@@ -903,14 +979,19 @@ describe('the native-shaped Web session list', () => {
     expect(relay.createSession).toHaveBeenCalledWith('computer', { cwd: '/work/team', workspaceId: undefined, agentPreset: undefined, teamId: 'team' });
   });
 
-  it('keeps the requested Workspace visible and uses its id for the first prompt', async () => {
+  it.each([
+    { isTeam: false, title: 'Custom', label: 'Custom' },
+    { isTeam: true, title: 'Custom', label: 'Team One' },
+    { isTeam: false, title: 'Team One - team', label: 'Team One' },
+    { isTeam: false, title: 'Team One - team (2)', label: 'Team One' },
+  ])('shows the requested $title once and preserves its workspace id (team default: $isTeam)', async ({isTeam, title, label}) => {
     const config = configurationOf(
       { items: [] },
       { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
-      { presets: [], directories: ['/work/custom'], teamDirectories: {}, permissions: null, files: false, current: null },
+      { presets: [], directories: ['/work/custom', '/work/personal'], teamDirectories: isTeam ? { team: '/work/custom' } : {}, dedicatedDirectories: isTeam ? {} : { team: '/work/custom' }, permissions: null, files: false, current: null },
     );
     relay.configuration = vi.fn(async () => config);
-    relay.watchWorkspaces = (_computer, receive) => { receive({ items: [{ id: 'w', title: 'Custom', path: '/work/custom', sessionIds: [], createdAt: '', updatedAt: '' }], pinned: [], archived: [] }); return () => {}; };
+    relay.watchWorkspaces = (_computer, receive) => { receive({ items: [{ id: 'w', title, path: '/work/custom', sessionIds: [], createdAt: '', updatedAt: '' }], pinned: [], archived: [] }); return () => {}; };
     relay.uploadCapabilities = vi.fn(async () => null);
     relay.createSession = vi.fn(async () => ({ id: 'created', directory: '' }));
     relay.prompt = vi.fn(async () => {});
@@ -925,7 +1006,17 @@ describe('the native-shaped Web session list', () => {
       </IntlProvider>,
     ));
     await act(async () => {});
-    expect(container.querySelector('button[aria-label="Workspace"]')?.textContent).toContain('Custom');
+    const picker = container.querySelector<HTMLButtonElement>('button[aria-label="Workspace"]')!;
+    expect(picker.textContent).toContain(label);
+    expect(picker.textContent).not.toContain('Team One - team');
+    expect(picker.querySelector('clipPath')).toBeTruthy();
+    const rows = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    await click(picker);
+    expect(rows()).toHaveLength(2);
+    expect(rows().find(row => row.dataset.state === 'checked')?.textContent).toContain(label);
+    await click(rows().find(row => row.textContent?.includes('personal'))!);
+    await click(picker);
+    await click(rows().find(row => row.textContent?.includes(label))!);
     const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     await act(async () => { setter.call(input, 'Hello'); input.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -939,7 +1030,6 @@ describe('the native-shaped Web session list', () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
-      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
     };
     const slash = { computerId: 'computer', sessionId: 's1', running: false, relay: {}, actions: {}, prepare: vi.fn(async () => true), ...overrides };
     await act(async () => root.render(<IntlProvider locale="en" messages={messages}>
@@ -981,6 +1071,39 @@ describe('the native-shaped Web session list', () => {
     await type('Explain /teamwork');
     await submit();
     expect(send).toHaveBeenCalledWith('Explain /teamwork', 'queue');
+  });
+
+  it('runs a page\'s own command with what follows its name and sends any other draft as a message', async () => {
+    const send = vi.fn(async () => true);
+    const run = vi.fn(async () => true);
+    const files: ComponentProps<typeof Composer>['files'] = {
+      files: [], limits: null, progress: null, failed: null,
+      add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
+    };
+    const catalog = [{ name: 'plan', group: 'Built in', description: 'Plan first' }, { name: 'compact', group: 'Built in', description: 'Shorten' }];
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}>
+      <Composer busy={false} rows={2} placeholder="Message" files={files} send={send} commands={{ catalog, run }} cardClassName="rounded-[28px]" />
+    </IntlProvider>));
+    const input = container.querySelector('textarea')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    const type = (text: string) => act(async () => { setter.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    const key = (name: string) => act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); });
+    expect(input.closest('.rounded-\\[28px\\]')).not.toBeNull();
+    await type('/');
+    expect([...container.querySelectorAll('[role="option"]')].map(o => o.textContent)).toEqual(['/planPlan first', '/compactShorten']);
+    expect(container.querySelector('[role="listbox"]')?.textContent).toContain('Built in');
+    await key('ArrowDown');
+    await key('ArrowDown');
+    await key('Tab');
+    expect(input.value).toBe('/plan ');
+    await type('/plan  the launch ');
+    await key('Enter');
+    expect(run).toHaveBeenCalledWith('plan', 'the launch');
+    expect(input.value).toBe('');
+    await type('/elsewhere is a path');
+    await key('Enter');
+    expect(send).toHaveBeenCalledWith('/elsewhere is a path', 'queue');
+    expect(run).toHaveBeenCalledOnce();
   });
 
   it('shows the team icon and name above an explicit skill draft and keeps fixed teams read-only', async () => {
@@ -1138,7 +1261,6 @@ describe('the native-shaped Web session list', () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
-      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
     };
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages}>
@@ -1152,7 +1274,6 @@ describe('the native-shaped Web session list', () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
-      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
     };
     localStorage.setItem('dsh-teamwork:composer:computer.s1', 'Saved draft');
     const send = vi.fn(async () => true);

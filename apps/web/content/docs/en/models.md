@@ -8,7 +8,7 @@ provider and its key here; members get the models in their DSH, never the
 address or the key. Budgets then cap what the team, each member, a provider or
 a key may spend.
 
-Everything on this page is under **Team management** at the foot of the
+Everything on this page is under **Team admin** at the foot of the
 console's sidebar, which only the team's admin sees (**Alt+M**, or **Option+M**
 on a Mac).
 
@@ -16,9 +16,8 @@ on a Mac).
 
 Choose **Create team** on the teams page and give it a name. You become its
 admin, and the team opens on its **Team overview**, which tracks what it still
-lacks: connecting your own DSH, a model, a preset, members. Every new team gets
-a **team assistant** preset, and on the hosted service its platform models
-too.
+lacks: a model and members. On the hosted service, a new team gets its
+platform models too.
 
 ## Connect a provider
 

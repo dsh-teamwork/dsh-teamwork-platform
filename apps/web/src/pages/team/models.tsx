@@ -262,7 +262,7 @@ function UnpricedNotice({ teamId, models, referenceOf, reload }: { teamId: strin
   }
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm">
-      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-signal" />
+      <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">{t('unpricedNotice', { count: unpriced.length })}</span>
       <Button size="sm" variant="outline" disabled={pending} onClick={() => void fill()}>
         <Tag />
@@ -291,7 +291,7 @@ function ModelRow({ teamId, reload, model, referenceProvider, baseUrl }: { teamI
             {model.modelId}
             {model.modelId && <CopyButton text={model.modelId} iconOnly />}
             {model.data.offline && <Info className="size-3 shrink-0" aria-label={t('offline')}><title>{t('offline')}</title></Info>}
-            {unpriced && <span role="img" aria-label={t('unpriced')} title={t('unpriced')} className="size-1.5 shrink-0 rounded-full bg-signal" />}
+            {unpriced && <span className="font-sans text-xs text-warning">{t('unpriced')}</span>}
           </span>
         </div>
       </td>

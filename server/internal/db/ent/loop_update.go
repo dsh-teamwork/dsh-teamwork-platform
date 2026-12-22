@@ -229,6 +229,9 @@ func (_u *LoopUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(loop.FieldState, field.TypeEnum, value)
 	}
+	if _u.mutation.SubjectLocationCleared() {
+		_spec.ClearField(loop.FieldSubjectLocation, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.ClosedAt(); ok {
 		_spec.SetField(loop.FieldClosedAt, field.TypeTime, value)
 	}
@@ -510,6 +513,9 @@ func (_u *LoopUpdateOne) sqlSave(ctx context.Context) (_node *Loop, err error) {
 	}
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(loop.FieldState, field.TypeEnum, value)
+	}
+	if _u.mutation.SubjectLocationCleared() {
+		_spec.ClearField(loop.FieldSubjectLocation, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.ClosedAt(); ok {
 		_spec.SetField(loop.FieldClosedAt, field.TypeTime, value)

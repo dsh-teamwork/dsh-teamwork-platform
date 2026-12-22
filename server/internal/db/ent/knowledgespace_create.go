@@ -49,6 +49,20 @@ func (_c *KnowledgeSpaceCreate) SetName(v string) *KnowledgeSpaceCreate {
 	return _c
 }
 
+// SetDescription sets the "description" field.
+func (_c *KnowledgeSpaceCreate) SetDescription(v string) *KnowledgeSpaceCreate {
+	_c.mutation.SetDescription(v)
+	return _c
+}
+
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_c *KnowledgeSpaceCreate) SetNillableDescription(v *string) *KnowledgeSpaceCreate {
+	if v != nil {
+		_c.SetDescription(*v)
+	}
+	return _c
+}
+
 // SetReading sets the "reading" field.
 func (_c *KnowledgeSpaceCreate) SetReading(v knowledgespace.Reading) *KnowledgeSpaceCreate {
 	_c.mutation.SetReading(v)
@@ -300,6 +314,10 @@ func (_c *KnowledgeSpaceCreate) createSpec() (*KnowledgeSpace, *sqlgraph.CreateS
 		_spec.SetField(knowledgespace.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
+	if value, ok := _c.mutation.Description(); ok {
+		_spec.SetField(knowledgespace.FieldDescription, field.TypeString, value)
+		_node.Description = value
+	}
 	if value, ok := _c.mutation.Reading(); ok {
 		_spec.SetField(knowledgespace.FieldReading, field.TypeEnum, value)
 		_node.Reading = value
@@ -381,6 +399,24 @@ func (u *KnowledgeSpaceUpsert) SetName(v string) *KnowledgeSpaceUpsert {
 // UpdateName sets the "name" field to the value that was provided on create.
 func (u *KnowledgeSpaceUpsert) UpdateName() *KnowledgeSpaceUpsert {
 	u.SetExcluded(knowledgespace.FieldName)
+	return u
+}
+
+// SetDescription sets the "description" field.
+func (u *KnowledgeSpaceUpsert) SetDescription(v string) *KnowledgeSpaceUpsert {
+	u.Set(knowledgespace.FieldDescription, v)
+	return u
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *KnowledgeSpaceUpsert) UpdateDescription() *KnowledgeSpaceUpsert {
+	u.SetExcluded(knowledgespace.FieldDescription)
+	return u
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *KnowledgeSpaceUpsert) ClearDescription() *KnowledgeSpaceUpsert {
+	u.SetNull(knowledgespace.FieldDescription)
 	return u
 }
 
@@ -500,6 +536,27 @@ func (u *KnowledgeSpaceUpsertOne) SetName(v string) *KnowledgeSpaceUpsertOne {
 func (u *KnowledgeSpaceUpsertOne) UpdateName() *KnowledgeSpaceUpsertOne {
 	return u.Update(func(s *KnowledgeSpaceUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *KnowledgeSpaceUpsertOne) SetDescription(v string) *KnowledgeSpaceUpsertOne {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *KnowledgeSpaceUpsertOne) UpdateDescription() *KnowledgeSpaceUpsertOne {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *KnowledgeSpaceUpsertOne) ClearDescription() *KnowledgeSpaceUpsertOne {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.ClearDescription()
 	})
 }
 
@@ -794,6 +851,27 @@ func (u *KnowledgeSpaceUpsertBulk) SetName(v string) *KnowledgeSpaceUpsertBulk {
 func (u *KnowledgeSpaceUpsertBulk) UpdateName() *KnowledgeSpaceUpsertBulk {
 	return u.Update(func(s *KnowledgeSpaceUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *KnowledgeSpaceUpsertBulk) SetDescription(v string) *KnowledgeSpaceUpsertBulk {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *KnowledgeSpaceUpsertBulk) UpdateDescription() *KnowledgeSpaceUpsertBulk {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *KnowledgeSpaceUpsertBulk) ClearDescription() *KnowledgeSpaceUpsertBulk {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.ClearDescription()
 	})
 }
 

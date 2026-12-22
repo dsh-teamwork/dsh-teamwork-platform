@@ -10,7 +10,6 @@ type SystemTeamInput struct {
 	OwnerID   string
 	OwnerName string
 	Name      string
-	Locale    string
 }
 
 // SystemTeam is a provisioned team and its sign-in-less owner.
@@ -30,7 +29,7 @@ type SystemTeam struct {
 type TeamSeed struct {
 	Version int
 	// PreservePublishedContent keeps the team's artifacts and knowledge, with
-	// their comments, proposals and files, and ignores Spaces and Artifacts:
+	// their proposals and files, and ignores Spaces and Artifacts:
 	// a reset then replaces configurations, installs, submissions and skill
 	// archives only.
 	PreservePublishedContent bool
@@ -39,8 +38,7 @@ type TeamSeed struct {
 	Artifacts                []ArtifactSeed
 }
 
-// TeamConfigSeed is a team-owned preset or plugin. Built-in configurations,
-// such as the team assistant, are left alone by a reset.
+// TeamConfigSeed is a team-owned plugin.
 type TeamConfigSeed struct {
 	ID   string
 	Kind string
@@ -68,14 +66,13 @@ type KnowledgeFolderSeed struct {
 
 // KnowledgeDocumentSeed is one Markdown document in Folder (empty: the
 // space's root). Versions are its texts, oldest first, the last its current
-// one; Comments are threads on that current text, and Proposal is a change
+// one; Proposal is a change
 // to it an agent suggested and nobody has decided yet.
 type KnowledgeDocumentSeed struct {
 	ID       string
 	Folder   string
 	Title    string
 	Versions []KnowledgeVersionSeed
-	Comments []KnowledgeCommentSeed
 	Proposal *KnowledgeProposalSeed
 }
 
@@ -83,15 +80,6 @@ type KnowledgeDocumentSeed struct {
 type KnowledgeVersionSeed struct {
 	Note string
 	Text string
-}
-
-// KnowledgeCommentSeed opens a thread on Quote, words of the current text
-// under the heading whose slug is Anchor; Replies answer it in order.
-type KnowledgeCommentSeed struct {
-	Quote   string
-	Anchor  string
-	Body    string
-	Replies []string
 }
 
 // KnowledgeProposalSeed is a pending change from an agent, on the current

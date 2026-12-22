@@ -69,7 +69,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0076 — Usage exceptions settle automatically](0076-usage-exceptions-settle-automatically.md) — supplier evidence or local estimates replace team-admin usage reconciliation.
 - [0077 — Team management holds what reaches others](0077-team-management-holds-what-reaches-others.md) — management groups named; team settings page; its presets split replaced by 0103.
 - [0078 — Everyone enters a team on its home](0078-everyone-enters-a-team-on-its-home.md) — admins too open the Workspace home; a new team opens on its overview.
-- [0079 — A preset names no model](0079-a-preset-names-no-model.md) — presets compose tools and prompts only; the session chooses its model, as in DSH.
+- [0079 — A preset names no model](0079-a-preset-names-no-model.md) — superseded by 0112: presets compose tools and prompts only; the session chooses its model.
 - [0080 — A team model has a readable id](0080-a-team-model-has-a-readable-id.md) — model ids from the upstream name, unique per team; the team moves into the gateway path.
 - [0081 — An editor's agent may write a document directly](0081-an-editors-agent-may-write-directly.md) — a space saves its editors' agents' changes at once, owner told, or reviews them.
 - [0082 — A team's admin reads every artifact](0082-a-team-admin-reads-every-artifact.md) — admins open any artifact of their team; adding a version still follows sharing.
@@ -87,18 +87,26 @@ or the hosted service, kept with the closed edition rather than here.
 - [0094 — Agents draft loops, and the platform briefs them](0094-agents-draft-loops-and-the-platform-briefs-them.md) — an agent keeps drafts its person sends; an operator-configured model writes briefs and digests.
 - [0095 — Teamwork serves coding agents other than DSH](0095-teamwork-serves-other-harnesses.md) — gateway keys and a CLI, Chat Completions only, supported once a pinned run passes.
 - [0096 — Gateway keys](0096-gateway-keys.md) — superseded by 0101: a member's key, billed as theirs.
-- [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway or an edition.
-- [0098 — Installs are per computer](0098-installs-are-per-computer.md) — only models and the assistant arrive unasked; a computer has what was installed on it.
+- [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway; an edition's routes only through `CLIRoute` (0110).
+- [0098 — Installs are per computer](0098-installs-are-per-computer.md) — only models and the assistant arrive unasked (the assistant removed by 0112); a computer has what was installed on it.
 - [0099 — The CLI publishes and installs skills](0099-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
-- [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits; presets bringing them replaced by 0105.
+- [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — superseded by 0108: headers named credentials each member kept locally.
 - [0101 — Gateway keys belong to the team](0101-gateway-keys-belong-to-the-team.md) — admins issue them; each key metered on its own, with its own budget.
 - [0102 — An archive instead of Recently deleted](0102-archive-instead-of-recently-deleted.md) — archived items stay readable; permanent deletion is explicit; nothing expires.
 - [0103 — The catalogue is used in DSH](0103-the-catalogue-is-used-in-dsh.md) — members install and share in DSH; admins manage each kind on its own page.
-- [0104 — An item's icon is read from its source](0104-an-items-icon-is-read-from-its-source.md) — the server reads plugin, skill and MCP icons when they are published.
-- [0105 — Team presets depend on nothing](0105-team-presets-depend-on-nothing.md) — a preset is its prompt and tools; no plugin, skill or MCP server references.
+- [0104 — An item's icon is read from its source](0104-an-items-icon-is-read-from-its-source.md) — the server reads plugin and skill icons when they are published.
+- [0105 — Team presets depend on nothing](0105-team-presets-depend-on-nothing.md) — superseded by 0112: a preset is its prompt and tools, with no references.
 - [0106 — A workspace list is a member's view](0106-a-workspace-list-is-a-members-view.md) — no team-wide artifact or loop list, even for admins; admins still open by link.
 - [0107 — What waits on a person is the server's to say](0107-what-waits-is-the-servers-to-say.md) — one attention read for every client; seen marks synced across devices.
 - [0108 — Teamwork is a remote MCP server, signed in by OAuth](0108-mcp-over-oauth.md) — `/mcp` runs the CLI's routes as tools; agents' sign-ins are read-only or read-write, for chosen teams.
+- [0108 — Team MCP templates are removed](0108-team-mcp-templates-are-removed.md) — the community edition shares no MCP server; the `mcp` kind and its rows go.
+- [0109 — Only actions leave their module](0109-only-actions-leave-their-module.md) — action counts, direct shares, continuous mentions and separate seen marks.
+- [0110 — An edition may open its routes to the CLI](0110-an-edition-may-open-its-routes-to-the-cli.md) — `Host.CLIRoute` opens one edition route to the CLI; `Identity.Client` names each client.
+- [0111 — An edition may give artifacts a runtime](0111-an-edition-may-give-artifacts-a-runtime.md) — one script injected after an HTML entry's doctype; the community edition injects none.
+- [0112 — A session's team is its workspace](0112-a-sessions-team-is-its-workspace.md) — no team presets or assistant; the starting folder binds the team; admins use `/teamwork`.
+- [0113 — A session is bound to a team once](0113-a-session-is-bound-to-a-team-once.md) — by its folder, or by its member at creation or later; never rebound.
+- [0121 — A loop may cite a page version](0121-a-loop-may-cite-a-page-version.md) — protect its location separately from the request and check access on every read.
+- [0125 — Discuss knowledge in loops](0125-discuss-knowledge-in-loops.md) — versioned citations, private questions and separate space management.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

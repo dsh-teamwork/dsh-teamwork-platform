@@ -654,6 +654,16 @@ func SubjectIDContainsFold(v string) predicate.LoopDraft {
 	return predicate.LoopDraft(sql.FieldContainsFold(FieldSubjectID, v))
 }
 
+// SubjectLocationIsNil applies the IsNil predicate on the "subject_location" field.
+func SubjectLocationIsNil() predicate.LoopDraft {
+	return predicate.LoopDraft(sql.FieldIsNull(FieldSubjectLocation))
+}
+
+// SubjectLocationNotNil applies the NotNil predicate on the "subject_location" field.
+func SubjectLocationNotNil() predicate.LoopDraft {
+	return predicate.LoopDraft(sql.FieldNotNull(FieldSubjectLocation))
+}
+
 // RefsIsNil applies the IsNil predicate on the "refs" field.
 func RefsIsNil() predicate.LoopDraft {
 	return predicate.LoopDraft(sql.FieldIsNull(FieldRefs))

@@ -7,7 +7,7 @@ import (
 )
 
 // A member's email is theirs: a teammate never reads it, from the team, a
-// document, a comment or an artifact, and knows them by name and handle; the
+// document or an artifact, and knows them by name and handle; the
 // team's admin, who manages the members, reads it on the team alone
 // (ADR 0088).
 func TestAMembersEmailReachesNoTeammate(t *testing.T) {
@@ -41,8 +41,6 @@ func TestAMembersEmailReachesNoTeammate(t *testing.T) {
 		doc := kb + "/documents/" + must(t, admin.post(kb+"/documents", map[string]any{"spaceId": space, "title": "Notes", "text": "Hello"}), 201)["id"].(string)
 		person("a document's author", must(t, a.get(doc), 200)["versions"].([]any)[0].(map[string]any)["author"])
 		person("who last wrote it", must(t, a.get(doc), 200)["updatedBy"])
-		must(t, b.post(doc+"/comments", map[string]any{"version": 1, "body": "Hi"}), 201)
-		person("a comment's author", must(t, a.get(doc+"/comments"), 200)["comments"].([]any)[0].(map[string]any)["author"])
 
 		base := "/api/teams/" + teamID + "/artifacts"
 		id := must(t, publish(t, e.pluginFor(b), base, map[string]any{"title": "Plan", "kind": "svg"}, map[string]string{"index.svg": "<svg/>"}), 201)["id"].(string)

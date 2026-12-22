@@ -211,8 +211,7 @@ func TestAddingOneAddressTwiceAtOnce(t *testing.T) {
 	})
 }
 
-// A configuration keeps its kind: a model a preset references cannot become
-// a plugin.
+// A configuration keeps its kind: a model cannot become a plugin.
 func TestConfigKindDoesNotChange(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{allowPrivate: true})

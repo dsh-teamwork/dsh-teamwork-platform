@@ -48,6 +48,9 @@ type Options struct {
 	// Upstream replaces only inference transport, for extension accounting
 	// integration tests. Authentication, budgets and routing remain real.
 	Upstream http.RoundTripper
+	// AllowPrivateProviders is ALLOW_PRIVATE_PROVIDERS: addresses on loopback,
+	// such as a test's own upstream, pass the providers' rule (ADR 0006).
+	AllowPrivateProviders bool
 }
 
 // Each runs f once per reachable dialect, as a subtest named after it, on a
@@ -75,9 +78,10 @@ func Each(t *testing.T, exts []edition.Extension, o Options, f func(t *testing.T
 			}
 			ts := httptest.NewUnstartedServer(nil)
 			cfg := config.Config{
-				AppURL:             "http://" + ts.Listener.Addr().String(),
-				AuthSecret:         Secret,
-				ProviderKeysSecret: bytes.Repeat([]byte{7}, 32),
+				AppURL:                "http://" + ts.Listener.Addr().String(),
+				AuthSecret:            Secret,
+				ProviderKeysSecret:    bytes.Repeat([]byte{7}, 32),
+				AllowPrivateProviders: o.AllowPrivateProviders,
 			}
 			env := func(k string) string { return o.Env[k] }
 			srv, handler, stop, err := app.Build(cfg, d.Client, d.SQL, d.Target.Dialect, exts, env)
@@ -122,7 +126,7 @@ func (in *Instance) VerifiedAccount(email string) string {
 // Team creates a team with the account as its admin, and returns its id.
 func (in *Instance) Team(userID string) string {
 	in.t.Helper()
-	created, err := in.srv.Team.CreateTeam(context.Background(), userID, wire.CreateTeam{Name: "Team"}, "en")
+	created, err := in.srv.Team.CreateTeam(context.Background(), userID, wire.CreateTeam{Name: "Team"})
 	if err != nil {
 		in.t.Fatal(err)
 	}
@@ -142,6 +146,39 @@ func (in *Instance) Member(teamID, userID string) {
 func (in *Instance) Bearer(userID string) string {
 	in.t.Helper()
 	token, _, err := in.srv.Auth.IssueBearer(context.Background(), userID, "password", "", "", auth.FullScope)
+	if err != nil {
+		in.t.Fatal(err)
+	}
+	return token
+}
+
+// CLIBearer is a token for the account as the Teamwork CLI holds one, which
+// an edition's route opens only when registered with CLIRoute (ADR 0110).
+func (in *Instance) CLIBearer(userID string) string {
+	in.t.Helper()
+	return in.cliBearer(userID, auth.FullScope)
+}
+
+// ReadOnlyCLI limits the CLI to reads in one team.
+func (in *Instance) ReadOnlyCLI(userID, teamID string) string {
+	in.t.Helper()
+	return in.cliBearer(userID, auth.Scope{Access: auth.AccessRead, Listed: true, Teams: []string{teamID}})
+}
+
+func (in *Instance) cliBearer(userID string, scope auth.Scope) string {
+	in.t.Helper()
+	token, _, err := in.srv.Auth.IssueBearer(context.Background(), userID, "password", auth.ClientCLI, "laptop", scope)
+	if err != nil {
+		in.t.Fatal(err)
+	}
+	return token
+}
+
+// AppBearer is a token for the account as the phone app holds one, which
+// acts for its person (ADR 0084).
+func (in *Instance) AppBearer(userID string) string {
+	in.t.Helper()
+	token, _, err := in.srv.Auth.IssueBearer(context.Background(), userID, "password", auth.ClientApp, "phone", auth.FullScope)
 	if err != nil {
 		in.t.Fatal(err)
 	}

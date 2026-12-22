@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/schema"
 )
 
 // Loop is the model entity for the Loop schema.
@@ -37,6 +39,8 @@ type Loop struct {
 	SubjectType loop.SubjectType `json:"subject_type,omitempty"`
 	// SubjectID holds the value of the "subject_id" field.
 	SubjectID string `json:"subject_id,omitempty"`
+	// SubjectLocation holds the value of the "subject_location" field.
+	SubjectLocation *schema.PageLocation `json:"subject_location,omitempty"`
 	// ClosedAt holds the value of the "closed_at" field.
 	ClosedAt *time.Time `json:"closed_at,omitempty"`
 	// ArchivedAt holds the value of the "archived_at" field.
@@ -63,6 +67,8 @@ func (*Loop) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case loop.FieldSubjectLocation:
+			values[i] = new([]byte)
 		case loop.FieldID, loop.FieldTeamID, loop.FieldOwnerID, loop.FieldKind, loop.FieldTitle, loop.FieldAudience, loop.FieldState, loop.FieldSubjectType, loop.FieldSubjectID, loop.FieldBrief, loop.FieldDigest, loop.FieldActor, loop.FieldClient, loop.FieldComputer, loop.FieldSessionID:
 			values[i] = new(sql.NullString)
 		case loop.FieldCreatedAt, loop.FieldUpdatedAt, loop.FieldClosedAt, loop.FieldArchivedAt, loop.FieldDueAt:
@@ -147,6 +153,14 @@ func (_m *Loop) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field subject_id", values[i])
 			} else if value.Valid {
 				_m.SubjectID = value.String
+			}
+		case loop.FieldSubjectLocation:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field subject_location", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.SubjectLocation); err != nil {
+					return fmt.Errorf("unmarshal field subject_location: %w", err)
+				}
 			}
 		case loop.FieldClosedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -272,6 +286,9 @@ func (_m *Loop) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("subject_id=")
 	builder.WriteString(_m.SubjectID)
+	builder.WriteString(", ")
+	builder.WriteString("subject_location=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SubjectLocation))
 	builder.WriteString(", ")
 	if v := _m.ClosedAt; v != nil {
 		builder.WriteString("closed_at=")

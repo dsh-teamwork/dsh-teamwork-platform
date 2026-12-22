@@ -5,6 +5,78 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Ask privately or discuss a knowledge document in a loop
+
+- **What:** Ask about a space, document or saved passage. Start a loop with a versioned citation, return to that version and keep document review separate. Space descriptions explain scope. An agent can request review of an existing document even where direct editing is allowed.
+- **Why:** A private question should not notify readers. A request for a decision belongs with its recipients and conclusion.
+- **Breaking:** Document comments, their routes and stored history are removed without conversion. Editing content no longer grants management of space settings or access; owners and team admins manage them.
+- **Upgrade:** Back up first. Apply `knowledge_space_description_retire_comments` at server startup and update clients and the shared editor together. No notification or loop is generated for old rows.
+- **Refs:** ADR 0125, `docs/tech/knowledge.md`, `docs/tech/loops.md`.
+
+## 2026-12-22 — Ask your DSH or start a loop about an artifact
+
+- **What:** Open a personal DSH draft or a loop from the displayed page version. Loops and drafts can cite a version and passage. The list accepts an artifact subject filter.
+- **Why:** A private question should not notify teammates. A request for review needs a stable reference without changing who can read the page.
+- **Breaking:** None. Existing links without a version still open the page.
+- **Upgrade:** Apply the `loop_page_location` migration on server startup, then use the matching web build.
+- **Refs:** ADR 0121, `docs/tech/loops.md`, `docs/tech/artifacts.md`.
+
+## 2026-12-22 — Simplify workspace navigation
+
+- **What:** The account opens a second column with Profile and My usage. Computers share a list, Knowledge folds, and an available assistant follows Knowledge with Alt+T to switch back and forth.
+- **Why:** Keep everyday work visible without mixing it with account settings.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`
+
+## 2026-12-21 — Help members give the hosted assistant project context
+
+- **What:** Both help languages explain how to supply a project brief, review grouped lookups and ask for public research separately.
+- **Why:** A default template or a public project with the same name is not evidence of the team's work.
+- **Breaking:** None. No change to self-hosted services.
+- **Upgrade:** Rebuild the web app to publish the updated help.
+- **Refs:** `apps/web/content/docs/{en,zh-CN}/my-dsh.md`.
+
+## 2026-12-21 — Explain how the hosted assistant uses files and the web
+
+- **What:** Both help languages explain offline file analysis without a skill, web search and one-command approval for online scripts.
+- **Why:** Members need to know what can leave a conversation and how to work offline instead.
+- **Breaking:** None. No change to self-hosted services.
+- **Upgrade:** Rebuild the web app to publish the updated help.
+- **Refs:** `apps/web/content/docs/{en,zh-CN}/my-dsh.md`.
+
+## 2026-12-21 — Keep a proposed new knowledge document pending review
+
+- **What:** Requests to propose a new knowledge document can set `reviewOnly: true` to require an editor's decision even when the author can save directly.
+- **Why:** Confirming a proposal must not publish a document if the space starts allowing direct writes before the request arrives.
+- **Breaking:** None. Omitting the field keeps the existing behavior. Changes to existing documents are unaffected.
+- **Upgrade:** Update the server before relying on review-only creation.
+- **Refs:** `api/openapi.yaml`.
+
+## 2026-12-21 — Explain team assistant creation and recovery in both languages
+
+- **What:** English and Chinese help now explains how to review a new page or knowledge document on the hosted service and what to check when a turn stops.
+- **Why:** A new page starts private, but a knowledge document is visible to its space. Checking the destination can prevent duplicate work after an uncertain save.
+- **Breaking:** None. This is a documentation change only.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/content/docs/` (`artifacts`, `knowledge`, `my-dsh`).
+
+## 2026-12-21 — Search personal loops by title
+
+- **What:** The loop list accepts a title filter, a result offset and a personal `involved` view across states.
+- **Why:** Members can find a request beyond the first hundred without searching another member's work.
+- **Breaking:** None. Existing lists and tab counts are unchanged.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/loops.md`, ADR 0106.
+
+## 2026-12-21 — Reuse the web reference picker without a computer
+
+- **What:** A conversation can supply its own `@` search, labels and links in the web composer. Computer sessions keep their existing file, folder, session and team references.
+- **Why:** Picking a resource in a conversation that runs without a computer should not open a DSH session or require a plugin.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console. No plugin update required.
+- **Refs:** `docs/tech/composer-references.md`.
+
 ## 2026-12-21 — MCP works on the twin host, and no page answers as OAuth metadata
 
 - **What:** `/mcp` and its protected-resource document are served on APP_URL's www/apex twin instead of redirected, and there name the twin's `/mcp` as the resource (either name is accepted as `resource` at `/oauth/authorize` and `/oauth/token`); an unknown `/.well-known/` path is a 404 rather than the console.
@@ -36,6 +108,134 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None. Existing grants read as read and write, for every team.
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
+
+## 2026-12-19 — Select page extensions per team and viewer
+
+- **What:** Editions can decide runtime eligibility before conditional requests, select tabs per page, distinguish interactive attention readers, check an app grant without extending it and send idempotent requests.
+- **Why:** Ordinary pages must work without optional controls or cached scripts after an access change.
+- **Breaking:** Editions supply eligibility when registering a runtime, use `useRail` and accept the interactive argument in attention readers.
+- **Upgrade:** Rebuild the server and console together. No database change.
+- **Refs:** `docs/tech/artifacts.md`, ADR 0111.
+
+## 2026-12-19 — Reference context in a session with @
+
+- **What:** The web composer offers workspace paths, other sessions, knowledge documents and artifacts. References travel in the message, not as uploads.
+- **Why:** Members can point the agent at existing work without copying paths or pasting other conversations.
+- **Breaking:** None. A reference does not extend access to other teams or folders.
+- **Upgrade:** Update the computer plugin and DSH for native discovery, and rebuild the clients.
+- **Refs:** [Composer references](docs/tech/composer-references.md), `packages/relay-client`.
+
+## 2026-12-18 — Say why a file outside the session's folder is not shown
+
+- **What:** Opening a file outside a session's working directory in the web console's sidebar now says the file is outside that directory and should be opened in DSH on that computer, instead of saying it was deleted or that the machine or session cannot be reached. The plugin answers such a path with the new relay error `outside_workspace` (whether or not the file exists); `not_found` now means only a missing file inside the directory. The boundary itself is unchanged.
+- **Why:** The old wording sent members looking for a deleted file or a lost connection when the file was simply outside what the console may read.
+- **Breaking:** None. An older plugin still answers `not_found`, and the console words it as before.
+- **Upgrade:** Rebuild the web console; update the plugin for the clearer message.
+- **Refs:** [Relay protocol](docs/tech/relay.md), `apps/web/src/pages/team/session-files.tsx`, `packages/relay-client`, the plugin's `src/phone-files.ts`.
+
+## 2026-12-18 — Remove team presets and the team assistant
+
+- **What:** A team no longer publishes presets, and new teams get no assistant. A session works for the team whose workspace it starts in, or the one it is bound to once at `/teamwork`'s team question, and runs on the member's own DSH preset; the web console's new session offers DSH's presets, its default first, and binds the session to the console's team. `GET /api/configs` and the catalogue carry models, plugins and skills only; `GET /teams/{teamId}/starter`, the preset editor, the console's Presets page and the `builtin` mark are gone, and so is a session preset's `tools` and `missing_tools` in the relay's session configuration.
+- **Why:** Choosing a team workspace and a team preset for every session was one choice asked twice (ADR 0112); the session's team now brings the team's skills and knowledge on whatever preset the member already uses (ADR 0113).
+- **Breaking:** Every team's presets, their installs, revisions and pending submissions are deleted. A plugin from before this change keeps cached presets and shows none new; the plugin and the phone app update together with the server.
+- **Upgrade:** Apply the migration `remove_presets` (deletes preset rows, drops `team_configs.builtin` and `config_revisions.builtin`). Update the DSH plugin and the phone app.
+- **Refs:** `docs/adr/0112-a-sessions-team-is-its-workspace.md`, `docs/adr/0113-a-session-is-bound-to-a-team-once.md`, `docs/tech/session-team.md`, `docs/tech/shared-resources.md`.
+
+## 2026-12-18 — An edition may extend artifacts
+
+- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. `Host.Artifact` reads an artifact as a member may and `Host.ArtifactFile` one file of one of its versions, `Host.SubscribeArtifacts` hears each change in its transaction, `Host.RegisterArtifactWriteGuard` may refuse a write the open rules admit, `Identity.Client` names the client of a request, `Host.CLIRoute` opens one edition route to the CLI's token, and `mountWeb({ artifacts })` lets an edition wrap the artifact frame and add rail tabs and a header item; an edition's attention count under `artifacts` is an action on the artifacts section. With none registered, as in the community edition, every file is served as stored, `/_rt/` is a 404 and every write is as before.
+- **Why:** The hosted edition's live artifacts reach their host through a script that must run before anything the page wrote, and keep comments and roles beside artifacts they do not own.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** ADRs 0110 and 0111, `docs/tech/artifacts.md`
+
+## 2026-12-18 — Fill short conversation openings before showing the live history
+
+- **What:** The console and phone request twenty recent messages and two turns, then fill unused space with up to two earlier pages within 800 ms.
+- **Why:** Folded steps could leave most of the screen empty. Showing the opening together avoids repeated jumps.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `docs/tech/relay.md`
+
+## 2026-12-18 — Offer Full access for repeated approval requests
+
+- **What:** When the computer offers it, a member can explicitly switch the current session to Full access while approving a repeated request.
+- **Why:** Avoid repeated interruptions without changing the default permission or other sessions.
+- **Breaking:** None
+- **Upgrade:** Use a Teamwork plugin that offers session permission changes during approval.
+- **Refs:** `packages/relay-client`, `apps/web/src/pages/team/dsh-session.tsx`
+
+## 2026-12-18 — Share the Home row with an available assistant
+
+- **What:** An edition can put an icon-only assistant shortcut beside Home and link to it from Ask the team assistant.
+- **Why:** Both entries follow the same team availability check. Without that page the preset still opens in My DSH.
+- **Breaking:** The unused generic placement option `after` is replaced by `homeAssistant`.
+- **Upgrade:** Update the edition page registration when rebuilding the console.
+- **Refs:** ADR 0043
+
+## 2026-12-17 — Opening a document clears just its mention
+
+- **What:** Aligned sidebar dots point to spaces and documents with updates. Reading a document acknowledges its current mention across devices. The Mentions summary still clears its whole snapshot.
+- **Why:** Readers can follow a dot without losing track of mentions in other documents or of direct agent edits.
+- **Breaking:** None
+- **Upgrade:** Automatic migrations add `knowledge_mentions.seen`. Deploy the server before clients that send a document ID.
+- **Refs:** `docs/tech/architecture.md`, `docs/tech/knowledge.md`, `docs/design.md`
+
+## 2026-12-17 — Only actions raise global badges
+
+- **What:** Amber identifies requests, approvals and edition actions. Direct shares, mentions and direct edits have separate synchronized marks. Narrowing team access and editing a pre-join mention do not notify readers. Owners can compare every new agent edit from a direct-edit space.
+- **Why:** Viewing updates cannot settle work, and drafts, budget warnings and later edits should not repeat notifications.
+- **Breaking:** The attention response now has `actions`, `fresh` and `extensions`; seen areas are `artifactShares`, `knowledgeMentions` and `knowledgeEdits`.
+- **Upgrade:** Upgrade the server, plugin and clients together. Automatic migrations carry over seen marks and initialize mention relations.
+- **Refs:** ADR 0109, `docs/tech/architecture.md`, `docs/design.md`
+
+## 2026-12-15 — An edition reads a team's recommended skills
+
+- **What:** `edition.Host.TeamSkills` lists a team's recommended skills, each at the version an admin recommends, for one of its members; `GET /api/teams/{teamId}/skill-archives/{id}/download` accepts a computer token for its own team.
+- **Why:** An agent that is no computer's, such as a closed edition's team assistant, offers the team's skills and reads their archives as its member.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `server/internal/team/skills.go` (`RecommendedSkills`), `server/edition/edition.go`, ADR 0038
+
+## 2026-12-15 — A computer token reads its team's members and its member's budget
+
+- **What:** `GET /api/teams/{teamId}` and `GET /api/teams/{teamId}/summary` accept a computer token for its own team: the members without emails, and the member's own summary (never `scope=team`).
+- **Why:** A cloud computer's agent drafts a loop to members by handle, which needs the team's members, and an edition's agent answers what its member has left to spend.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `server/internal/httpapi/identity.go` (`requirePluginTeam`), ADR 0038
+
+## 2026-12-15 — Count an edition's Team resources on the team overview
+
+- **What:** `TeamPage.count` lets an edition's page in Team resources say how many it holds; the team overview's resources card shows it beside the models, presets, plugins and skills, opening the page. The community edition has no such page, so its card is unchanged.
+- **Why:** The closed edition's team connectors are a team resource, and the overview counted every other one.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/lib/edition.ts`, `apps/web/src/pages/team/overview.tsx`
+
+## 2026-12-15 — Name an edition's page in the phone's Team management bar
+
+- **What:** At phone width, the bar above Team management names the page an edition added there (such as the closed edition's Connectors or Balance) by its own label, instead of *Team overview*.
+- **Why:** Every page an edition put in a management group read as the overview.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`
+
+## 2026-12-14 — Remove team MCP servers
+
+- **What:** The `mcp` kind of a team configuration is gone: the server refuses `kind: mcp`, `GET /api/configs` and every catalogue read carry no MCP server, `McpData` leaves the API, and Team management loses its MCP servers page, form and history filter. Migration `20261214155312_no_mcp_kind` deletes every `mcp` configuration with its revisions, installs and submissions, and MySQL's two `kind` enums lose the value. The server no longer asks an MCP server for its icon, the CLI may publish skills alone, the relay client's catalogue item has no `mcp` state, and the `/docs` pages say MCP servers are added in each member's own DSH.
+- **Why:** A template shared an address but left every member to make and paste a key on every computer, and could not hold servers that sign in with OAuth. Running servers for a team with each member's grant is the closed edition's connectors (ADR 0108).
+- **Breaking:** Published MCP templates are deleted on upgrade, with no export (they held no secret). An older plugin or CLI finds no MCP server to install, and `teamwork mcp publish` is refused `cli_forbidden`.
+- **Upgrade:** The migration runs at start. Ship the plugin release that drops its templates with this one.
+- **Refs:** `docs/adr/0108-team-mcp-templates-are-removed.md`, `docs/tech/team-catalogue.md`
+
+## 2026-12-14 — Editions hear a member leave, open computer tokens and check addresses
+
+- **What:** `edition.Host` gains `AgentBearer`, which opens a plugin's token or a computer token and names a computer token's one team in the new `Identity.Team`; `Bearer` is unchanged. `SubscribeTeams` handlers hear `MemberLeft` when a member leaves, an admin removes one, or the trial team is left on joining another, inside that transaction. `CheckAddress` and `OutboundClient` hold an address a person gave to the providers' rule (ADR 0006), and `editiontest.Options.AllowPrivateProviders` sets `ALLOW_PRIVATE_PROVIDERS` for a test.
+- **Why:** A closed edition's routes for an agent's DSH (team connectors) must accept a cloud computer's token, must delete what a member kept in a team when they leave it, and must reach only the addresses a team's providers may.
+- **Breaking:** None. A handler that does not know `MemberLeft` ignores it.
+- **Upgrade:** Nothing
+- **Refs:** `server/edition/edition.go`, `server/internal/httpapi/identity.go`, `server/internal/team/members.go`
 
 ## 2026-12-13 — Show preset names without repeating the team on the web
 
@@ -633,7 +833,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** A recommendation installed itself on every member's computer, a new one included; the catalogue cannot grow into the team's configuration store while that holds (ADR 0098).
 - **Breaking:** Every client of the removed routes, the closed phone app's library included. A computer the relay has not seen syncs models and the assistant alone. An admin can no longer rename an item for the team.
 - **Upgrade:** Migration `asset_installs` (applied at start) writes, for each member's known computer, what it received under the old rules, then drops `asset_selections` and `asset_exclusions`. Update the Teamwork plugin for the panel and the console's computer settings.
-- **Refs:** `docs/adr/0098-installs-are-per-computer.md`, `docs/tech/team-assistant.md`, `docs/tech/team-catalogue.md`, `server/internal/team/asset_installs.go`, `server/internal/httpapi/installs_test.go`.
+- **Refs:** `docs/adr/0098-installs-are-per-computer.md`, `docs/tech/shared-resources.md`, `docs/tech/team-catalogue.md`, `server/internal/team/asset_installs.go`, `server/internal/httpapi/installs_test.go`.
 
 ## 2026-12-08 — The Teamwork CLI signs in with a token that opens an allow-list
 
@@ -1185,7 +1385,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Choosing a preset selected the preset's own random id as the session's model, so a session started from one reported that id to usage tools, and a Teamwork preset behaved unlike every other preset in DSH (ADR 0079).
 - **Breaking:** A plugin older than the one that ships alongside this still selects a preset's id as the model, and the gateway now refuses it: members choose a team model in the session, or update the plugin. A preset file exported with a model field is refused on import. The platform's usage no longer records which preset a call came through.
 - **Upgrade:** The migration `presets_name_no_model` drops `usage_requests.submitted_config_id` and strips the six fields from every preset, revision and pending proposal; the binary applies it at start.
-- **Refs:** ADR 0079 (supersedes ADR 0029's model choice), `server/internal/wire/team.go`, `server/internal/gateway/gateway.go`, `apps/web/src/pages/team/presets.tsx`, `docs/tech/architecture.md`, `docs/tech/team-assistant.md`, the `/docs` admins and members pages.
+- **Refs:** ADR 0079 (supersedes ADR 0029's model choice), `server/internal/wire/team.go`, `server/internal/gateway/gateway.go`, `apps/web/src/pages/team/presets.tsx`, `docs/tech/architecture.md`, `docs/tech/shared-resources.md`, the `/docs` admins and members pages.
 
 ## 2026-11-30 — Team management's toggle shows Alt+M again
 
@@ -1209,7 +1409,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** An admin managed what reaches everyone's DSH from a Workspace page that changed with the reader's role, and the version history had no entry; each part of the console now has one audience (ADR 0077).
 - **Breaking:** An edition naming `group: 'people'` or `'assets'` no longer type-checks: name `members`, `spend` or `resources`. The API is unchanged.
 - **Upgrade:** Nothing.
-- **Refs:** ADR 0077, `apps/web/src/pages/team/assets.tsx`, `apps/web/src/pages/team/library.tsx`, `apps/web/src/pages/team/settings.tsx`, `apps/web/src/components/team/console-shell.tsx`, `apps/web/src/lib/edition.ts`, `docs/design.md`, `docs/tech/team-assistant.md`, the `/docs` admins and members pages.
+- **Refs:** ADR 0077, `apps/web/src/pages/team/assets.tsx`, `apps/web/src/pages/team/library.tsx`, `apps/web/src/pages/team/settings.tsx`, `apps/web/src/components/team/console-shell.tsx`, `apps/web/src/lib/edition.ts`, `docs/design.md`, `docs/tech/shared-resources.md`, the `/docs` admins and members pages.
 
 ## 2026-11-30 — Team management is open on its own pages and quiet elsewhere
 
@@ -1241,7 +1441,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Presets and plugins now have consistent local management without duplicate share actions or silently dropping custom preset capabilities.
 - **Breaking:** None. Native presets and DSH's preset registry are unchanged.
 - **Upgrade:** Update the companion plugin when its next release ships and deploy the Web console's updated documentation. No server migration.
-- **Refs:** [Team assistant and shared resources](docs/tech/team-assistant.md), `dsh-teamwork` `src/index.ts`, `src/panel.ts`, `src/web/TeamworkPanel.tsx` and `src/assistant-tools.ts`.
+- **Refs:** [Shared resources](docs/tech/shared-resources.md), `dsh-teamwork` `src/index.ts`, `src/panel.ts`, `src/web/TeamworkPanel.tsx` and `src/assistant-tools.ts`.
 
 ## 2026-11-30 — Conversation composer stays pinned outside the scrollport
 
@@ -1289,7 +1489,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** A standard session previously had no safe preset-publication path, which encouraged manual JSON conversion and direct API calls with the local token; the console had import without a matching export or a way to fix every field.
 - **Breaking:** None. Management tools stay bound to the active team, and publication still requires host approval and server authorization.
 - **Upgrade:** Deploy the Web console and update the companion plugin when its next release ships; no server migration.
-- **Refs:** [Team assistant and shared resources](docs/tech/team-assistant.md), `apps/web/src/pages/team/library-upload.tsx`, `apps/web/src/pages/team/presets.tsx`, `dsh-teamwork` `src/assistant-tools.ts` and `src/index.ts`.
+- **Refs:** [Shared resources](docs/tech/shared-resources.md), `apps/web/src/pages/team/library-upload.tsx`, `apps/web/src/pages/team/presets.tsx`, `dsh-teamwork` `src/assistant-tools.ts` and `src/index.ts`.
 
 ## 2026-11-30 — Management adds language settings and a clearer profile footer
 
@@ -1329,7 +1529,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Sharing an installed plugin no longer depends on entering a team assistant session or finding npm and spawning it under a Desktop sandbox, and update failures no longer erase metadata or repeat an upload.
 - **Breaking:** None. Publication still never installs a plugin on another computer.
 - **Upgrade:** Deploy the Web console and update the companion plugin when its next release ships. The plugin installs its new pinned packlist dependencies; no server migration.
-- **Refs:** [Team assistant and shared resources](docs/tech/team-assistant.md), `apps/web/src/pages/team/library-upload.tsx`, `apps/web/src/lib/plugin-archive.ts`, `dsh-teamwork` `src/local-share.ts`, `src/panel.ts`, `src/index.ts` and `src/web/TeamworkPanel.tsx`.
+- **Refs:** [Shared resources](docs/tech/shared-resources.md), `apps/web/src/pages/team/library-upload.tsx`, `apps/web/src/lib/plugin-archive.ts`, `dsh-teamwork` `src/local-share.ts`, `src/panel.ts`, `src/index.ts` and `src/web/TeamworkPanel.tsx`.
 
 ## 2026-11-29 — The dev command composes the edition management console
 
@@ -1553,7 +1753,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Members browse and install what the team shares from DSH itself, one computer at a time.
 - **Breaking:** None.
 - **Upgrade:** Nothing; the panel needs the Teamwork plugin from the same change.
-- **Refs:** `docs/tech/team-assistant.md`.
+- **Refs:** `docs/tech/shared-resources.md`.
 
 ## 2026-11-25 — Keep a preset or plugin off chosen DSHs
 
@@ -1561,7 +1761,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Members want a preset or plugin on some of their computers and not others.
 - **Breaking:** None.
 - **Upgrade:** The server applies the `asset_exclusions` migration.
-- **Refs:** `docs/tech/team-assistant.md`, `docs/tech/relay.md`.
+- **Refs:** `docs/tech/shared-resources.md`, `docs/tech/relay.md`.
 
 ## 2026-11-25 — Presets and plugins replace the team toolbox
 
@@ -1569,7 +1769,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Members care whether something is on their DSH and current, not which version number they picked; one list with the admin's actions inside replaces four pages.
 - **Breaking:** The personal choice request and response shapes change, and `/resources`, `/sharing` and the admin `/plugins` page are gone. Nothing shipped depends on them.
 - **Upgrade:** The server applies the `asset_choice_modes` migration, which replaces `asset_selections.disabled` with `mode`.
-- **Refs:** `docs/tech/team-assistant.md`, `apps/web/src/pages/team/library.tsx`, `apps/web/src/components/knowledge-slash.tsx`.
+- **Refs:** `docs/tech/shared-resources.md`, `apps/web/src/pages/team/library.tsx`, `apps/web/src/components/knowledge-slash.tsx`.
 
 ## 2026-11-25 — Member-owned presets and plugins in the team catalog
 
@@ -1577,7 +1777,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Teams can use member contributions without an approval queue and adopt defaults at their own pace.
 - **Breaking:** The old submission write routes and the pending review count in team summaries are removed. Submission history stays readable. Update the DSH client for the new team summary and assistant publication API.
 - **Upgrade:** The server applies the asset selection, default history and archive provenance migrations. Existing configurations keep their sync behavior.
-- **Refs:** `docs/tech/team-assistant.md`, `docs/tech/knowledge.md`.
+- **Refs:** `docs/tech/shared-resources.md`, `docs/tech/knowledge.md`.
 
 ## 2026-11-24 — The sidebar previews images, pages long texts, follows changes and reviews a turn's changes
 
@@ -1651,7 +1851,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** ADR 0068 gives formatted text to knowledge, and ADR 0069 frees "page" for what people and agents mean by it: a document.
 - **Breaking:** A plugin before `@dsh-teamwork/dsh-teamwork` 0.20.0 can no longer download a private package, publish or open an artifact; raise the team's pin. Markdown pages are deleted (their stored bytes stay, orphaned). Links to `/teams/{teamId}/pages/…` and old view addresses are dead. The closed edition's phone app and pages follow in its own merge.
 - **Upgrade:** The binary applies `20261124015140_artifacts_and_packages` (mysql `…015141`): it renames the tables and their indexes in place, deletes the markdown kind's rows, rewrites `artifactId` to `packageId` in plugin configurations, their revisions and submissions, and `teamwork_page` to `teamwork_artifact` in presets. Release the plugin 0.20.0 with the server.
-- **Refs:** `docs/adr/0068-knowledge-is-its-own-module.md`, `docs/adr/0069-pages-become-artifacts.md`, `docs/tech/artifacts.md`, `docs/tech/team-assistant.md`.
+- **Refs:** `docs/adr/0068-knowledge-is-its-own-module.md`, `docs/adr/0069-pages-become-artifacts.md`, `docs/tech/artifacts.md`, `docs/tech/shared-resources.md`.
 
 ## 2026-11-23 — Session view options, in DSH's own order
 
@@ -1939,7 +2139,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Tested against MiniMax-M3, it could not submit or change a preset at all, read "this month" as all usage, and created test presets in the team while guessing.
 - **Breaking:** None.
 - **Upgrade:** Members update the DSH plugin; every team's assistant, older ones included, gets the new behaviour.
-- **Refs:** plugin `src/assistant-tools.ts`, `src/preset-context.ts`; `docs/tech/team-assistant.md`, `apps/web/content/docs/*/members.md`, `apps/web/content/docs/*/admins.md`.
+- **Refs:** plugin `src/assistant-tools.ts`, `src/preset-context.ts`; `docs/tech/shared-resources.md`, `apps/web/content/docs/*/members.md`, `apps/web/content/docs/*/admins.md`.
 
 ## 2026-11-20 — A MiniMax stream settles without `[DONE]`
 
@@ -2635,7 +2835,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** English consoles and the now bilingual DSH panel showed every new team's assistant with a Chinese name.
 - **Breaking:** None. Existing assistants keep their names; an edition calling `CreateTeam` passes a locale.
 - **Upgrade:** Nothing.
-- **Refs:** `server/internal/team/assistant.go`, `server/internal/team/assistant.json`, `docs/tech/team-assistant.md`.
+- **Refs:** `server/internal/team/assistant.go`, `server/internal/team/assistant.json`, `docs/tech/shared-resources.md`.
 
 ## 2026-11-17 — Analytics count pages only; the app's token can delete the account
 
@@ -2667,7 +2867,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Both pages were native file inputs, raw JSON side by side and inline confirmations.
 - **Breaking:** None.
 - **Upgrade:** Nothing.
-- **Refs:** `apps/console/src/pages/team/sharing.tsx`, `apps/console/src/pages/team/history.tsx`, `apps/console/src/lib/config-diff.ts`, `docs/tech/team-assistant.md`.
+- **Refs:** `apps/console/src/pages/team/sharing.tsx`, `apps/console/src/pages/team/history.tsx`, `apps/console/src/lib/config-diff.ts`, `docs/tech/shared-resources.md`.
 
 ## 2026-11-17 — A management process no longer prints or accepts the first-account link
 
@@ -2755,7 +2955,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Team-owned prefixes enable inventory and future cleanup without weakening authorization or losing existing archives.
 - **Breaking:** Physical keys change; database identity and API URLs do not. Returning to an old binary requires verified flat copies of uploads made after this upgrade.
 - **Upgrade:** Keep database/store backups and existing credentials. Startup verifies/migrates existing records before serving, retaining flat sources; missing or corrupt bytes stop readiness. No schema migration. Keep old copies until old writers retire; no automatic cleanup is introduced.
-- **Refs:** ADR 0034, `docs/tech/team-assistant.md`.
+- **Refs:** ADR 0034, `docs/tech/shared-resources.md`.
 
 ## 2026-11-15 — Local and S3 private artifact storage
 
@@ -2763,7 +2963,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Hosted archive files must survive container replacement, while community deployments keep a local default.
 - **Breaking:** None; local directory keys and API metadata are unchanged.
 - **Upgrade:** Local installations need no change. To select S3, provision a private bucket, configure `ARTIFACT_STORAGE_PROVIDER=s3` and its `ARTIFACT_S3_*` variables, stop writes and run `--migrate-artifacts` against the retained local directory before switching. Preserve database and archive backups together.
-- **Refs:** ADR 0033, `docs/tech/team-assistant.md`.
+- **Refs:** ADR 0033, `docs/tech/shared-resources.md`.
 
 ## 2026-11-15 — Edition actions in the instance team directory
 
@@ -2786,7 +2986,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Teams need local-resource sharing without granting publication rights, and recoverable updates with exact plugin bytes.
 - **Breaking:** Sync adds referenced historical plugin metadata. Publish the matching plugin with the server; new private archives are not public npm packages.
 - **Upgrade:** Apply all append-only migrations and persist/back up both the database and the data directory's artifacts. Existing configs receive a legacy baseline before their first edit/deletion. Retained history is not automatically purged.
-- **Refs:** `docs/adr/0030-reviewed-resources-and-publication-history.md`, `docs/tech/team-assistant.md`.
+- **Refs:** `docs/adr/0030-reviewed-resources-and-publication-history.md`, `docs/tech/shared-resources.md`.
 
 ## 2026-11-15 — Default team assistant and inherited preset models
 
@@ -2794,7 +2994,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** New teams need an entry point that works before they configure a team model.
 - **Breaking:** Config names accept up to 120 characters; preset data adds an exclusive inherited-model choice.
 - **Upgrade:** Apply the new migrations on all three dialects and update the plugin with the platform. Existing teams are not automatically modified.
-- **Refs:** `docs/tech/team-assistant.md`.
+- **Refs:** `docs/tech/shared-resources.md`.
 
 ## 2026-11-15 — Linux CI with community distribution checks owned by Platform
 

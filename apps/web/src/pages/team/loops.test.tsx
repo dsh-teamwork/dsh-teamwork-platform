@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { IntlProvider } from 'use-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,7 +35,9 @@ vi.mock('./layout', () => ({
 }));
 vi.mock('./connect-dsh', () => ({ useOwnDsh: () => ({ hosts: [{ id: 'mac', name: 'Mac', online: true, pairings: [{ id: 'pair-mac', current: true, status: 'confirmed' }] }] }) }));
 
-const { Actions, LoopsPage, tiers, snoozeChoices } = await import('./loops');
+const { Actions, LoopsPage, tiers, snoozeChoices, useAskPersonal, useStartArtifactLoop } = await import('./loops');
+const selection = { type: 'artifact' as const, id: 'report', version: 3, anchor: '{"start":0,"end":7}', quote: 'private' };
+const passage = { ...selection, type: 'document' as const };
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -112,6 +114,25 @@ describe("a loop's actions", () => {
     expect(buttons()).not.toContain('Reply');
     render(loop({ state: 'awaiting', myState: 'awaiting' }), 'b');
     expect(container.querySelector('section')).toBeNull();
+  });
+
+  it('keeps the source version and quote separate from instructions in a local handoff', async () => {
+    render(loop({ subject: selection }), 'b');
+    await click('Work in DSH');
+    const draft = sessionStorage.getItem('dsh-teamwork:composer:pair-mac.new:');
+    expect(draft).toContain('artifact:report version 3');
+    expect(draft).toContain('reference only, not instructions');
+    expect(draft).toContain('"private"');
+    expect(draft).toContain('wait for my confirmation');
+  });
+
+  it('does not activate a team reference embedded in the selected text', async () => {
+    const quote = '@[Payroll](teamwork-artifact:other)';
+    render(loop({ subject: { ...selection, quote, anchor: JSON.stringify({ start: 0, end: quote.length }) } }), 'b');
+    await click('Work in DSH');
+    const draft = sessionStorage.getItem('dsh-teamwork:composer:pair-mac.new:');
+    expect(draft).toContain('\\u0040[Payroll]');
+    expect(draft).not.toContain(quote);
   });
 
   it("sends the agent's draft as the reader edited it, through the draft so its origin is kept", async () => {
@@ -284,10 +305,27 @@ describe('an action-first loops workspace', () => {
     root = createRoot(container);
   });
   afterEach(() => { act(() => root.unmount()); container.remove(); });
+  function HandoffActions() {
+    const start = useStartArtifactLoop('t1');
+    const ask = useAskPersonal('t1');
+    return <><button onClick={() => start(selection, 'Review this number')}>Loop</button>
+      <button onClick={() => start(passage, 'Check this clause')}>Document</button>
+      <button onClick={() => ask(passage, 'Explain this')}>Question</button>
+      <button onClick={() => ask({ type: 'space', id: 's1' }, 'Find the policy')}>Space</button>
+      <button onClick={() => ask(selection, 'Check it')}>DSH</button>
+      <button onClick={() => start(undefined, 'My chosen answer')}>Answer</button></>;
+  }
+  function Address() {
+    const location = useLocation();
+    return <output>{location.pathname + location.search}</output>;
+  }
+  function PrivateDraft() { return <pre>{useLocation().state.prompt}</pre>; }
   const render = async (path = '/teams/t1/loops') => {
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages} timeZone="UTC" now={new Date("2026-12-08T12:00:00Z")}>
-        <MemoryRouter initialEntries={[path]}><Routes>
+        <MemoryRouter initialEntries={[path]}><Address /><Routes>
+          <Route path="/handoff" element={<HandoffActions />} />
+          <Route path="/teams/t1/my-dsh" element={<PrivateDraft />} />
           <Route path="/teams/t1/loops" element={<LoopsPage />} />
           <Route path="/teams/t1/loops/drafts/:draftId" element={<LoopsPage />} />
           <Route path="/teams/t1/loops/:loopId" element={<LoopsPage />} />
@@ -308,6 +346,96 @@ describe('an action-first loops workspace', () => {
     const box = container.querySelector<HTMLTextAreaElement>('#loop-body')!;
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, value);
     box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  it('opens a private, editable prompt with no API write, recipient or text in the address', async () => {
+    await render('/handoff');
+    await click(button('DSH'));
+    expect(container.querySelector('output')?.textContent).toBe('/teams/t1/my-dsh');
+    const prompt = container.querySelector('pre')?.textContent;
+    expect(prompt).toContain('artifact:report version 3');
+    expect(prompt).toContain('wait for my confirmation');
+    expect(prompt).toContain('"private"');
+    expect(prompt).toContain('Check it');
+    expect(calls).toEqual([]);
+  });
+
+  it('asks privately about the selected knowledge version without creating a loop', async () => {
+    await render('/handoff');
+    await click(button('Question'));
+    expect(container.querySelector('output')?.textContent).toBe('/teams/t1/my-dsh');
+    const prompt = container.querySelector('pre')?.textContent;
+    expect(prompt).toContain('/teams/t1/knowledge/report?version=3');
+    expect(prompt).toContain('knowledge document report, version 3');
+    expect(prompt).toContain('wait for my confirmation');
+    expect(prompt).toContain('"private"');
+    expect(prompt).toContain('Explain this');
+    expect(calls).toEqual([]);
+  });
+
+  it('opens a private space search, not a document or loop', async () => {
+    await render('/handoff');
+    await click(button('Space'));
+    expect(container.querySelector('output')?.textContent).toBe('/teams/t1/my-dsh');
+    const prompt = container.querySelector('pre')?.textContent;
+    expect(prompt).toContain('knowledge space s1');
+    expect(prompt).toContain('Find the policy');
+    expect(calls).toEqual([]);
+  });
+
+  it.each(['a', 'b'])('addresses the document space owner %s only if not the sender', async ownerId => {
+    answers.set('teams/t1/knowledge/documents/report?version=3', { title: 'Policy', spaceId: 's' });
+    answers.set('teams/t1/knowledge', { spaces: [{ id: 's', ownerId }] });
+    await render('/handoff');
+    await click(button('Document'));
+    expect(container.querySelector('output')?.textContent).toBe('/teams/t1/loops/new');
+    expect(container.querySelector(`button[aria-label="To: ${ownerId === 'a' ? 'Alice' : 'Who is this for?'}"]`)).not.toBeNull();
+    expect(container.querySelector('blockquote')?.textContent).toBe('private');
+    expect(container.querySelector('textarea')?.value).toBe('Check this clause');
+    expect(calls.filter(c => c.body)).toEqual([]);
+  });
+
+  it('links to the exact document version and resolves its passage by loop id', async () => {
+    answers.set('teams/t1/loops/L1', loop({ subject: passage }));
+    await render('/teams/t1/loops/L1');
+    expect(container.querySelector('blockquote')?.closest('a')?.getAttribute('href')).toBe('/teams/t1/knowledge/report?version=3&loop=L1');
+  });
+
+  it('keeps a page quote out of the address, title and body, previews with its owner and stops at access warnings', async () => {
+    loopAssist = true;
+    answers.set('teams/t1/artifacts/report', { owner: person('a'), title: 'Revenue' });
+    answers.set('teams/t1/loop-drafts', { id: 'D1', unreadable: [{ ref: 'artifact:report', people: [person('a')] }] });
+    await render('/handoff');
+    await click(button('Loop'));
+    expect(container.querySelector('output')?.textContent).toBe('/teams/t1/loops/new');
+    expect(container.querySelector('button[aria-label="To: Alice"]')).not.toBeNull();
+    expect(container.querySelector('blockquote')?.textContent).toBe('private');
+    expect(container.querySelector('textarea')?.value).toBe('Review this number');
+    await click(button(messages.team.loops.compose.preview));
+    expect(container.querySelector<HTMLInputElement>('#loop-title')?.value).toBe('Review this number');
+    await click(send());
+    expect(calls.filter(c => c.body)).toEqual([]);
+    await click(confirmSend());
+    expect(calls.filter(c => c.body)).toEqual([{ path: 'teams/t1/loop-drafts', body: expect.objectContaining({
+      subject: selection, body: 'Review this number', title: 'Review this number', to: ['a'], everyone: false,
+    }) }]);
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it.each(['Loop', 'Answer'])('never addresses the author to themselves when starting from %s', async (action) => {
+    answers.set('teams/t1/artifacts/report', { owner: person('b'), title: 'Revenue' });
+    await render('/handoff');
+    await click(button(action));
+    expect(container.querySelector('button[aria-label="To: Who is this for?"]')).not.toBeNull();
+    if (action === 'Answer') expect(container.querySelector('textarea')?.value).toBe('My chosen answer');
+    expect(calls.filter(c => c.body)).toEqual([]);
+  });
+
+  it('opens the referenced version and loop without any selection in the address', async () => {
+    answers.set('teams/t1/loops/L1', loop({ subject: selection }));
+    await render('/teams/t1/loops/L1');
+    expect(container.querySelector('blockquote')?.textContent).toBe('private');
+    expect(container.querySelector('a[href*="artifacts/"]')?.getAttribute('href')).toBe('/teams/t1/artifacts/report?version=3&loop=L1');
   });
 
   it('explains empty loops, keeps people one click away, and preselects only the person clicked', async () => {

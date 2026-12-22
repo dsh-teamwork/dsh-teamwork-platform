@@ -12,7 +12,7 @@ describe('openCodeSettings', () => {
       model('deepseek-chat', { provider: 'p', model: 'm', contextWindow: 65536, maxTokens: 8192 }),
       model('wide', { provider: 'p', model: 'm', contextWindow: 200000 }),
       model('bare', { provider: 'p', model: 'm' }),
-      { id: 'p1', kind: 'preset', name: 'A preset', data: {} } as unknown as TeamConfig,
+      { id: 'p1', kind: 'plugin', name: 'A plugin', data: { package: '@a/p', version: '1.0.0' } } as unknown as TeamConfig,
     ]));
     const provider = settings.provider['teamwork-Ab_c1'];
     expect(provider.options).toEqual({ baseURL: 'https://tw.example/api/llm/teams/Ab_c1', apiKey: '{env:DSH_TEAMWORK_AB_C1_KEY}' });

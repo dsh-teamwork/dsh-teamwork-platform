@@ -17,6 +17,7 @@ export * from './live';
 export * from './pin';
 export * from './schedule';
 export * from './protocol';
+export * from './references';
 export * from './secure-channel';
 export * from './server-address';
 export * from './session';

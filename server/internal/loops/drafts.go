@@ -162,7 +162,7 @@ func (s *Service) SendDraft(ctx context.Context, c Caller, teamID, id string) (D
 	in := Input{Kind: string(row.Kind), Title: row.Title, Body: row.Body, To: row.To, Everyone: row.Everyone,
 		Refs: row.Refs, DueAt: stamp(row.DueAt)}
 	if row.SubjectType != loopdraft.SubjectTypeNone {
-		in.Subject = &Subject{Type: string(row.SubjectType), ID: row.SubjectID}
+		in.Subject = &Subject{Type: string(row.SubjectType), ID: row.SubjectID, PageLocation: row.SubjectLocation}
 	}
 	return s.open(ctx, sender, teamID, in, row.ID, true)
 }
@@ -257,6 +257,11 @@ func (s *Service) fill(ctx context.Context, c Caller, teamID string, in DraftInp
 	m.SetRefs(o.links)
 	m.SetSubjectType(loopdraft.SubjectType(o.subject.Type))
 	m.SetSubjectID(o.subject.ID)
+	if o.subject.PageLocation == nil {
+		m.ClearSubjectLocation()
+	} else {
+		m.SetSubjectLocation(o.subject.PageLocation)
+	}
 	if o.due != nil {
 		m.SetDueAt(*o.due)
 	} else {
@@ -280,6 +285,15 @@ func (s *Service) draft(ctx context.Context, c Caller, row *ent.LoopDraft) (Draf
 	}
 	if row.SubjectType != loopdraft.SubjectTypeNone {
 		v.Subject = &Subject{Type: string(row.SubjectType), ID: row.SubjectID}
+		if row.SubjectLocation != nil {
+			ok, err := s.readable(ctx, c.UserID, row.TeamID, string(row.SubjectType)+":"+row.SubjectID)
+			if err != nil {
+				return Draft{}, err
+			}
+			if ok {
+				v.Subject.PageLocation = row.SubjectLocation
+			}
+		}
 	}
 	var who []string
 	if row.LoopID != "" {

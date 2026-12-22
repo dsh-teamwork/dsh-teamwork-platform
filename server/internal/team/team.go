@@ -38,7 +38,10 @@ type Service struct {
 	Passwords        bool
 	Now              func() time.Time
 	Changed          func(context.Context, *ent.Client, edition.TeamChange) error
-	Content          *contentfence.Fence
+	// ArtifactChanged tells an edition of a change to an artifact, in db, the
+	// change's transaction (Host.SubscribeArtifacts); nil for none.
+	ArtifactChanged func(context.Context, *ent.Client, edition.ArtifactChange) error
+	Content         *contentfence.Fence
 	// AutoLeaveTeam is an edition's trial team: a person who creates or joins
 	// any other team leaves it in the same transaction. Joining it and system
 	// provisioning never trigger the rule.
@@ -46,9 +49,6 @@ type Service struct {
 	// NpmRegistry is where a pinned npm plugin's tarball is read for its icon
 	// (ADR 0104); empty reads none.
 	NpmRegistry string
-	// McpIcons asks a team MCP server, and its site, for its icon when it is
-	// published (ADR 0104); off, none is read.
-	McpIcons bool
 }
 
 func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.TeamChange) error {
@@ -59,6 +59,14 @@ func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.Te
 		return nil
 	}
 	return s.Changed(ctx, db, change)
+}
+
+// ChangedArtifact runs ArtifactChanged, if any, in db.
+func (s *Service) ChangedArtifact(ctx context.Context, db *ent.Client, change edition.ArtifactChange) error {
+	if s.ArtifactChanged == nil {
+		return nil
+	}
+	return s.ArtifactChanged(ctx, db, change)
 }
 
 func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change *edition.TeamChange) error {
@@ -91,7 +99,7 @@ func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change *edition
 		change.TrialAccessRetained = admin
 		return err
 	}
-	return s.removeMembershipInTx(ctx, db, change.UserID, s.AutoLeaveTeam)
+	return s.removeMembershipInTx(ctx, db, change.UserID, s.AutoLeaveTeam, change.UserID)
 }
 
 // IsPlatformAdmin reports whether the account's verified email is on the
@@ -152,15 +160,14 @@ type Created struct {
 	Name string `json:"name"`
 }
 
-// CreateTeam makes a team; the caller is its admin. locale is the caller's
-// language, which the team's built-in assistant is named in.
-func (s *Service) CreateTeam(ctx context.Context, userID string, in wire.CreateTeam, locale string) (Created, error) {
+// CreateTeam makes a team; the caller is its admin.
+func (s *Service) CreateTeam(ctx context.Context, userID string, in wire.CreateTeam) (Created, error) {
 	tx, err := s.DB.Tx(ctx)
 	if err != nil {
 		return Created{}, err
 	}
 	defer tx.Rollback()
-	created, err := s.createInTx(ctx, tx, userID, in, locale, false, "")
+	created, err := s.createInTx(ctx, tx, userID, in, false, "")
 	if err != nil {
 		return Created{}, err
 	}
@@ -169,7 +176,7 @@ func (s *Service) CreateTeam(ctx context.Context, userID string, in wire.CreateT
 
 // createInTx is team creation's part of the caller's transaction. A system
 // team creates its sign-in-less owner in the same transaction before this.
-func (s *Service) createInTx(ctx context.Context, tx *ent.Tx, userID string, in wire.CreateTeam, locale string, system bool, id string) (Created, error) {
+func (s *Service) createInTx(ctx context.Context, tx *ent.Tx, userID string, in wire.CreateTeam, system bool, id string) (Created, error) {
 	create := tx.Team.Create().SetName(in.Name)
 	if id != "" {
 		create.SetID(id)
@@ -179,9 +186,6 @@ func (s *Service) createInTx(ctx context.Context, tx *ent.Tx, userID string, in 
 		return Created{}, err
 	}
 	if err := tx.Membership.Create().SetUserID(userID).SetTeamID(t.ID).SetRole(membership.RoleAdmin).Exec(ctx); err != nil {
-		return Created{}, err
-	}
-	if err := provisionAssistant(ctx, tx.Client(), t.ID, t.Name, locale); err != nil {
 		return Created{}, err
 	}
 	change := edition.TeamChange{Kind: edition.TeamCreated, TeamID: t.ID, UserID: userID, ActorID: userID, System: system}
@@ -237,7 +241,6 @@ type ConfigView struct {
 	Owner         string          `json:"owner,omitempty"`
 	AssetArchived bool            `json:"assetArchived,omitempty"`
 	AssetOwnerID  string          `json:"assetOwnerId,omitempty"`
-	Builtin       string          `json:"builtin,omitempty"`
 	// RecommendedVersion is the version an admin recommends, absent for none.
 	RecommendedVersion int `json:"recommendedVersion,omitempty"`
 }
@@ -247,12 +250,12 @@ func configView(c *ent.TeamConfig) ConfigView {
 	if c.ModelID != nil {
 		modelID = *c.ModelID
 	}
-	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin), RecommendedVersion: c.RecommendedVersion}
+	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, RecommendedVersion: c.RecommendedVersion}
 }
 
-var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2, teamconfig.KindSkill: 3, teamconfig.KindMcp: 4}
+var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPlugin: 1, teamconfig.KindSkill: 2}
 
-// sortConfigs orders by kind (model, preset, plugin, skill, mcp) then name, the same on
+// sortConfigs orders by kind (model, plugin, skill) then name, the same on
 // every dialect: a database's own collation and enum order differ.
 func sortConfigs(cs []*ent.TeamConfig) {
 	sort.SliceStable(cs, func(i, j int) bool {
@@ -298,8 +301,8 @@ func (s *Service) ConfigSnapshot(ctx context.Context, userID, host string) (Snap
 	return out, nil
 }
 
-// teamSnapshot is one team's configurations and the plugin versions its
-// presets pin; t carries its configs.
+// teamSnapshot is one team's configurations as one computer receives them;
+// t carries its configs.
 func (s *Service) teamSnapshot(ctx context.Context, t *ent.Team, userID, host, role string) (TeamSnapshot, error) {
 	configs, err := s.effectiveConfigs(ctx, t, userID, host)
 	if err != nil {

@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"entgo.io/ent/dialect/sql"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -15,6 +18,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
@@ -23,6 +27,7 @@ import (
 
 // ProposalInput is a change to a document on top of BaseVersion.
 type ProposalInput struct {
+	ReviewOnly  bool   `json:"reviewOnly,omitempty"`
 	BaseVersion int    `json:"baseVersion"`
 	Text        string `json:"text"`
 	Note        string `json:"note"`
@@ -35,11 +40,12 @@ type ProposalInput struct {
 // NewDocumentInput proposes a document in a space the caller reads, in the
 // folder Folders names from the space's root (ADR 0092).
 type NewDocumentInput struct {
-	SpaceID string   `json:"spaceId"`
-	Folders []string `json:"folders"`
-	Title   string   `json:"title"`
-	Text    string   `json:"text"`
-	Note    string   `json:"note"`
+	ReviewOnly bool     `json:"reviewOnly,omitempty"`
+	SpaceID    string   `json:"spaceId"`
+	Folders    []string `json:"folders"`
+	Title      string   `json:"title"`
+	Text       string   `json:"text"`
+	Note       string   `json:"note"`
 }
 
 // Proposal is a proposal as a list shows it. Stale is worked out: its base is
@@ -106,7 +112,7 @@ func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID stri
 	// and the space's owner sees it among the changes (ADR 0081). A version
 	// saved since the check above leaves it pending, a proposal like any
 	// other, so nobody's change is written over.
-	if c.Origin.IsAgent() && a.editor(c) == nil {
+	if !in.ReviewOnly && c.Origin.IsAgent() && a.editor(c) == nil {
 		var lost *wire.Error
 		if err := s.accept(ctx, p, c.UserID, c.Origin); err != nil && !(errors.As(err, &lost) && lost.Code == "knowledge_stale") {
 			return ProposalDetail{}, err
@@ -117,7 +123,7 @@ func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID stri
 
 // ProposeDocument records a new document for a space the caller reads, with
 // where it came from (ADR 0092). Like a change, an editor's agent in a space
-// that takes its changes directly makes it at once.
+// that takes its changes directly makes it at once unless review is requested.
 func (s *Service) ProposeDocument(ctx context.Context, c Caller, teamID string, in NewDocumentInput) (ProposalDetail, error) {
 	a, err := s.space(ctx, c, teamID, in.SpaceID)
 	if err != nil {
@@ -157,7 +163,7 @@ func (s *Service) ProposeDocument(ctx context.Context, c Caller, teamID string, 
 	}
 	// A document of that title made since the check above leaves it pending,
 	// as a change on a version saved meanwhile is.
-	if c.Origin.IsAgent() && a.editor(c) == nil {
+	if !in.ReviewOnly && c.Origin.IsAgent() && a.editor(c) == nil {
 		var lost *wire.Error
 		if err := s.accept(ctx, p, c.UserID, c.Origin); err != nil && !(errors.As(err, &lost) && lost.Code == "knowledge_name_taken") {
 			return ProposalDetail{}, err
@@ -183,6 +189,21 @@ func (s *Service) folderAt(ctx context.Context, spaceID string, names []string) 
 	return id, nil
 }
 
+// proposalsIn applies the same live-document and current-space rules to
+// the count and the list. An unaccepted new document has only a space.
+func proposalsIn(spaces []string) predicate.KnowledgeProposal {
+	return knowledgeproposal.Or(
+		knowledgeproposal.And(knowledgeproposal.DocumentID(""), knowledgeproposal.SpaceIDIn(spaces...)),
+		func(sel *sql.Selector) {
+			d := sql.Table(knowledgedocument.Table)
+			docs := sql.Select(d.C(knowledgedocument.FieldID)).From(d)
+			knowledgedocument.SpaceIDIn(spaces...)(docs)
+			knowledgedocument.DeletedAtIsNil()(docs)
+			sel.Where(sql.In(sel.C(knowledgeproposal.FieldDocumentID), docs))
+		},
+	)
+}
+
 // Proposals is what the caller sees of teamID's proposals: those to the
 // spaces they edit, and their own, newest first; state filters them.
 func (s *Service) Proposals(ctx context.Context, c Caller, teamID, state string) (ProposalList, error) {
@@ -190,68 +211,87 @@ func (s *Service) Proposals(ctx context.Context, c Caller, teamID, state string)
 	if err != nil {
 		return ProposalList{}, err
 	}
-	q := s.DB.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(teamID)).Order(ent.Desc(knowledgeproposal.FieldCreatedAt)).Limit(200)
+	q := s.DB.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(teamID)).Order(ent.Desc(knowledgeproposal.FieldCreatedAt), ent.Desc(knowledgeproposal.FieldID))
 	if state != "" {
 		if knowledgeproposal.StateValidator(knowledgeproposal.State(state)) != nil {
 			return ProposalList{}, invalid("pending, accepted, declined or withdrawn", "state")
 		}
 		q = q.Where(knowledgeproposal.StateEQ(knowledgeproposal.State(state)))
 	}
-	rows, err := q.All(ctx)
+	spaces, err := s.DB.KnowledgeSpace.Query().Where(knowledgespace.TeamID(teamID)).All(ctx)
+	if err != nil {
+		return ProposalList{}, err
+	}
+	stand, err := s.standings(ctx, m, spaces)
+	if err != nil {
+		return ProposalList{}, err
+	}
+	var edit, read []string
+	for id, a := range stand {
+		if a.edit {
+			edit = append(edit, id)
+		} else if a.read {
+			read = append(read, id)
+		}
+	}
+	q.Where(knowledgeproposal.Or(proposalsIn(edit), knowledgeproposal.And(knowledgeproposal.AuthorID(c.UserID), proposalsIn(read))))
+	// Only the history is bounded. The pending list must reach every
+	// decision counted by Attention. Fetch the proposed text only on open.
+	if state != string(knowledgeproposal.StatePending) {
+		q.Limit(200)
+	}
+	fields := slices.DeleteFunc(slices.Clone(knowledgeproposal.Columns), func(f string) bool { return f == knowledgeproposal.FieldText })
+	rows, err := q.Select(fields...).All(ctx)
 	if err != nil {
 		return ProposalList{}, err
 	}
 	out := ProposalList{Proposals: []Proposal{}}
-	// standing is, per space, whether the caller edits it and may decide.
-	type standing struct{ edit, decide bool }
-	spaces := map[string]standing{}
+	authors := map[string]bool{}
+	var onDocs []string
 	for _, p := range rows {
-		var d *ent.KnowledgeDocument
-		spaceID := p.SpaceID
+		authors[p.AuthorID] = true
 		if p.DocumentID != "" {
-			if d, err = s.DB.KnowledgeDocument.Get(ctx, p.DocumentID); err != nil {
-				return ProposalList{}, err
-			}
-			if d.DeletedAt != nil {
-				continue // back with its document if it is restored
-			}
-			spaceID = d.SpaceID
+			onDocs = append(onDocs, p.DocumentID)
 		}
-		st, seen := spaces[spaceID]
-		if !seen {
-			sp, err := s.DB.KnowledgeSpace.Query().Where(knowledgespace.ID(spaceID)).Only(ctx)
-			if err != nil {
-				return ProposalList{}, err
-			}
-			a, err := s.standing(ctx, m, sp)
-			if err != nil {
-				return ProposalList{}, err
-			}
-			st = standing{edit: a.edit, decide: a.editor(c) == nil}
-			spaces[spaceID] = st
-		}
-		if !st.edit && p.AuthorID != c.UserID {
-			continue
-		}
-		view, err := s.view(ctx, p, d, st.decide)
+	}
+	people, err := s.people(ctx, authors)
+	if err != nil {
+		return ProposalList{}, err
+	}
+	docs := map[string]*ent.KnowledgeDocument{}
+	for batch := range slices.Chunk(onDocs, 500) {
+		live, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.IDIn(batch...), knowledgedocument.DeletedAtIsNil()).All(ctx)
 		if err != nil {
 			return ProposalList{}, err
 		}
-		out.Proposals = append(out.Proposals, view)
+		for _, d := range live {
+			docs[d.ID] = d
+		}
+	}
+	for _, p := range rows {
+		d := docs[p.DocumentID]
+		spaceID := p.SpaceID
+		if p.DocumentID != "" {
+			if d == nil {
+				continue
+			}
+			spaceID = d.SpaceID
+		}
+		a := stand[spaceID]
+		if !a.read || (!a.edit && p.AuthorID != c.UserID) {
+			continue
+		}
+		out.Proposals = append(out.Proposals, proposalView(p, d, people[p.AuthorID], a.reviewer(c, p) == nil))
 	}
 	return out, nil
 }
 
-// view is p as a list shows it; d is its document, nil for a new document's
+// proposalView is p as a list shows it; d is its document, nil for a new document's
 // proposal not yet accepted.
-func (s *Service) view(ctx context.Context, p *ent.KnowledgeProposal, d *ent.KnowledgeDocument, canDecide bool) (Proposal, error) {
-	people, err := s.people(ctx, map[string]bool{p.AuthorID: true})
-	if err != nil {
-		return Proposal{}, err
-	}
+func proposalView(p *ent.KnowledgeProposal, d *ent.KnowledgeDocument, author Person, canDecide bool) Proposal {
 	made := origin.Origin{Actor: string(p.Actor), Client: string(p.Client), Computer: p.Computer, Session: p.SessionID}
 	v := Proposal{ID: p.ID, DocumentTitle: p.Title, SpaceID: p.SpaceID, FolderID: p.FolderID, BaseVersion: p.BaseVersion,
-		Author: people[p.AuthorID], Origin: made, Note: p.Note, State: string(p.State),
+		Author: author, Origin: made, Note: p.Note, State: string(p.State),
 		CanDecide: canDecide && p.State == knowledgeproposal.StatePending, Reason: p.Reason, Version: p.Version, CreatedAt: team.Time(p.CreatedAt)}
 	if d != nil {
 		v.DocumentID, v.DocumentTitle, v.SpaceID, v.FolderID = d.ID, d.Title, d.SpaceID, d.FolderID
@@ -261,7 +301,7 @@ func (s *Service) view(ctx context.Context, p *ent.KnowledgeProposal, d *ent.Kno
 		t := team.Time(*p.DecidedAt)
 		v.DecidedAt = &t
 	}
-	return v, nil
+	return v
 }
 
 // proposal is a proposal of teamID the caller may see: their own, or one to
@@ -307,11 +347,11 @@ func (s *Service) GetProposal(ctx context.Context, c Caller, teamID, proposalID 
 			return ProposalDetail{}, err
 		}
 	}
-	v, err := s.view(ctx, p, d, a.editor(c) == nil)
+	people, err := s.people(ctx, map[string]bool{p.AuthorID: true})
 	if err != nil {
 		return ProposalDetail{}, err
 	}
-	out := ProposalDetail{Proposal: v, Text: p.Text}
+	out := ProposalDetail{Proposal: proposalView(p, d, people[p.AuthorID], a.reviewer(c, p) == nil), Text: p.Text}
 	if base != nil {
 		out.BaseText = base.Text
 	}
@@ -447,12 +487,24 @@ func (s *Service) Withdraw(ctx context.Context, c Caller, teamID, proposalID str
 	return s.GetProposal(ctx, c, teamID, p.ID)
 }
 
+// An agent cannot decide its own pending work, even if the space has
+// switched to direct writes since submission. Its person can still review it.
+func (a access) reviewer(c Caller, p *ent.KnowledgeProposal) error {
+	if err := a.editor(c); err != nil {
+		return err
+	}
+	if c.Origin.IsAgent() && p.AuthorID == c.UserID && p.Actor == knowledgeproposal.ActorAgent {
+		return reviews()
+	}
+	return nil
+}
+
 func (s *Service) decidable(ctx context.Context, c Caller, teamID, proposalID string) (*ent.KnowledgeProposal, *ent.KnowledgeDocument, access, error) {
 	p, d, a, err := s.proposal(ctx, c, teamID, proposalID)
 	if err != nil {
 		return nil, nil, access{}, err
 	}
-	if err := a.editor(c); err != nil {
+	if err := a.reviewer(c, p); err != nil {
 		return nil, nil, access{}, err
 	}
 	if p.State != knowledgeproposal.StatePending {

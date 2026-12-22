@@ -2,6 +2,7 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 )
@@ -15,6 +16,7 @@ func (KnowledgeSpace) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32).Immutable(),
 		field.String("name").MaxLen(runes(80)),
+		field.Text("description").Optional(),
 		// reading is who reads it: every member of the team, or the members
 		// knowledge_space_members names.
 		field.Enum("reading").Values("team", "members").Default("team"),
@@ -87,7 +89,7 @@ func (KnowledgeDocument) Fields() []ent.Field {
 		field.Int("current_version"),
 		field.Time("updated_at").SchemaType(mysqlTime).Default(now),
 		// deleted_at is when it was archived, and nil while it is live; it is
-		// kept with its versions, proposals, comments and attachments until
+		// kept with its versions, proposals and attachments until
 		// restored or deleted for good (ADR 0102). deleted_by is who archived
 		// it; deleted_id is its own id once archived and empty while live, so
 		// its title is free for a new document meanwhile.
@@ -102,6 +104,28 @@ func (KnowledgeDocument) Indexes() []ent.Index {
 		index.Fields("team_id", "updated_at"),
 		index.Fields("deleted_at"),
 	}
+}
+
+// KnowledgeMention records one uninterrupted mention in the current version.
+// Its creation time stays put through edits and moves only on a new mention.
+type KnowledgeMention struct{ ent.Schema }
+
+func (KnowledgeMention) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+func (KnowledgeMention) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("document_id").MaxLen(32).Immutable(),
+		field.String("user_id").MaxLen(32).Immutable(),
+		field.Bool("seen").Default(false),
+	}
+}
+func (KnowledgeMention) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("document", KnowledgeDocument.Type).Field("document_id").Unique().Required().Immutable().Annotations(cascade),
+		edge.To("user", User.Type).Field("user_id").Unique().Required().Immutable().Annotations(cascade),
+	}
+}
+func (KnowledgeMention) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("document_id", "user_id").Unique(), index.Fields("user_id", "created_at")}
 }
 
 // KnowledgeVersion is one immutable text of a document.
@@ -181,33 +205,4 @@ func (KnowledgeAttachment) Fields() []ent.Field {
 }
 func (KnowledgeAttachment) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("document_id", "name").Unique(), index.Fields("team_id", "digest")}
-}
-
-// KnowledgeComment is a comment on a document, kept beside its versions
-// rather than in its text (docs/tech/knowledge.md, "Format"): a thread opens
-// on the words it quotes in the version it was written on, and its replies
-// name it as their parent.
-type KnowledgeComment struct{ ent.Schema }
-
-func (KnowledgeComment) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
-func (KnowledgeComment) Fields() []ent.Field {
-	fields := []ent.Field{
-		field.String("team_id").MaxLen(32).Immutable(),
-		field.String("document_id").MaxLen(32).Immutable(),
-		// parent_id is empty for a thread's first comment.
-		field.String("parent_id").MaxLen(32).Default("").Immutable(),
-		field.String("author_id").MaxLen(32).Immutable(),
-		// version, quote and anchor place a thread: the version it was
-		// written on, the words it is about, and the heading above them.
-		field.Int("version").Immutable(),
-		field.String("quote").MaxLen(runes(500)).Default("").Immutable(),
-		field.String("anchor").MaxLen(runes(200)).Default("").Immutable(),
-		field.Text("body").Immutable(),
-		field.String("resolved_by").MaxLen(32).Default(""),
-		field.Time("resolved_at").SchemaType(mysqlTime).Optional().Nillable(),
-	}
-	return append(fields, origin("", true)...)
-}
-func (KnowledgeComment) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("document_id", "created_at"), index.Fields("author_id")}
 }

@@ -15,13 +15,15 @@ How documents are laid out, named and kept is the "Documentation" section of
 - [System management](tech/system-management.md) — instance administration, service roles, authentication boundaries and edition composition.
 
 - [Architecture](tech/architecture.md) — components, data model, the team API, both sign-in flows and the model gateway.
-- [Team assistant](tech/team-assistant.md) — direct preset/plugin sharing, local publication, version history and recovery.
+- [Shared resources](tech/shared-resources.md) — direct sharing, installs per computer, version history and recovery.
 - [Relay and pairing](tech/relay.md) — how a phone or browser reaches a DSH: pairing, frames, encryption, push.
+- [Composer references](tech/composer-references.md) — `@` files, sessions, knowledge and artifacts in the web and phone composers.
 - [Automation tasks](tech/automation-tasks.md) — managing a computer's DSH Schedule tasks from the web and the phone.
 - [Artifacts](tech/artifacts.md) — what agents publish from sessions: storage, sharing, sandboxed viewing and the order of work.
 - [Knowledge](tech/knowledge.md) — the team's documents people and agents maintain together, read as context.
 - [Loops](tech/loops.md) — requests that need an answer, worked by people with their own agents.
-- [Team catalogue](tech/team-catalogue.md) — publishing, importing, recommending and installing presets, plugins, skills and MCP servers.
+- [Session team](tech/session-team.md) — which team a session works for, and administration in `/teamwork`.
+- [Team catalogue](tech/team-catalogue.md) — publishing, importing, recommending and installing plugins and skills.
 - [Harness access](tech/harness-access.md) — team gateway keys and the member's Teamwork CLI for OpenAI-compatible harnesses.
 - [Usage points and budgets](tech/usage-budgets.md) — community metering, model prices, team/member limits, reservations, reports and implementation acceptance.
 - [Community edition split](tech/community-edition.md) — how the open part becomes its own repository, runs from `npx`, and stays in step.

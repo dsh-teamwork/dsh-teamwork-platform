@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-12-10
+> **Status:** Current · **Updated:** 2026-12-19
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -371,7 +371,7 @@ said is shortened only in a newest record that alone does not fit. The current
 `todos` projection and a live `todo/write` are whole-list state, not transcript
 output, so fitting a frame never shortens their task strings. A client can request DSH's native `turnWindow` to open with recent turns. The clients read the history before a snapshot with
 `session/page` (`beforeSeq`, 50 messages, as DSH's own opening window), from
-the member's "Show earlier messages". A durable user or assistant item keeps its
+automatic opening fill or the member's "Show earlier messages". A durable user or assistant item keeps its
 event's `time` as an ISO `createdAt`, in live events, snapshots and older pages.
 
 A follow opening's `projections.values.todos` is the agent session's current
@@ -440,6 +440,8 @@ use, so DSH sees each phone as a separate client.
   - calls: `session/list`, `session/search`, `session/create`, `session/prompt`,
     `session/state`, `session/page`, `session/cancel`, `session/modelCatalog`,
     `teamwork/configuration`, `teamwork/selectModel`, `teamwork/selectPermission`,
+    `fileReferences/list`, `sessionReferenceResolver/candidates`,
+    `teamwork/skillContext`, `teamwork/selectSkillTeam`,
     `teamwork/listFiles`, `teamwork/searchFiles`, `teamwork/readFile`, `teamwork/readDocument`,
     `teamwork/readAttachment`, `teamwork/statFile`, `teamwork/changes`, `teamwork/changeDiff`,
     `userQuestions/answer`, `$events/result`, and the list's actions:
@@ -451,8 +453,8 @@ use, so DSH sees each phone as a separate client.
     ([automation-tasks.md](automation-tasks.md), ADR 0066); and a team's
     catalogue as the computer has it, `teamwork/catalogue`, read only, which
     the plugin answers itself through its own sign-in
-    ([ADR 0098](../adr/0098-installs-are-per-computer.md); installing and an
-    MCP server's credentials stay in the panel,
+    ([ADR 0098](../adr/0098-installs-are-per-computer.md); installing stays
+    in the panel,
     [ADR 0103](../adr/0103-the-catalogue-is-used-in-dsh.md));
   - streams: `session/follow`, `workspace/follow`, `$events`.
 - **Tests:** `tests/bridge.test.ts` in the plugin holds the list, and drives
@@ -460,8 +462,8 @@ use, so DSH sees each phone as a separate client.
   the pairing did not open, expecting each refused.
 
 `teamwork/configuration` takes `{ args: { request: { sessionId? } } }` and returns
-the native preset roster enriched with team id/name/version, tool and plugin
-dependency states, plus the loaded session's actual directory, preset and model,
+DSH's own presets (a preset that fails to load is listed blocked), plus the
+loaded session's actual directory, preset and model,
 the folders a session may start in (`directories`), and each synced team's
 default workspace (`teamDirectories`, team id to one of `directories`). The
 member sets that default in the plugin's panel, under My teams
@@ -513,13 +515,17 @@ switches an idle session by running DSH's own `/permission` command in the
 plugin's process, as DSH's picker does. The picker sits at the composer's foot beside the paperclip, as in DSH's input
 bar, and a new session's choice is applied once it is created.
 
+[Composer references](composer-references.md) use native discovery with `{ args: { agentId, query } }`. Team documents and artifacts use the team's existing routes, not file access through this bridge.
+
 **A session's files** are read, never written: `teamwork/listFiles`
 (`{ sessionId, path }`), `teamwork/searchFiles` (`{ sessionId, query }`, by
 file name), `teamwork/readFile` (`{ sessionId, path, offset?, version? }`) and
 `teamwork/statFile` (`{ sessionId, path }`), which the plugin answers itself
 under the session's working directory, every path resolved to its real path
 first so that neither `..`, an absolute path elsewhere nor a symbolic link
-leaves it (the plugin's `src/phone-files.ts`); DSH's own `workspaceFiles`
+leaves it (the plugin's `src/phone-files.ts`): a path that does is
+`outside_workspace`, whether or not it exists, so the console can say why it
+is not shown; one inside that does not exist is `not_found`. DSH's own `workspaceFiles`
 reads beyond the workspace and is not passed on. A folder lists at most 500
 entries, a search returns at most 200 names, and a binary file is
 `teamwork/not_text`. A text file comes 256 KiB a page, cut between
@@ -805,8 +811,10 @@ stream; a late subscriber gets its current snapshot and closing one tab removes 
 are per tab. No relay takeover rule, pairing credential, PIN or server-side admission check changes.
 Browsers without SharedWorker use the single-tab client. Cloud sessions keep their per-page connections.
 
-The console shares concurrent inventory reads. An open conversation requests at least eight messages and two turns,
-then pages earlier history. Recent list metadata and message text are kept in tab memory and encrypted IndexedDB,
+The console shares concurrent inventory reads. The console and phone request an opening window of at least twenty messages
+and two turns. If the measured conversation is shorter than its viewport, they stage up to two earlier pages before
+revealing the live timeline, with a single 800 ms budget from the first extra read. Expired pages are discarded.
+Recent list metadata and message text are kept in tab memory and encrypted IndexedDB,
 scoped to origin, member, team, route and computer. The cache keeps up to 64 entries of 256 KiB each. A current
 access confirmation admits previews for fifteen minutes after saving. The live reply replaces the preview, and
 sign-out and inventory removal clear the corresponding copies. Pending decisions and running state come from DSH.
@@ -925,7 +933,7 @@ to reach a DSH, beside, in the hosted edition, Cloud DSH.
   again (a new `clientId`). Each host records `grant_id`, the sign-in its last
   hello came with ([ADR 0060](../adr/0060-plugin-tokens-are-revocable-grants.md)),
   and the same transaction deletes that grant and what was installed on that
-  computer (`asset_installs`, docs/tech/team-assistant.md), so a connected computer is
+  computer (`asset_installs`, docs/tech/shared-resources.md), so a connected computer is
   removed too: its socket closes with 4401 at once and its plugin finds itself
   signed out at its next sync. One that signs in again is recorded anew, under
   a new id, with nothing paired. Its phones hear `revoked` at once, and the desktop

@@ -7,7 +7,7 @@ English · [简体中文](README.zh-CN.md)
 [![CI](https://github.com/dsh-teamwork/dsh-teamwork-platform/actions/workflows/ci.yaml/badge.svg)](https://github.com/dsh-teamwork/dsh-teamwork-platform/actions/workflows/ci.yaml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-**Publish your team's DSH models, presets and plugins from one place.**
+**Publish your team's DSH models, plugins and skills from one place.**
 
 This is the open-source community server and web console for
 [DSH Teamwork](https://www.dshteamwork.com). Administrators publish shared
@@ -15,15 +15,15 @@ resources; members connect through the
 [DSH plugin](https://github.com/dsh-teamwork/dsh-teamwork). Team model calls
 use the server's gateway, keeping provider keys on the server.
 
-![A demonstration team's presets in the English web console](docs/tech/images/team-presets-en.png)
+![A demonstration team's home in the English web console](apps/web/public/docs-media/en/home.webp)
 
 ## What your team gets
 
 | Capability | Community edition |
 | --- | --- |
-| Team resources | Shared models, native agent presets and exact plugin versions, across a person's teams. |
-| Team assistant | New teams receive a team-bound assistant; operations follow member/admin permissions and DSH approvals. |
-| Team assets | Members publish presets and plugins to the team catalog, and admins choose default versions. |
+| Team resources | Shared models, exact plugin versions and skills, across a person's teams. |
+| Team workspace | A session started in a team's workspace works for that team: its skills and knowledge, on the member's own DSH preset. |
+| Team assets | Members publish plugins and skills to the team catalog, and admins choose default versions. |
 | Versions and backups | Retained publication history, comparison, resource exports and reviewed restoration. |
 | Usage and budgets | Usage reports, model reference prices and team/member/provider limits. Reference points are not a cash wallet. |
 | Private plugin storage | Local directory or S3-compatible private storage, authenticated downloads and digest checks. |
@@ -78,7 +78,7 @@ runs the same server on `127.0.0.1:3800`, with its data in `~/.dsh-teamwork`.
 The [self-hosting runbook](docs/ops/self-hosting.md) covers configuration,
 storage, first accounts, upgrades, verification and backups.
 
-## Connect DSH and try the assistant
+## Connect DSH and start a team session
 
 In **DSH Desktop**, open **Plugins → Add plugin**, install
 `@dsh-teamwork/dsh-teamwork`, enable it, and follow any restart prompt.
@@ -90,11 +90,11 @@ dsh web
 ```
 
 Open Teamwork, choose your self-hosted server on the sign-in screen, authorize,
-and sync. Select your team's assistant preset and create a session with a
-working model. Ask it to inspect team configuration or your usage. New teams
-receive the assistant; existing teams are not automatically changed.
+and sync. Start a session in your team's workspace (any other session binds a team
+once, at `/teamwork`'s team question) and pick a team model. Ask `/teamwork` about the team's
+configuration or your usage.
 
-Members publish presets and plugins. Administrators manage team defaults,
+Members publish plugins and skills. Administrators manage team defaults,
 configuration and budgets, and can restore historical configurations. Provider keys
 and initial account passwords use the web console's forms.
 See the [plugin user guide](https://github.com/dsh-teamwork/dsh-teamwork/blob/main/docs/en/guide.md)
@@ -115,7 +115,7 @@ for commands and local approval behavior.
 Private archives use `teams/{teamId}/plugins/{packageId}.tgz` in either store.
 Startup verifies and copies referenced flat objects before a member process
 serves, retaining the originals; `--migrate-artifact-paths` runs this pass offline.
-See [storage migration](docs/tech/team-assistant.md#private-plugin-packages)
+See [storage migration](docs/tech/shared-resources.md#private-plugin-packages)
 before an upgrade or rollback.
 
 [Documentation](docs/README.md) explains architecture, team resource contracts,

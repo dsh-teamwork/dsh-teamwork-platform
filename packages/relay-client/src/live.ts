@@ -601,6 +601,8 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
     executeCommand: sessions.executeCommand,
     selectModel: sessions.selectModel,
     selectPermission: sessions.selectPermission,
+    fileReferences: sessions.fileReferences,
+    sessionReferences: sessions.sessionReferences,
     listFiles: sessions.listFiles,
     searchFiles: sessions.searchFiles,
     readFile: sessions.readFile,

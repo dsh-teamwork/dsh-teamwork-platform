@@ -5,7 +5,8 @@
  * A team the person is not in is not found, as one that does not exist.
  */
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { actionCount } from '@dsh-teamwork/shared/attention';
 import { Link, Navigate, Outlet, useParams } from 'react-router';
 import { useTranslations } from 'use-intl';
 
@@ -15,6 +16,7 @@ import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { api, ApiError, type Schemas, type Team, type TeamSummary } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { editionTeamPages, navPath } from '@/lib/edition';
 import { useApi, useResourceRefresh } from '@/lib/use-api';
 
 interface TeamState {
@@ -48,6 +50,11 @@ export function useTeam(): TeamState {
 }
 
 export function TeamLayout() {
+  const { session } = useSession();
+  return <MemberLayout key={session.user?.id} />;
+}
+
+function MemberLayout() {
   const { teamId = '' } = useParams();
   const { session } = useSession();
   const tc = useTranslations('common');
@@ -56,8 +63,7 @@ export function TeamLayout() {
   const team = useApi<Team>(`teams/${encodeURIComponent(teamId)}`);
   // Only the sidebar needs every team, and it stays mounted while the team or the page beside it changes.
   const teams = useApi<TeamSummary[]>('teams');
-  // Read beside the team, never in front of it: the sidebar's dots and the team overview wait for it, nothing
-  // else does. Only an admin has one, so it is read once the team says whose console this is.
+  // The overview is for admins only; its warnings never light up navigation.
   const admin = team.data?.role === 'admin';
   const summary = useApi<Schemas['TeamSummary']>(admin ? `teams/${encodeURIComponent(teamId)}/summary?scope=team` : null);
   const loops = useApi<{ assist: boolean }>(`teams/${encodeURIComponent(teamId)}/loops?box=mine`);
@@ -89,41 +95,70 @@ export function TeamLayout() {
   }
   if (!team.data || !teams.data || !session.user) return <Loading />;
   const here = attention.data?.teams.find((a) => a.teamId === team.data?.id);
-  const elsewhere = new Set(attention.data?.teams.filter((a) => a.teamId !== team.data?.id && waitsOn(a)).map((a) => a.teamId));
+  const keys = ['loops', 'knowledge', 'members', ...editionTeamPages().map(navPath)];
+  const elsewhere = new Set(attention.data?.teams.filter((a) => a.teamId !== team.data?.id && actionCount(a, keys) > 0).map((a) => a.teamId));
 
   return (
     <TeamContext.Provider
       value={{ team: team.data, teams: teams.data, reload: team.reload, me: session.user.id, passwords: session.doors.password, teamSummary: summary.data, reloadTeamSummary: () => Promise.all([summary.reload(), attention.reload()]), loopAssist: loops.data?.assist ?? false, attention: here, reloadAttention: attention.reload }}
     >
       <ConsoleShell team={team.data} teams={teams.data} attention={here} elsewhere={elsewhere}>
-        <Outlet />
+        <Outlet key={team.data.id} />
       </ConsoleShell>
     </TeamContext.Provider>
   );
 }
 
-/** Whether anything in a team waits on the reader, for the team switcher's dot. */
-export function waitsOn(a: Schemas['TeamAttention']): boolean {
-  return a.loops + a.proposals + a.usage + a.joinRequests + a.overview + a.artifacts.count + a.knowledge.count > 0;
+/** Mount only with a successfully loaded list. Its whole-area summary covers even a paged or space-scoped
+ * list. Later polls must not advance the snapshot; only a new visit can acknowledge a new summary. */
+export function FreshSummary({ area, initial }: { area: keyof Schemas['TeamAttention']['fresh']; initial?: Schemas['TeamAttention']['fresh']['knowledgeEdits'] }) {
+  const { attention } = useTeam();
+  const t = useTranslations('team.nav');
+  const fresh = attention?.fresh[area];
+  const [snapshot, setSnapshot] = useState(initial ?? fresh);
+  if (!snapshot && fresh) setSnapshot(fresh);
+  const element = useVisibleSeen<HTMLParagraphElement>(area, snapshot?.through);
+  if (!snapshot?.count) return null;
+  return <p ref={element} className="text-sm text-muted-foreground">{t(area === 'artifactShares' ? 'newShares' : area === 'knowledgeMentions' ? 'newMentions' : 'newEdits', { n: snapshot.count })}</p>;
 }
 
-/**
- * Marks an area seen while `active`, through the newest change the reader's dots were read with, so looking here
- * clears its dot on every client of theirs (docs/tech/architecture.md, "Attention"); a change after that read stays new.
- * Returns where new started as the page opened (the server's `seen`, null when the reader never looked; undefined
- * until read), held while the page stays open though looking moves the mark at once.
- */
-export function useSeen(area: 'artifacts' | 'knowledge', active = true): string | null | undefined {
-  const { team, attention, reloadAttention } = useTeam();
-  const fresh = attention?.[area];
-  const [before, setBefore] = useState<string | null | undefined>(undefined);
-  if (fresh && before === undefined) setBefore(fresh.seen);
-  const through = active ? fresh?.through : null;
+/** A poll may announce a mention in a newer version than the text on screen. */
+export function useDocumentMention(documentId: string, loadedAt?: string) {
+  const { attention } = useTeam();
+  const through = attention?.fresh.knowledgeMentions.documents?.find(d => d.documentId === documentId)?.through;
+  const ready = loadedAt && through && Date.parse(loadedAt) >= Date.parse(through);
+  return useVisibleSeen<HTMLElement>('knowledgeMentions', ready ? through : null, documentId);
+}
+
+function useVisibleSeen<T extends HTMLElement>(area: keyof Schemas['TeamAttention']['fresh'], through?: string | null, documentId?: string) {
+  const { team, reloadAttention } = useTeam();
+  const element = useRef<T>(null);
   useEffect(() => {
-    if (!through) return;
-    api(`teams/${encodeURIComponent(team.id)}/seen`, { body: { area, through } }).then(() => reloadAttention(), () => undefined);
-  }, [team.id, area, through, reloadAttention]);
-  return before;
+    const node = element.current;
+    if (!node || !through) return;
+    let visible = false;
+    let sent = false;
+    const acknowledge = () => {
+      if (sent || !visible || document.visibilityState !== 'visible') return;
+      sent = true;
+      void api(`teams/${encodeURIComponent(team.id)}/seen`, { body: { area, through, documentId } }).then(reloadAttention, () => {
+        // Leave the server's dot alone; retry on the next visit or foreground transition.
+        sent = false;
+      });
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      acknowledge();
+    });
+    observer.observe(node);
+    document.addEventListener('visibilitychange', acknowledge);
+    return () => {
+      sent = true;
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', acknowledge);
+    };
+  }, [team.id, area, through, documentId, reloadAttention]);
+  return element;
 }
 
 /** `/teams/{teamId}` itself: everyone, an admin included, enters on the workspace's home (ADR 0078). */

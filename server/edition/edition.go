@@ -17,6 +17,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 )
@@ -30,7 +31,16 @@ type Identity struct {
 	SessionExpires time.Time `json:"-"`
 	// Grant is the plugin_grants row a plugin's or the app's Bearer names
 	// (ADR 0060); empty for a browser session.
-	Grant  string `json:"-"`
+	Grant string `json:"-"`
+	// Team is the one team a computer token acts in (ADR 0038), set only by
+	// AgentBearer; empty for every other identity, which may act in any team
+	// its account is in.
+	Team string `json:"-"`
+	// Client is what holds the credential: "console" (the browser's
+	// session), "app" (the phone app's token, which acts for its person),
+	// "plugin" (DSH's), "cli" (the Teamwork CLI's, on a route registered
+	// with CLIRoute alone) or "computer" (a cloud computer's).
+	Client string `json:"-"`
 	UserID string
 	Email  string
 	Via    string
@@ -123,6 +133,19 @@ type Host struct {
 	// Bearer opens a token the plugin or the app holds: its account, or nil
 	// for a token that does not open or whose account is gone.
 	Bearer func(ctx context.Context, token string) (*Identity, error)
+	// AgentBearer opens what an agent's DSH holds: a plugin's token, as Bearer
+	// does, or a cloud computer's token (ADR 0038), whose Identity names its
+	// one team in Team. The caller re-reads that membership as it would any
+	// other. The Teamwork CLI's token opens neither, except on a route
+	// registered with CLIRoute.
+	AgentBearer func(ctx context.Context, token string) (*Identity, error)
+	// AppGrantActive checks a phone notification subscription without extending the grant.
+	AppGrantActive func(ctx context.Context, userID, grantID string) (bool, error)
+	// CLIRoute adds a route, as Mux.Handle does, that the Teamwork CLI's token
+	// may open too (ADR 0110): on it, Bearer and AgentBearer open that token,
+	// with Client "cli". Everywhere else they read it as nobody (ADR 0097).
+	// Mount-only.
+	CLIRoute func(pattern string, h http.Handler)
 	// Session is the browser's session on r, or nil.
 	Session func(r *http.Request) (*Identity, error)
 	// MintComputerToken seals a token for the plugin in a cloud computer
@@ -161,6 +184,17 @@ type Host struct {
 	TokenReport func(context.Context, ActivityWindow, TokenReportFilter) (TokenActivityReport, error)
 	DSHReport   func(context.Context, ActivityWindow) (DSHActivityReport, error)
 	Env         func(string) string
+	// CheckAddress holds an address a person gave to the rule the model
+	// gateway's providers are held to (ADR 0006): public https, or with
+	// ALLOW_PRIVATE_PROVIDERS also private networks and plain http to them.
+	// It resolves the host; a refusal's Error() is its code,
+	// provider_address_private, provider_address_plain_http or
+	// provider_address_unresolved.
+	CheckAddress func(ctx context.Context, u *url.URL) error
+	// OutboundClient is an HTTP client for such addresses: no proxy from the
+	// environment, no redirects, and a dialer that refuses an address the rule
+	// does not allow, whatever DNS answered when it was checked.
+	OutboundClient func() *http.Client
 	// Seal keeps one of this extension's own secrets (a supplier's key) at
 	// rest under PROVIDER_KEYS_SECRET, bound to the extension and the name it
 	// gives, so a sealed value stored under another name no longer opens.
@@ -187,6 +221,12 @@ type Host struct {
 	// an operator always, anyone else only while in no other team.
 	// JoinMember refuses the rest with demo_formal_member.
 	CanJoinTrial func(context.Context, string) (bool, error)
+	// TeamSkills is a team's recommended skills at their recommended versions,
+	// for one of its members (an outsider is the public 404): what an agent
+	// that is no computer's offers. Its archive is read as that member through
+	// GET /api/teams/{teamId}/skill-archives/{id}/download, which a computer
+	// token of the team opens.
+	TeamSkills func(ctx context.Context, userID, teamID string) ([]TeamSkill, error)
 	// OpenLoop opens an ask in a team as its owner, a member, to the members
 	// in To, from the console. It is the edition's own provisioning rather
 	// than the owner's click, so it spends none of the owner's hourly
@@ -211,17 +251,129 @@ type Host struct {
 	// RegisterTeamWriteGuard installs an edition's admission guard for content
 	// writes. The generation fence still applies after admission. Mount-only.
 	RegisterTeamWriteGuard func(func(context.Context, string) error) error
+	// RegisterAttention adds action counts by edition page path during Mount;
+	// the open section key `artifacts` is counted as actions on the open
+	// artifacts section beside its shares (packages/shared attention-rules.ts).
+	RegisterAttention func(string, AttentionCounts) error
 	// RegisterAutoLeaveTeam marks an edition's trial team: creating or joining
 	// another team removes the person's membership of it in that transaction,
 	// and a person in another team may not join it (CanJoinTrial). An operator
 	// (IsPlatformAdmin) is exempt from both, and system provisioning is
 	// excluded. Mount-only.
 	RegisterAutoLeaveTeam func(string) error
-	// SubscribeTeams runs inside a team creation, a member join, a team's
-	// deletion, an account's, or an admin removing an owned model (TeamChange). Handlers access only their own tables, perform no
+	// Artifact reads one artifact for a member (docs/tech/artifacts.md, "What
+	// an edition may add"), re-reading their membership and the artifact's
+	// sharing as every artifact route does: an outsider or a reader it does
+	// not admit gets the public artifact_not_found. An archived artifact is
+	// still read, marked Archived. Nil on a process that serves no artifact.
+	Artifact func(ctx context.Context, userID, teamID, artifactID string) (ArtifactView, error)
+	// ArtifactFile reads one file of one version of an artifact for a member,
+	// by Artifact's rule: what a page declares of itself, such as the
+	// artifact.json beside its index.html. A version or file the artifact does
+	// not hold is artifact_not_found too. Nil where Artifact is.
+	ArtifactFile func(ctx context.Context, userID, teamID, artifactID string, version int, path string) ([]byte, error)
+	// SubscribeArtifacts runs inside a change to an artifact (ArtifactChange),
+	// in the change's transaction, as SubscribeTeams does, under the same
+	// rules: own tables only, no network I/O, an error rolls the change back.
+	// Mount-only, at most once; nil on a process that serves no artifact.
+	SubscribeArtifacts func(ArtifactChangeHandler) error
+	// RegisterArtifactWriteGuard installs an edition's say over a member's
+	// write to an artifact they may already make (ArtifactWrite): it runs after
+	// the open rules admit the write and before anything is stored. It reads
+	// its own tables only, does no network I/O, and refuses with a
+	// *FundingError for a code and status the caller sees. Mount-only, at
+	// most once; nil on a process that serves no artifact.
+	RegisterArtifactWriteGuard func(func(context.Context, ArtifactWrite) error) error
+	// RegisterArtifactManifestGuard checks the proposed artifact.json (nil if absent)
+	// before creating, replacing or restoring a version. Creation has no existing ID.
+	// A returned check runs inside the transaction after advancing the version,
+	// so it sees every page write made against the preceding version.
+	RegisterArtifactManifestGuard func(ArtifactManifestGuard) error
+	// CheckArtifactVersion orders a page data write against publication. Call
+	// in the writer's transaction, before touching the page's data.
+	CheckArtifactVersion func(ctx context.Context, tx SQLExecutor, artifactID string, version int) (bool, error)
+	// SetArtifactRuntime gives eligible HTML artifact entries one script, served
+	// at /_rt/{digest}.js beside /a/ and loaded before anything the page wrote
+	// (ADR 0111). Mount-only, at most once; nil on a process that serves no
+	// artifact. Without it a file is served as it was stored.
+	SetArtifactRuntime func(js []byte, eligible func(context.Context, string) (bool, error)) error
+	// SubscribeTeams runs inside a team creation, a member join, a member
+	// leaving or being removed, a team's deletion, an account's, or an admin
+	// removing an owned model (TeamChange). Handlers access only their own tables, perform no
 	// network I/O, and return errors to roll back the change and theirs.
 	// Mount-only.
 	SubscribeTeams func(TeamChangeHandler) error
+}
+
+// ArtifactView is one artifact as Host.Artifact reads it. Standing is the
+// member's: "owner", "admin" (the team's admin, who governs every artifact
+// of the team) or "reader". Origin is where the current version came from.
+type ArtifactView struct {
+	ID, TeamID, OwnerID, Title, Kind, Sharing string
+	CurrentVersion                            int
+	Archived                                  bool
+	Standing                                  string
+	Origin                                    Origin
+}
+
+// ArtifactChange is a committed change to one artifact. VersionAdded is a new
+// current version, Version its number: a publish, a new version or a restore
+// of an older one (the first version of a new artifact included).
+// SharingChanged is a new sharing, which may have taken readers away: an
+// edition re-reads who may still read it through Host.Artifact. Archived and
+// Restored move it to the archive and back; Purged deletes it for good, by its
+// owner or an admin, or with its owner's account where it was private. A
+// team's deletion is TeamDeleted alone (SubscribeTeams). ActorID is the
+// account that made the change.
+type ArtifactChange struct {
+	Kind, TeamID, ArtifactID, ActorID string
+	Version                           int
+}
+
+const (
+	ArtifactVersionAdded   = "version_added"
+	ArtifactSharingChanged = "sharing_changed"
+	ArtifactArchived       = "archived"
+	ArtifactRestored       = "restored"
+	ArtifactPurged         = "purged"
+)
+
+type ArtifactChangeHandler func(context.Context, SQLExecutor, ArtifactChange) error
+
+type ArtifactManifestGuard func(context.Context, ArtifactWrite, []byte) (func(SQLExecutor) error, error)
+
+// ArtifactWrite is a write a member asks for: a new version of an artifact
+// they may read (ArtifactAddVersion), or, as its owner or the team's admin,
+// restoring an older version, changing its sharing or its title.
+type ArtifactWrite struct {
+	Kind, TeamID, ArtifactID, UserID string
+}
+
+const (
+	ArtifactCreate     = "create"
+	ArtifactAddVersion = "add_version"
+	ArtifactRestore    = "restore"
+	ArtifactShare      = "share"
+	ArtifactRename     = "rename"
+)
+
+// Origin is a change's provenance (ADR 0090): "person" or "agent", the
+// client ("console", "app", "plugin", "computer"), and for an agent the
+// computer and the session it ran in.
+type Origin struct {
+	Actor, Client, Computer, Session string
+}
+
+// TeamSkill is one recommended skill as TeamSkills gives it: its SKILL.md
+// name and description, the version recommended, and that version's archive,
+// its digest and its files.
+type TeamSkill struct {
+	Name        string
+	Description string
+	Version     int
+	ArchiveID   string
+	SHA256      string
+	Files       []string
 }
 
 // LoopInput is what OpenLoop opens: a title on one line, an opening body and
@@ -234,6 +386,9 @@ type LoopInput struct {
 
 // TeamChange identifies a real committed transition, never a browser claim.
 // Creation includes the creator's initial membership; it emits no separate join.
+// MemberLeft is a member leaving, an admin removing them (ActorID the admin),
+// or an edition's trial team left on joining another; the membership is gone
+// when the handler runs, in the same transaction.
 // Deleting an account emits TeamDeleted for each team it was alone in, then
 // AccountDeleted with no TeamID; an admin deleting a team emits TeamDeleted
 // alone, its members still in it until the transaction commits. A handler
@@ -257,6 +412,7 @@ type TeamChange struct {
 const (
 	TeamCreated    = "created"
 	MemberJoined   = "joined"
+	MemberLeft     = "left"
 	TeamDeleted    = "deleted"
 	AccountDeleted = "account_deleted"
 	ModelRemoved   = "model_removed"
@@ -329,3 +485,8 @@ func Registered() []Extension {
 	defer mu.Unlock()
 	return append([]Extension(nil), extensions...)
 }
+
+// AttentionCounts receives the signed-in member and all their team IDs once per
+// request. It returns only the counts for this member, keyed by team ID.
+// The last argument is true only for the web console and the phone app.
+type AttentionCounts func(ctx context.Context, user string, teams []string, interactive bool) (map[string]int, error)

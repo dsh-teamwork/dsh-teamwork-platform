@@ -549,6 +549,16 @@ func SubjectIDContainsFold(v string) predicate.Loop {
 	return predicate.Loop(sql.FieldContainsFold(FieldSubjectID, v))
 }
 
+// SubjectLocationIsNil applies the IsNil predicate on the "subject_location" field.
+func SubjectLocationIsNil() predicate.Loop {
+	return predicate.Loop(sql.FieldIsNull(FieldSubjectLocation))
+}
+
+// SubjectLocationNotNil applies the NotNil predicate on the "subject_location" field.
+func SubjectLocationNotNil() predicate.Loop {
+	return predicate.Loop(sql.FieldNotNull(FieldSubjectLocation))
+}
+
 // ClosedAtEQ applies the EQ predicate on the "closed_at" field.
 func ClosedAtEQ(v time.Time) predicate.Loop {
 	return predicate.Loop(sql.FieldEQ(FieldClosedAt, v))

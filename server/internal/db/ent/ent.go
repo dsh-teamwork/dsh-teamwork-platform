@@ -29,9 +29,9 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgecomment"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgefolder"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgemention"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
@@ -141,9 +141,9 @@ func checkColumn(t, c string) error {
 			identity.Table:             identity.ValidColumn,
 			invite.Table:               invite.ValidColumn,
 			knowledgeattachment.Table:  knowledgeattachment.ValidColumn,
-			knowledgecomment.Table:     knowledgecomment.ValidColumn,
 			knowledgedocument.Table:    knowledgedocument.ValidColumn,
 			knowledgefolder.Table:      knowledgefolder.ValidColumn,
+			knowledgemention.Table:     knowledgemention.ValidColumn,
 			knowledgeproposal.Table:    knowledgeproposal.ValidColumn,
 			knowledgespace.Table:       knowledgespace.ValidColumn,
 			knowledgespacemember.Table: knowledgespacemember.ValidColumn,

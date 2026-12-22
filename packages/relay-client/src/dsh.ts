@@ -632,7 +632,7 @@ function localized(value: unknown, locale: string) {
 /** What the agent waits on, read from a `$events` waterfall; null for any other event. */
 export type Waiting =
   | { kind: 'questions'; eventId: string; agentId: string; questions: Question[] }
-  | { kind: 'approval'; eventId: string; agentId: string; toolName: string; reason: string };
+  | { kind: 'approval'; eventId: string; callId?: string; agentId: string; toolName: string; reason: string };
 
 function readQuestions(items: unknown, locale: string): Question[] {
     return (Array.isArray(items) ? items : []).flatMap((q): Question[] => {
@@ -705,7 +705,7 @@ export function waitingOf(frame: unknown, locale: string): Waiting | null {
   if (frame.event === 'approval/request') {
     const display = isObject(request.displayReason) ? request.displayReason : {};
     const reason = [display[locale], display.en, request.reason].find((r) => typeof r === 'string');
-    return { kind: 'approval', eventId: frame.eventId, agentId: frame.agentId, toolName: String(request.toolName ?? ''), reason: typeof reason === 'string' ? reason : '' };
+    return { kind: 'approval', eventId: frame.eventId, ...(typeof request.callId === 'string' && request.callId && { callId: request.callId }), agentId: frame.agentId, toolName: String(request.toolName ?? ''), reason: typeof reason === 'string' ? reason : '' };
   }
   return null;
 }
@@ -715,7 +715,7 @@ export function waitingOf(frame: unknown, locale: string): Waiting | null {
  * question at a time, and answered together once the last one is.
  */
 export function pendingOf(waiting: Waiting, answered: number): Pending {
-  if (waiting.kind === 'approval') return { kind: 'approval', id: waiting.eventId, title: waiting.toolName, detail: waiting.reason };
+  if (waiting.kind === 'approval') return { kind: 'approval', id: waiting.eventId, ...(waiting.callId && { callId: waiting.callId }), title: waiting.toolName, detail: waiting.reason };
   const q = waiting.questions[answered]!;
   return { ...q, kind: 'question', id: `${waiting.eventId}#${answered}`,
     ...(waiting.questions.length > 1 && { progress: { current: answered + 1, total: waiting.questions.length } }) };

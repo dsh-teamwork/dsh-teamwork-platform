@@ -3,7 +3,7 @@
  * member's own computers enabled for the current team, in Workspace. The computers fold out under My DSH in the console's
  * sidebar (`MyDshNav` in console-shell.tsx); the page is the one open. Its column beside the sidebar names it, opens its
  * settings (`/teams/{teamId}/my-dsh/{hostId}/settings`: its name, its native DSH Web, every phone and browser of the
- * member's paired with it, each removable, ADR 0048, the open team's presets and plugins as the computer has them,
+ * member's paired with it, each removable, ADR 0048, the open team's plugins and skills as the computer has them,
  * each installed or removed there alone, ADR 0098, and removing the computer), and lists its sessions once this
  * browser is paired with it, grouped as DSH's own sidebar groups them. The column beside that pairs this browser (the code from the
  * computer's Teamwork panel, then the safety code), asks for the computer's PIN, and holds the conversation. An offline
@@ -83,8 +83,8 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   const disabledHere = allHosts?.some(h => h.id === hostId && !computerInTeam(h, team.id));
   const host = hosts?.find((h) => h.id === hostId);
   // No computer in the address: open the one opened here last, else the first online, else the first, keeping what
-  // the address asks of a new session there (`?preset=`).
-  const { search } = useLocation();
+  // the address asks of a new session there (`?model=`).
+  const { search, state } = useLocation();
   useEffect(() => {
     if (hostId || !hosts?.length) return;
     let last: string | null = null;
@@ -93,9 +93,11 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
     } catch {
       // A browser that keeps nothing opens the first online.
     }
-    const pick = hosts.find((h) => h.id === last) ?? hosts.find((h) => h.online) ?? hosts[0]!;
-    navigate(`${base}/${pick.id}${search}`, { replace: true });
-  }, [hostId, hosts, base, navigate, search]);
+    const ready = state?.prompt ? hosts.filter(h => h.online && h.pairings.some(p => p.current && p.status === 'confirmed')) : [];
+    const choices = ready.length ? ready : hosts;
+    const pick = choices.find((h) => h.id === last) ?? choices.find((h) => h.online) ?? choices[0]!;
+    navigate(`${base}/${pick.id}${search}`, { replace: true, state });
+  }, [hostId, hosts, base, navigate, search, state]);
   useEffect(() => {
     if (!host) return;
     try {
@@ -160,12 +162,13 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
   // Team assignments belong to this computer, not to a session. This page is keyed by account/team/host;
   // also discard its in-memory evidence on disconnect, lock, or a change of browser pairing.
   const evidenceKey = active ? computerId : '';
-  const [evidence, setEvidence] = useState<{key:string; signature?:string; directories?:NonNullable<typeof inventory>['teamDirectories']; created?:{id:string;path:string}}>({key:evidenceKey});
-  const signature = inventory && JSON.stringify(inventory.teamDirectories);
+  const scope = useMemo(() => inventory && ({teamDirectories:inventory.teamDirectories, dedicatedDirectories:inventory.dedicatedDirectories}), [inventory]);
+  const [evidence, setEvidence] = useState<{key:string; signature?:string; directories?:NonNullable<typeof scope>; created?:{id:string;path:string}}>({key:evidenceKey});
+  const signature = scope && JSON.stringify(scope);
   if (evidence.key !== evidenceKey) setEvidence({key:evidenceKey});
-  else if (active && inventory && signature !== evidence.signature) setEvidence({...evidence,signature:signature!,directories:inventory.teamDirectories});
+  else if (active && scope && signature !== evidence.signature) setEvidence({...evidence,signature:signature!,directories:scope});
   const sameComputer = active && evidence.key === evidenceKey ? evidence : undefined;
-  const directories = active ? inventory?.teamDirectories ?? sameComputer?.directories : undefined;
+  const directories = active ? scope ?? sameComputer?.directories : undefined;
   const created = sameComputer?.created?.id === sessionId ? sameComputer.created : undefined;
   const liveRegistry = useWorkspaceProjection(active ? computerId : '');
   useEffect(() => {
@@ -206,7 +209,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
       contained={!showConversation}
       header={<ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} />}
       list={(onPick) =>
-          <SessionList preview={preview} scopedProjection={(preview ? previewIndex : listIndex).projection} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
+          <SessionList directories={directories} preview={preview} scopedProjection={(preview ? previewIndex : listIndex).projection} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
       }
     >
       {!showConversation && failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
@@ -245,7 +248,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
           tasks={`${base}/${host.id}/tasks`}
           started={(id, path) => {
             if (path) setEvidence(old => old.key === evidenceKey ? {...old,created:{id,path}} : old);
-            void reload(true); navigate(`${base}/${host.id}/${id}`);
+            void reload(true); navigate(`${base}/${host.id}/${id}`, { state: location.state });
           }}
         /></PageConfigurationContext.Provider>
       ) : (
@@ -516,10 +519,9 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
 }
 
 /**
- * The open team's presets, plugins, skills and MCP servers installed on this computer (ADR 0098), read through the
+ * The open team's plugins and skills installed on this computer (ADR 0098), read through the
  * computer's own plugin. The browser only shows them: installing, following and removing are done in the computer's
- * Teamwork panel in DSH (ADR 0106), and so is entering an installed MCP server's credentials, which never leave that
- * computer (ADR 0100). `computerId` is empty until this browser reaches the computer, paired and unlocked.
+ * Teamwork panel in DSH (ADR 0106). `computerId` is empty until this browser reaches the computer, paired and unlocked.
  */
 function TeamCatalogue({ computerId }: { computerId: string }) {
   const { team, me } = useTeam();
@@ -565,8 +567,6 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
             <ul className="flex flex-col rounded-lg border px-4">
               {ofKind.map((item) => {
                 const pinned = item.installed?.mode === 'pinned' ? item.installed.version : 0;
-                // An MCP server that will not run until the member acts in DSH: a credential unset, or a version held.
-                const waiting = !!item.mcp && (!!item.mcp.held || item.mcp.credentials.some((c) => !c.configured));
                 return (
                   <li key={item.id} className="flex flex-wrap items-center gap-3 border-b py-2 last:border-b-0">
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -581,7 +581,6 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
                         ].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    {waiting && <span className="shrink-0 text-xs text-warning">{t('mcpWaiting')}</span>}
                   </li>
                 );
               })}
@@ -593,8 +592,8 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
   );
 }
 
-const KIND_ORDER = ['preset', 'plugin', 'skill', 'mcp'] as const;
-const KIND_LABEL = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' } as const;
+const KIND_ORDER = ['plugin', 'skill'] as const;
+const KIND_LABEL = { plugin: 'plugins', skill: 'skills' } as const;
 
 /** The computer's name, as the console, the phones and native DSH Web's bar show it; it holds when it reconnects. */
 function Rename({ host, renamed }: { host: MyComputer; renamed: () => void }) {

@@ -40,6 +40,7 @@
   "spaces": [
     {
       "name": "Product handbook",
+      "description": "Keep approved product policies and customer support guidance here. Use the release checklist for each launch.",
       "folders": [
         "Guides",
         "Templates"
@@ -67,7 +68,7 @@
         },
         {
           "title": "Glossary",
-          "text": "# Glossary\n\n| Term | Meaning |\n| --- | --- |\n| Points | The team's measure of model cost: CNY 1 is 1,000 points |\n| Preset | A role the team shares: a prompt and the tools it needs |\n| Loop | A request to a teammate, tracked until it is closed |\n"
+          "text": "# Glossary\n\n| Term | Meaning |\n| --- | --- |\n| Points | The team's measure of model cost: CNY 1 is 1,000 points |\n| Team workspace | The folder on a computer whose sessions work for the team |\n| Loop | A request to a teammate, tracked until it is closed |\n"
         }
       ]
     },
@@ -253,14 +254,6 @@
     }
   ],
   "gatewayKey": "CI pipeline",
-  "starter": [
-    "writer",
-    "analyst",
-    "researcher",
-    "presenter",
-    "progress-report",
-    "knowledge-qa"
-  ],
   "labels": {
     "continue": "Continue",
     "change": "Change",
@@ -270,10 +263,7 @@
     "pairDevice": "Pair a device",
     "theyMatch": "They match",
     "pair": "Pair",
-    "presetMenu": "Desktop default",
-    "assistant": "assistant",
     "sessionPrompt": "What changed in the team this week, and what is waiting on me?",
-    "presetsTab": "Presets",
     "byok": "BYOK model service",
     "newLoop": "New loop",
     "loopRequest": "Ask Bo to check the refund page copy by Friday",

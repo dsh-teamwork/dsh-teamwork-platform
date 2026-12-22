@@ -19,10 +19,14 @@ import { CardPage, Loading } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { startAnalytics } from '@/lib/analytics';
 import {
+  type EditionArtifacts,
   type EditionCommunity,
   type EditionModels,
   type EditionSecurity,
   replacing,
+  setEditionArtifacts,
+  setEditionKnowledgeAsk,
+  setEditionLoopAsk,
   setEditionCommunity,
   setEditionModels,
   setEditionSecurity,
@@ -135,9 +139,13 @@ export interface WebExtension {
   security?: EditionSecurity;
   /** Where its users talk with its makers, in each language: the footer of the console's pages outside a team links to it (`EditionCommunity`). */
   community?: (locale: Locale) => EditionCommunity;
+  /** What it adds to an artifact's frame, the stage's rail and its header (`EditionArtifacts`). */
+  artifacts?: EditionArtifacts;
+  knowledgeAsk?: Parameters<typeof setEditionKnowledgeAsk>[0];
+  loopAsk?: Parameters<typeof setEditionLoopAsk>[0];
 }
 
-export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, teamNotice, teamsFilter, security, community }: WebExtension = {}) {
+export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, teamNotice, teamsFilter, security, community, artifacts, knowledgeAsk, loopAsk }: WebExtension = {}) {
   const locale = currentLocale();
   document.documentElement.lang = locale;
   void startAnalytics();
@@ -149,6 +157,9 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
   setEditionTeamsFilter(teamsFilter);
   setEditionSecurity(security);
   setEditionCommunity(community);
+  setEditionArtifacts(artifacts);
+  setEditionKnowledgeAsk(knowledgeAsk);
+  setEditionLoopAsk(loopAsk);
   window.addEventListener('vite:preloadError', reloadOnStaleChunk);
 
   // Workspace, for everyone in the team; Team management, for its admin, who alone
@@ -161,6 +172,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
       { path: 'home', element: <TeamHomePage /> },
       { path: 'loops/:loopId?', element: <LoopsPage /> },
       { path: 'loops/drafts/:draftId', element: <LoopsPage /> },
+      { path: 'profile', element: <ProfilePage /> },
       { path: 'my-usage', element: <TeamMyUsagePage /> },
       { path: 'my-dsh/:hostId/settings', element: <MyDshPage settings /> },
       { path: 'my-dsh/:hostId/tasks/:taskId?', element: <MyDshPage tasks /> },
@@ -180,10 +192,8 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
       { path: 'overview', element: <TeamOverviewPage /> },
       { path: 'models', element: <TeamModelsPage /> },
       // One page per kind, in this order; the key starts each one afresh.
-      { path: 'presets', element: <TeamAssetsPage key="preset" kind="preset" /> },
       { path: 'plugins', element: <TeamAssetsPage key="plugin" kind="plugin" /> },
       { path: 'skills', element: <TeamAssetsPage key="skill" kind="skill" /> },
-      { path: 'mcp', element: <TeamAssetsPage key="mcp" kind="mcp" /> },
       { path: 'history', element: <TeamHistoryPage /> },
       { path: 'members', element: <TeamMembersPage /> },
       { path: 'usage', element: <TeamUsagePage /> },

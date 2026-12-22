@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyWorkspaceFrame, bridgeValue, createDshSessions, RETRY_MS, type DshLink } from '../dsh-sessions';
 import { RelayError, type SessionEvent } from '../types';
-import { applySessionEvent, EMPTY_SESSION } from '../session';
+import { applySessionEvent, createOpeningFill, EMPTY_SESSION, OPENING_WINDOW } from '../session';
 import { base64 } from '../secure-channel';
 import { chunks } from './markdown-fixture.json';
 
@@ -22,7 +22,10 @@ function fakeLink() {
       if (method === 'session/rename') return { title: 'Release notes', seq: 4 };
       if (method === 'session/search') return { items: [{ sessionId: 's1', snippet: 'Fix it now' }], hasMore: false };
       if (method === 'session/create') return { sessionId: 'created' };
-      if (method === 'teamwork/selectPermission') return { current: 'read-only' };
+      if (method === 'teamwork/selectPermission') {
+        const { request } = args as { request: { offerId?: string } };
+        return { current: request.offerId === 'valid' ? 'danger-full-access' : 'read-only' };
+      }
       if (method === 'teamwork/listFiles') return { path: '', entries: [{ name: 'src', kind: 'directory' }], truncated: false };
       if (method === 'teamwork/readFile') return { path: 'a.md', text: 'hi', bytes: 2, truncated: false };
       if (method.startsWith('workspace/')) return {};
@@ -42,6 +45,58 @@ function fakeLink() {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 afterEach(() => vi.useRealTimers());
+
+describe('opening history', () => {
+  it('waits for new measured cursors and reveals once after at most two pages', () => {
+    const read = vi.fn((signal: AbortSignal) => new Promise<void>(resolve => signal.addEventListener('abort', () => resolve())));
+    const finish = vi.fn();
+    const fill = createOpeningFill({ read, finish });
+    fill.measure(0, 0, 100);
+    expect(read).not.toHaveBeenCalled();
+    fill.measure(20, 600, 100);
+    fill.measure(30, 600, 100);
+    expect(read).toHaveBeenCalledTimes(1);
+    fill.measure(90, 600, 70);
+    fill.measure(90, 600, 70);
+    expect(finish).not.toHaveBeenCalled();
+    fill.measure(200, 600, 40);
+    fill.stop();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls.every(([signal]) => signal.aborted)).toBe(true);
+    expect(finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares one deadline across both reads and does not restart after timing out', () => {
+    vi.useFakeTimers();
+    const read = vi.fn(async () => {});
+    const finish = vi.fn();
+    const fill = createOpeningFill({ read, finish });
+    vi.advanceTimersByTime(900);
+    fill.measure(100, 500, 80);
+    vi.advanceTimersByTime(799);
+    fill.measure(150, 500, 40);
+    expect(finish).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(finish).toHaveBeenCalledOnce();
+    fill.measure(200, 500, 30);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips a full or exhausted opening, reveals on failure and stays silent after disposal', async () => {
+    const read = vi.fn(async () => { throw new Error('offline'); });
+    const finish = vi.fn();
+    createOpeningFill({ read, finish }).measure(500, 500, 10);
+    createOpeningFill({ read, finish }).measure(100, 500, null);
+    expect(read).not.toHaveBeenCalled();
+    expect(finish).toHaveBeenCalledTimes(2);
+    const disposed = createOpeningFill({ read, finish });
+    disposed.measure(100, 500, 10);
+    disposed.dispose();
+    createOpeningFill({ read, finish }).measure(100, 500, 10);
+    await tick();
+    expect(finish).toHaveBeenCalledTimes(3);
+  });
+});
 
 describe('a computer\'s sessions over any link', () => {
   it.each([
@@ -189,7 +244,7 @@ describe('a computer\'s sessions over any link', () => {
     let enabled = ['team-a', 'team-b'];
     const calls = vi.spyOn(link, 'call').mockImplementation(async (computer, method) => {
       if (method === 'session/list') return { items: [] };
-      if (method === 'teamwork/configuration') return { presets: [{ id:'local',name:'Local',description:'',isDefault:true,blocked:null,tools:[] }], current:null, directories:['/local'] };
+      if (method === 'teamwork/configuration') return { presets: [{ id:'local',name:'Local',description:'',isDefault:true,blocked:null }], current:null, directories:['/local'] };
       return { default:null,groups:(computer === 'other' ? ['other-team'] : enabled).map(id => ({id,name:id,models:[{id:'model',name:'Model'}]})) };
     });
     const sessions = createDshSessions(link, {locale: () => 'en', nextId: () => 'id'});
@@ -211,15 +266,16 @@ describe('a computer\'s sessions over any link', () => {
     let finish!: (result:unknown) => void;
     const slowModels = new Promise(resolve => {finish=resolve;});
     const calls = vi.spyOn(link,'call').mockImplementation(async (_id, method) => method === 'session/modelCatalog' ? slowModels :
-      method === 'session/list' ? {items:[]} : {teamDirectories:{other:'/other'},current:null,presets:[]});
+      method === 'session/list' ? {items:[]} : {teamDirectories:{other:'/other'},dedicatedDirectories:{other:'/legacy'},current:null,presets:[]});
     const client = createDshSessions(link,{locale:()=>'en',nextId:()=>'id'});
     let gotScope!: () => void;
     const scopeReady = new Promise<void>(r => {gotScope=r;});
     const early = vi.fn(() => gotScope());
     const config = client.configuration('pc',undefined,early);
     await scopeReady;
-    expect(early).toHaveBeenCalledWith({teamDirectories:{other:'/other'},current:null});
-    finish({default:null,groups:[]}); await config;
+    expect(early).toHaveBeenCalledWith({teamDirectories:{other:'/other'},dedicatedDirectories:{other:'/legacy'},current:null});
+    finish({default:null,groups:[]});
+    await expect(config).resolves.toMatchObject({dedicatedDirectories:{other:'/legacy'}});
     expect(calls.mock.calls.map(([,method]) => method).sort()).toEqual(['session/list','session/modelCatalog','teamwork/configuration']);
   });
 
@@ -260,7 +316,6 @@ describe('a computer\'s sessions over any link', () => {
   it('receives the requested conversation window while events are connecting and pages from its first record', async () => {
     const { link } = fakeLink();
     let finishEvents!: (value: string) => void;
-    const window = { minMessages: 8, minTurns: 2 };
     const open = vi.fn<DshLink['open']>(async (_id, endpoint, _args, receive) => {
       if (endpoint === '$events') return new Promise(resolve => { finishEvents = resolve; });
       receive({ type: 'item', value: { type: 'snapshot', hasMore: true, records: [{ event: { type: 'turn/start', seq: 24 } }] } });
@@ -269,16 +324,45 @@ describe('a computer\'s sessions over any link', () => {
     const call = vi.fn<DshLink['call']>(async () => ({ records: [], hasMore: false }));
     const sessions = createDshSessions({ ...link, open, call }, { locale: () => 'en', nextId: () => 'id' });
     const seen = vi.fn();
-    const stop = sessions.follow('computer', 'session', seen, window);
+    const stop = sessions.follow('computer', 'session', seen, OPENING_WINDOW);
     await tick();
     expect(seen).toHaveBeenCalledWith(expect.objectContaining({ type: 'snapshot', state: expect.objectContaining({ earlier: 24 }) }));
     expect(open).toHaveBeenCalledWith('computer', 'session/follow', expect.objectContaining({
-      request: expect.objectContaining({ turnWindow: window, assistantStream: true })
+      request: expect.objectContaining({ turnWindow: { minMessages: 20, minTurns: 2 }, assistantStream: true })
     }), expect.any(Function));
     await sessions.older('computer', 'session');
     expect(call).toHaveBeenCalledWith('computer', 'session/page', { request: { address: { kind: 'session', sessionId: 'session' }, beforeSeq: 24, maxMessages: 50 } });
     finishEvents('events');
     stop();
+  });
+
+  it('discards history after abort, reopening at the same cursor, or another reader advancing it', async () => {
+    const { link, opened } = fakeLink();
+    const call = vi.fn<DshLink['call']>(async () => ({ records: [], hasMore: false }));
+    const sessions = createDshSessions({ ...link, call }, { locale: () => 'en', nextId: () => 'id' });
+    const seen: SessionEvent[] = [];
+    function subscribe() {
+      const stop = sessions.follow('c', 's', event => seen.push(event), OPENING_WINDOW);
+      opened.filter(stream => stream.endpoint === 'session/follow').at(-1)!.onBody({
+        type: 'item', value: { type: 'snapshot', hasMore: true, records: [{ event: { type: 'turn/start', seq: 24 } }] },
+      });
+      return stop;
+    }
+    const stop = subscribe();
+    const controller = new AbortController();
+    const cancelled = sessions.older('c', 's', controller.signal);
+    controller.abort();
+    await cancelled;
+    await sessions.older('c', 's', controller.signal);
+    const stale = sessions.older('c', 's');
+    stop();
+    const close = subscribe();
+    await stale;
+    expect(seen.filter(event => event.type === 'older')).toHaveLength(0);
+    await Promise.all([sessions.older('c', 's'), sessions.older('c', 's')]);
+    expect(seen.filter(event => event.type === 'older')).toHaveLength(1);
+    expect(call.mock.calls.filter(([, method]) => method === 'session/page')).toHaveLength(4);
+    close();
   });
 
   it('cancels the parallel conversation stream if its events subscription is refused', async () => {
@@ -317,6 +401,22 @@ describe('a computer\'s sessions over any link', () => {
     await sessions.answer('cloud', 's1', 'e1', { kind: 'approval', approve: true });
     expect(calls.at(-1)).toMatchObject({ method: '$events/result', args: { clientId: 'client-1', eventId: 'e1' } });
     expect(seen.at(-1)).toEqual({ type: 'pending', pending: null });
+    const offer = { callId: 'tool', id: 'offer', preset: 'danger-full-access' } as const;
+    const ask = (eventId: string) => events.onBody({ type: 'item', streamId: events.streamId, value: {
+      type: 'waterfall', eventId, agentId: 's1', event: 'approval/request', request: { toolName: 'bash', callId: 'tool' },
+    } });
+    ask('e2');
+    expect(seen.at(-1)).toMatchObject({ pending: { callId: 'tool' } });
+    const before = calls.length;
+    await expect(sessions.answer('cloud', 's1', 'e2', { kind: 'approval', approve: true, fullAccessOffer: { ...offer, callId: 'other' } })).rejects.toMatchObject({ code: 'stale' });
+    expect(calls).toHaveLength(before);
+    await expect(sessions.answer('cloud', 's1', 'e2', { kind: 'approval', approve: true, fullAccessOffer: offer })).rejects.toMatchObject({ code: 'stale' });
+    expect(calls.slice(before)).toMatchObject([{ method: 'teamwork/selectPermission', args: { request: { sessionId: 's1', preset: offer.preset, offerId: offer.id } } }]);
+    await sessions.answer('cloud', 's1', 'e2', { kind: 'approval', approve: false, fullAccessOffer: offer });
+    expect(calls.slice(before + 1)).toMatchObject([{ method: '$events/result', args: { outcome: { value: 'rejected' } } }]);
+    ask('e3');
+    await sessions.answer('cloud', 's1', 'e3', { kind: 'approval', approve: true, fullAccessOffer: { ...offer, id: 'valid' } });
+    expect(calls.slice(-2).map(c => c.method)).toEqual(['teamwork/selectPermission', '$events/result']);
     stop();
   });
 
@@ -593,7 +693,33 @@ describe('a computer\'s sessions over any link', () => {
     expect(calls.at(-1)).toMatchObject({ method: 'teamwork/listFiles', args: { request: { sessionId: 's1', path: '' } } });
     expect((await sessions.readFile('c', 's1', 'a.md')).text).toBe('hi');
     expect(() => bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/not_text' } } })).toThrow(new RelayError('not_text'));
+    expect(() => bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/outside_workspace' } } })).toThrow(new RelayError('outside_workspace'));
     unwatch();
+  });
+
+  it('keeps dedicated folders private without making them team defaults', async () => {
+    const { link, opened } = fakeLink();
+    const calls = vi.spyOn(link, 'call').mockImplementation(async (_pc, method) => {
+      if (method === 'teamwork/configuration') return { directories: ['/foreign', '/personal', '/own'], dedicatedDirectories: { team: '/own', other: '/foreign' } };
+      if (method === 'session/list') return { items: [{ cwd: '/foreign' }] };
+      return { sessionId: 'created' };
+    });
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const stop = sessions.watchWorkspaces('pc', () => {});
+    await tick();
+    opened.find(s => s.endpoint === 'workspace/follow')!.onBody({ type: 'item', value: { type: 'baseline', value: {
+      items: ['own','foreign'].map(workspaceId => ({ workspaceId, title: 'Same', path: `/${workspaceId}`, sessionIds: [], createdAt: '', updatedAt: '' })),
+      archivedSessionIds: [], pinnedSessionIds: [],
+    } } });
+    const choice = { teamId: 'team' };
+    await expect(sessions.createSession('pc', { ...choice, cwd: '/foreign' })).rejects.toMatchObject({code:'invalid_directory'});
+    await expect(sessions.createSession('pc', { ...choice, workspaceId: 'foreign' })).rejects.toMatchObject({code:'invalid_directory'});
+    await sessions.createSession('pc', choice);
+    await sessions.createSession('pc', { ...choice, workspaceId: 'own' });
+    expect(calls.mock.calls.filter(([,method]) => method === 'session/create').map(([, , args]) => args)).toEqual([
+      {request:{cwd:'/personal'}}, {request:{workspaceId:'own'}},
+    ]);
+    stop();
   });
 
   it('creates a Session in an explicit native Workspace without guessing a directory', async () => {
@@ -655,7 +781,7 @@ describe('a computer\'s sessions over any link', () => {
       async call(_computer, method, args) {
         calls.push({ method, args });
         if (method === 'teamwork/catalogue') return [
-          { id: 'p1', kind: 'preset', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
+          { id: 'p1', kind: 'plugin', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
           { id: 'g1', kind: 'plugin', name: 'lint', description: 'lint@1.0.0', version: 1, author: 'Ana', users: 0, recommended: 0, withdrawn: true },
           { id: 'x1', kind: 'agent', name: 'Later', description: '', version: 1, author: '', users: 0, recommended: 0, withdrawn: false },
         ];
@@ -666,7 +792,7 @@ describe('a computer\'s sessions over any link', () => {
     };
     const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
     expect(await sessions.listCatalogue('c', 't1')).toEqual([
-      { id: 'p1', kind: 'preset', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
+      { id: 'p1', kind: 'plugin', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
       { id: 'g1', kind: 'plugin', name: 'lint', description: 'lint@1.0.0', version: 1, author: 'Ana', users: 0, recommended: 0, withdrawn: true },
     ]);
     expect(calls.map((call) => [call.method, call.args])).toEqual([['teamwork/catalogue', { request: { teamId: 't1' } }]]);

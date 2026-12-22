@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-09
+> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-22
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -65,8 +65,8 @@ The smallest useful version, on a self-hosted server as on the hosted one:
 - **No loop across teams**, and no guest.
 - **No notification inbox.** A plain mention, an undo of a direct edit
   ([ADR 0081](../adr/0081-an-editors-agent-may-write-directly.md)), a recent change
-  and a shared artifact stay notices where they are; a knowledge comment
-  stays an annotation anchored to its words.
+  and a shared artifact stay notices where they are. Discussing a document
+  uses an explicit loop, not an automatic notice to its readers.
 - **No task board.** No assignee fields, priorities or columns; a due time
   only orders a member's own list.
 - **No file attachments in the first version**: a loop links documents and
@@ -112,6 +112,7 @@ then `migrations new <name>`), with every rule of the data layer
 - **`loops`**: `id`, `team_id`, `owner_id`, `kind`, `title` (120 characters),
   `audience` (`members` or `everyone`), `state`, `subject_type` (`""`,
   `document`, `artifact`) and `subject_id` for a loop opened beside one,
+  `subject_location` for a version or passage on either source (also on drafts),
   `due_at`, `closed_at`, retired `brief` and `digest` columns, the time columns, and the opening's origin
   (`actor`, `client`, `computer`, `session_id`, as in `team_activity`).
   Indexed by `(team_id, state, updated_at)` and `(owner_id, state)`.
@@ -148,7 +149,8 @@ and opens another.
 
 | Route | Does |
 | --- | --- |
-| `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|archived` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in, and archived by them; an admin's too ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)) |
+| `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|archived\|involved` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in, archived by them, or any unarchived request they participate in or addressed to everyone. `q` matches titles before pagination (`offset`, up to 100 rows per page) without changing tab counts; an admin's too ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)) |
+| `GET /api/teams/{teamId}/loops?subject=artifact:<id>` or `?subject=document:<id>` | requires access to the source; defaults to `involved`, including completed loops but excluding archived ones. Filter before pagination, never change the tab counts. |
 | `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids) or `everyone: true`, `subject`, `refs`, `dueAt` |
 | `POST /api/teams/{teamId}/loops/read` | one sentence read into those fields by the platform's model, to check before sending; `assist_off` without one |
 | `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events and the links some of its people may not read |
@@ -167,8 +169,8 @@ The rules each route keeps:
   in a team the caller is not in is a 404, and so is one they cannot see.
 - **Who sees a loop**: its participants; every member for a loop to everyone;
   and the team's admins, who read every loop as they read every artifact
-  ([ADR 0082](../adr/0082-a-team-admin-reads-every-artifact.md)). Everything in a
-  loop is visible to everyone who sees it.
+  ([ADR 0082](../adr/0082-a-team-admin-reads-every-artifact.md)). Readers see
+  the request and replies; only participants with page access see a page location.
 - **Who does what**: a responder claims, replies, forwards and declines; the
   owner follows up and completes; an admin reads and does nothing else. Anyone
   in the team may open a loop to everyone.
@@ -203,6 +205,14 @@ The rules each route keeps:
   read, opened or given links, since it costs a check per person and link; the
   answer to any other step leaves it null. A subject is something its owner reads, or the
   opening is refused.
+- **Page locations** ([ADR 0121](../adr/0121-a-loop-may-cite-a-page-version.md)):
+  an artifact or document subject may name an existing `version`. A selection also needs
+  `quote` and `anchor` together, each at most 500 characters. The latter is a
+  JSON string containing `start` and `end` UTF-16 offsets spanning the trimmed
+  quote. For documents those offsets are in the saved Markdown, not the editor
+  tree. A location is not message text. Omit all three fields for a reader
+  without current source access, including in draft and list results. Admin
+  oversight alone is not participation.
 - **Limits**: a member opens at most 50 loops an hour (`loop_rate_limited`),
   a conditional update on `rate_windows` like every other limit (an edition's
   own openings through `edition.Host.OpenLoop` spend none of it); a loop names
@@ -307,10 +317,9 @@ advice merely because they can read the loop.
   hour, until tomorrow at nine or until next Monday at nine, in the member's
   own time.
 - **One sentence opens a loop** where the list says `assist`: `POST
-  loops/read` shapes the composer into a preview the member edits and sends. A loop
-  opened beside a document or an artifact is kept as a draft first and sent
-  at once, unless someone it reaches may not read its subject: then the
-  member sees who and sends anyway or changes it.
+  loops/read` shapes the composer into a preview the member edits and sends.
+  A document or artifact action only prefills the composer. A member reviews
+  the recipients and any warning about missing access before confirming send.
 - **A draft has its own page** (`loops/drafts/{id}`), in the same left-aligned
   composer: its text, origin and warnings, with compact recipients and optional
   metadata for a new request. Confirm and send updates and sends the original
@@ -325,8 +334,9 @@ advice merely because they can read the loop.
   the editor. New requests, drafts, replies, follow-ups, conclusions,
   handovers and declines are confirmed in a dialog; returning to the editor
   preserves the draft.
-- **Beside a document or an artifact**, an action opens a new loop with it as
-  the subject and the first link.
+- **Beside a document or an artifact**, an action opens a new loop about it.
+  A citation returns to its version, never silently to the latest. Highlight
+  only when both the offsets and the quote match on that version.
 - **I'll handle it** claims the loop and opens the member's own DSH in the
   console's session view (`dsh-session.tsx`, through the relay,
   [relay.md](relay.md)) as a new-session draft: the prompt below in the
@@ -357,7 +367,7 @@ In `../dsh-teamwork`:
   `knowledge-tool.ts`) with `list`, `read`, `open` and `reply`. `open` and
   `reply` keep drafts for the member to edit and send, never send themselves.
   The tool result names links recipients may not read. There is no `forward`,
-  `decline` or `complete` action; the team assistant's guide names the tool.
+  `decline` or `complete` action.
 - **The panel** (`src/web/Loops.tsx`) shows **Waiting for you** at the top of
   the home, read when the home is shown: first the member's drafts (checked
   and sent in a dialog that edits the body, discarded, or opened on the
@@ -404,8 +414,8 @@ event is written, added in the phase that first uses it.
   sends the draft, edited or not.
 - The platform's model writes what a person reads and checks; it never takes
   a step, and never counts against a team's usage.
-- A loop is visible in full to everyone who can see it, and to the team's
-  admins; it grants no access to what it links.
+- Members of a loop and team admins read the same messages. A linked page
+  and its location have their own access checks.
 - A loop's events are never edited or deleted.
 - Knowledge items in the waiting list are read from knowledge, never copied.
 

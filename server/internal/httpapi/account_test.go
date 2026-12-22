@@ -50,13 +50,13 @@ func TestDeletingAnAccount(t *testing.T) {
 		owner, ownerID := e.person("owner@x.io")
 		other, otherID := e.person("other@x.io")
 		solo := newTeam(t, owner, "Alone")
-		must(t, owner.post("/api/teams/"+solo+"/configs", map[string]any{"kind": "preset", "name": "Mine", "data": map[string]any{"description": "Mine", "requiredTools": []string{}, "optionalTools": []string{}, "systemPrompt": "Be brief."}}), 201)
+		must(t, owner.post("/api/teams/"+solo+"/configs", map[string]any{"kind": "plugin", "name": "Mine", "data": map[string]any{"package": "@a/mine", "version": "1.0.0"}}), 201)
 		// What the lone team holds beyond its configs: a draft and a budget.
-		asset := must(t, owner.post("/api/teams/"+solo+"/configs", map[string]any{"kind": "preset", "name": "Asset", "memberAsset": true, "data": map[string]any{}}), 201)["id"].(string)
+		asset := must(t, owner.post("/api/teams/"+solo+"/configs", map[string]any{"kind": "plugin", "name": "Asset", "memberAsset": true, "data": map[string]any{"package": "@a/asset", "version": "1.0.0"}}), 201)["id"].(string)
 		ownerDSH, _ := e.computerFor(owner, "laptop")
 		must(t, ownerDSH.send("PUT", "/api/teams/"+solo+"/installs/"+asset, map[string]any{"mode": "pinned", "version": 1}), 204)
 		d.Client.ResourceSubmission.Create().SetTeamID(solo).SetAuthorID(ownerID).SetConfigID("old-draft").
-			SetProposal(json.RawMessage(`{"kind":"preset","name":"Draft","data":{}}`)).ExecX(ctx)
+			SetProposal(json.RawMessage(`{"kind":"plugin","name":"Draft","data":{}}`)).ExecX(ctx)
 		must(t, owner.send("PUT", "/api/teams/"+solo+"/budgets", budgetBody("team", "", "10", 0)), 200)
 		shared := newTeam(t, owner, "Shared")
 		_, token := invite(t, owner, shared)
@@ -132,12 +132,12 @@ func TestDeletingATeam(t *testing.T) {
 			_, token := invite(t, admin, id)
 			admitByInvite(t, admin, member, token)
 		}
-		must(t, admin.post("/api/teams/"+doomed+"/configs", map[string]any{"kind": "preset", "name": "Ours", "data": map[string]any{"description": "Ours", "requiredTools": []string{}, "optionalTools": []string{}, "systemPrompt": "Be brief."}}), 201)
-		asset := must(t, member.post("/api/teams/"+doomed+"/configs", map[string]any{"kind": "preset", "name": "Asset", "memberAsset": true, "data": map[string]any{}}), 201)["id"].(string)
+		must(t, admin.post("/api/teams/"+doomed+"/configs", map[string]any{"kind": "plugin", "name": "Ours", "data": map[string]any{"package": "@a/ours", "version": "1.0.0"}}), 201)
+		asset := must(t, member.post("/api/teams/"+doomed+"/configs", map[string]any{"kind": "plugin", "name": "Asset", "memberAsset": true, "data": map[string]any{"package": "@a/asset", "version": "1.0.0"}}), 201)["id"].(string)
 		memberDSH, _ := e.computerFor(member, "laptop")
 		must(t, memberDSH.send("PUT", "/api/teams/"+doomed+"/installs/"+asset, map[string]any{"mode": "pinned", "version": 1}), 204)
 		d.Client.ResourceSubmission.Create().SetTeamID(doomed).SetAuthorID(memberID).SetConfigID("old-draft").
-			SetProposal(json.RawMessage(`{"kind":"preset","name":"Draft","data":{}}`)).ExecX(ctx)
+			SetProposal(json.RawMessage(`{"kind":"plugin","name":"Draft","data":{}}`)).ExecX(ctx)
 		must(t, admin.send("PUT", "/api/teams/"+doomed+"/budgets", budgetBody("team", "", "10", 0)), 200)
 
 		path := "/api/teams/" + doomed

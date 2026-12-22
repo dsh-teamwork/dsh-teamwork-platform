@@ -46,12 +46,12 @@ sign-in screen first and enters the address members open.
 
 Type `/` in the web composer to see shortcuts for this session. Use the arrow keys and Tab to complete a choice, or Escape to close the list. Selecting an item does not run it. On a compatible computer, `/teamwork Find the design notes` explicitly asks the Teamwork skill to handle one task. Review the team and model before submitting. A new session is set up first. Commands and skills cannot take attachments here. If the computer does not support the request, the console keeps the draft instead of sending it as a message.
 
-![A new session in the browser: the team workspace, team assistant and first message](/docs-media/en/my-dsh-new-session.webp)
+![A new session in the browser: the team workspace, the preset and the first message](/docs-media/en/my-dsh-new-session.webp)
 
 1. Open the computer under **My DSH**, then **New session**.
 2. Above the message box, choose the folder and the preset; in its bottom row,
    the model, its reasoning effort, and what the agent may do (**Read only**,
-   **Workspace write** or **Full access**). The web console offers this team’s default workspace, presets and models, alongside ordinary folders, DSH’s own presets and local models. To choose another team’s items, open that team’s console. If an existing session uses another team’s model, its name remains visible, but it is not a menu option. If no models are available, you can still choose the folder and preset.
+   **Workspace write** or **Full access**). The web console offers this team’s default workspace and models, alongside ordinary folders, DSH’s own presets (its default first) and local models. A session started from a team’s console works for that team. To choose another team’s items, open that team’s console. If an existing session uses another team’s model, its name remains visible, but it is not a menu option. If no models are available, you can still choose the folder and preset.
 3. Type the first message and send it. The paperclip adds files: text, code,
    logs, CSV, JSON, PDF and, with a model that reads them, images.
 
@@ -63,9 +63,61 @@ current turn when the box is empty. When the agent keeps a todo list, a
 **Tasks** strip above the box counts it, and a long-running goal shows there
 too.
 
+## Reference a file, session or team page
+
+Type `@` at the start of a message or after a space, then type part of a name.
+Choose a file or folder in the working directory, another session on this computer,
+or a knowledge document or artifact from the session's team. Selecting a folder
+lets you keep looking inside it. On the web, use the arrow keys and Enter or Tab
+to choose, or Escape to dismiss the list.
+
+A reference points to the item. It does not upload a file or notify anyone.
+Use the attachment button to send a copy. DSH can include context from up to
+three other sessions per message. If the session has no team, check the team
+before confirming a team reference: the binding cannot be changed later.
+
+### In a team assistant conversation
+
+If your hosted team has the team assistant, type `@` in its web or phone
+conversation and start typing a name. Choose from recent items or search
+this team’s knowledge documents, shared pages, loops, members and document
+discussions. You can also choose your own earlier assistant
+conversations and files you attached or the assistant made for you in this
+team. Your computer can be offline. Its folders and DSH sessions are not
+included.
+
+For example, pick a review loop and a shared page, then ask which requests
+still need work. Open a reference in the message to check the original.
+Naming a member does not notify them. Only items you can access are available;
+referencing a page does not approve a change or send a reply to a teammate.
+
+For a project introduction, use `@` to select a project brief or attach it.
+The assistant can list the documents in a knowledge space. A team name,
+a space guide and an unfilled template do not explain the project. If the
+assistant asks for context, tell it who the project is for and what problem
+it solves.
+
+Expand a group of lookups to review the individual steps. If searches keep
+finding nothing new, point to a different source. If the assistant stops
+after repeated failures or reaches its step or time limit, check the summary
+in the conversation. If it could not verify a save, check the destination
+before asking it to create the item again.
+
+### Analyze files and look up public information
+
+In a hosted team assistant conversation on the web or phone, try these requests where the services are available:
+
+- **Analyze an attachment.** Attach a spreadsheet and ask for a chart of monthly sales. The assistant can run a script without a team skill. It works offline by default, can read attachments in this conversation and returns files here. Script time counts against your budget.
+- **Search the web.** Name a public topic, for example, “Search the web for the latest Python release and link to the announcement.” Asking about an internal project does not by itself authorize a web search. Search terms go to DeepSeek. Avoid private details. Open a source to check that it supports the claim, especially when projects share a name. The assistant and the Teamwork search provider in DSH share your account’s daily allowance. Search does not give scripts internet access.
+- **Run a script online.** To download public data, for example, review the command and any named skill before confirming. Approval covers one command in a fresh environment. It does not automatically receive your attachments or earlier working files. It can send information in the command or the selected skill’s files to external sites. If unsure, decline and attach the data for offline analysis instead.
+
 ## Follow a session
 
+If recent messages leave room on the screen, the browser and phone app automatically load some earlier messages when you open the session. To read further back, select **Show earlier messages**.
+
 When DSH asks a question, answer on the question card rather than sending a chat message. Choose the applicable options or write a reply, then select **Submit answer**. **Skip question** leaves that question unanswered; it never grants permission. A timed question can still be answered if DSH keeps it open for a later reply. For a permission request, read the subject and scope and choose one of the offered actions.
+
+Starting with the second Full access request in a session, supported computers offer **Switch this session to Full access**. Check it and select **Allow and switch** to let the agent modify files outside the workspace and run commands without asking each time. Leave it unchecked (the default) to allow only this operation. Denying never changes permissions.
 
 - **Steps** fold under one line per reply; open one to see its command, file
   and output.
@@ -74,9 +126,11 @@ When DSH asks a question, answer on the question card rather than sending a chat
 - **The session's sidebar** (the button beside its title, or Ctrl+Shift+B) has
   a **Files** tab: the working folder as a tree, read only. Markdown, HTML,
   code, images, PDFs and Excel open as previews; Word and PowerPoint too when
-  the computer has Office Kit.
+  the computer has Office Kit. Only files inside the working folder open here;
+  a file elsewhere on the computer, even one the agent named, opens in DSH on
+  that computer.
 - **The session list** has search (Ctrl/⌘+K), pins, renames and archive. Right
-  click a session, or press and hold it in the app. In a team console, the list and search omit sessions in another team’s default workspace. An old link takes you to a notice with a link to that team’s console. Ordinary folders and default folders shared with the current team stay visible, regardless of the session’s preset. This filter does not apply to the phone app.
+  click a session, or press and hold it in the app. In a team console, the list and search omit sessions in another team’s default workspace. An old link takes you to a notice with a link to that team’s console. Ordinary folders stay visible. This filter does not apply to the phone app.
 
 ## Schedule work
 

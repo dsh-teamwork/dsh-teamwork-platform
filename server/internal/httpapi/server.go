@@ -25,19 +25,20 @@ import (
 
 // Server holds what the handlers need.
 type Server struct {
-	SignOutHandlers []func(context.Context, *edition.Identity) error
-	ManageRoot      bool
-	Config          config.Config
-	Auth            *auth.Service
-	Team            *team.Service
-	Gateway         *gateway.Gateway
-	Usage           *usage.Service
-	Artifacts       *artifacts.Service
-	Knowledge       *knowledge.Service
-	Loops           *loops.Service
-	Mailer          auth.Mailer  // where SMTP_URL is set
-	Google          *auth.Google // where the Google door is configured
-	Web             http.Handler
+	AttentionReaders map[string]edition.AttentionCounts
+	SignOutHandlers  []func(context.Context, *edition.Identity) error
+	ManageRoot       bool
+	Config           config.Config
+	Auth             *auth.Service
+	Team             *team.Service
+	Gateway          *gateway.Gateway
+	Usage            *usage.Service
+	Artifacts        *artifacts.Service
+	Knowledge        *knowledge.Service
+	Loops            *loops.Service
+	Mailer           auth.Mailer  // where SMTP_URL is set
+	Google           *auth.Google // where the Google door is configured
+	Web              http.Handler
 	// Mux, when set, is the router Handler adds its routes to: one a closed
 	// edition has already added its own to (server/edition).
 	Mux *http.ServeMux
@@ -137,7 +138,6 @@ func (s *Server) Handler() http.Handler {
 		post("/api/teams/{teamId}/join-requests/{id}/{decision}", s.decideJoinRequest)
 		get("/api/teams/{teamId}/configs", s.listConfigs)
 		get("/api/teams/{teamId}/catalogue", s.catalogue)
-		get("/api/teams/{teamId}/starter", s.starter)
 		write("PUT", "/api/teams/{teamId}/installs/{configId}", s.install)
 		write("DELETE", "/api/teams/{teamId}/installs/{configId}", s.uninstall)
 		write("PUT", "/api/teams/{teamId}/recommendations/{configId}", s.recommend)
@@ -217,6 +217,7 @@ func (s *Server) Handler() http.Handler {
 				return nil, s.Artifacts.Purge(r.Context(), c, r.PathValue("teamId"), r.PathValue("id"), r.URL.Query().Get("revision"))
 			}))
 			mux.HandleFunc("GET /a/", s.siteArtifacts)
+			mux.HandleFunc("GET /_rt/", s.siteArtifacts)
 		}
 
 	}

@@ -22,17 +22,16 @@
  * documents linking to it are listed at its foot. A proposal still pending on
  * it is announced above the text, leading to it. `@` mentions a member and the
  * block menu embeds an artifact (./embed-artifact.tsx). Beside the text, its
- * headings make an outline to jump through, or comments open there instead
- * (./comments.tsx), marking the words each thread quotes.
+ * headings make an outline, or the reader can open related loops and ask privately.
  */
 
-import { Archive, ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { LoopsIcon } from '@/components/concept-icon';
+import { useStartArtifactLoop, type DocumentSubject } from '../page-handoff';
 import { PAGE_COLUMN } from '@/components/page';
 import { ArchivedBadge, ArchivedNotice } from '@/components/archive';
 import { confirmAction } from '@/components/confirm';
@@ -51,8 +50,9 @@ import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
+import { useDocumentMention } from '../layout';
 import { AttachmentPicker, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
-import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
+import { Actions, DocumentRail, useDocumentLoops, type Rail } from './collaboration';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
 import { CompareView, HistoryList, OriginBadge } from './history';
@@ -212,16 +212,15 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     [team.members, me],
   );
 
-  // Comments: open beside the text or not, the thread in view, the words selected and those a new thread is on.
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const comments = useApi<{ comments: Comment[] }>(`${path}/comments`);
-  const threads = useMemo(() => threadsOf(comments.data?.comments ?? []), [comments.data]);
-  const marks = useMemo(() => threads.filter((th) => !th.head.resolvedAt && th.head.quote).map((th) => ({ id: th.head.id, quote: th.head.quote })), [threads]);
-  const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set());
-  const [activeComment, setActiveComment] = useState('');
+  const selected = params.get('loop');
+  const [rail, setRail] = useState<Rail | null>(selected ? 'related' : null);
+  const [placed, setPlaced] = useState(true);
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [draft, setDraft] = useState<Quote | null>(null);
-  const openCount = threads.filter((th) => !th.head.resolvedAt).length;
+  const [asked, setAsked] = useState<DocumentSubject>();
+  const startLoop = useStartArtifactLoop(team.id);
+  const list = useDocumentLoops(team.id, documentId, selected, !!rail);
+  const cited = list.subject;
+  const collaboration = useTranslations('team.knowledge.collaboration');
   const { attach, dialog: attachDialog } = useAttach({
     teamId: team.id,
     documentId,
@@ -276,7 +275,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   }, [open, setParams]);
 
   // An editor reads the current version already open to change, as in Notion and Feishu; a reader asks to edit.
-  const inPlace = !!doc && doc.canEdit && !!current && !compare && !showHistory;
+  const inPlace = !version && !selected && !!doc && doc.canEdit && !!current && !compare && !showHistory;
   useEffect(() => {
     if (inPlace && !editing && doc) open(doc);
   }, [inPlace, editing, doc, open]);
@@ -309,7 +308,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     return text !== e.stored && text !== e.normalised;
   };
   // Leaving with unsaved changes asks first, inside the console and out of it.
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname && dirty());
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search) && dirty());
   // Leaving, an editor's change is saved first; a reader's unsent proposal is asked about. Once per blocked move: the
   // effect runs again while the save or the question is open.
   const askingToLeave = useRef(false);
@@ -603,6 +602,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     }, archiveWords('purged', { title: doc.title }));
   }
 
+  const latest = doc?.versions.find((v) => v.number === doc.version);
+  const reading = current && !error && !showHistory && !compare && !doc.archived && (!editing || editing.base === doc.version);
+  const article = useDocumentMention(documentId, reading ? latest?.createdAt : undefined);
   if (error) {
     const gone = error instanceof ApiError && error.status === 404;
     return <p role="alert" className="px-5 py-6 text-sm text-muted-foreground md:px-7">{gone ? t('unavailable') : word(error)}</p>;
@@ -612,17 +614,28 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   const space = where?.space;
   const folders = space ? folderPaths(space) : [];
   const folder = folders.find((f) => f.id === doc.folderId);
-  const latest = doc.versions.find((v) => v.number === doc.version);
   const viewing = (next: Record<string, string>) => setParams(next);
   // The page's icon and cover, as the text on screen has them, and what an editor changes them with.
   const top = (editing ? readProperties(editing.frontMatter) : properties) ?? NO_PROPERTIES;
   const ours = !!editing && doc.canEdit;
+  const source: DocumentSubject = { type: 'document', id: doc.id, version: doc.version };
+  const collaborate = (type: 'ask' | 'loop', selection?: Quote | null) => {
+    if (editing && (status !== 'saved' || editing.base !== doc.version || dirty())) return toast.error(collaboration('save'));
+    if (selection === null) return toast.error(collaboration('lost'));
+    if (selection && selection.quote.length > 500) return toast.error(collaboration('shorten'));
+    const subject = selection ? { ...source, quote: selection.quote, anchor: selection.anchor } : source;
+    window.getSelection()?.removeAllRanges();
+    setQuote(null);
+    if (type === 'loop') return startLoop(subject);
+    setAsked(subject);
+    setRail('ask');
+  };
   const look = !showHistory && !compare ? coverLook(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null)) : null;
   const coverEdit = { cover: top.cover, onCover: (cover: string) => setProperty({ cover }), onUpload: (file: File) => void coverUpload.attach([file], false), uploading: coverUpload.busy };
 
   return (
     // A width container, so a cover spans the whole page while the title stays in the column (page-top.tsx).
-    <article className="@container flex min-w-0 flex-1 flex-col">
+    <article ref={article} className="@container flex min-w-0 flex-1 flex-col">
       <AttachmentPicker picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
       {/* Laid out as a DSH session's header: where the document lives and what it is now, and what to do with it,
           pinned while the text scrolls under it. */}
@@ -691,20 +704,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                 {t('edit')}
               </Button>
             )}
-            {!showHistory && !compare && (
-              <Button
-                size="icon"
-                variant="ghost"
-                className={cn('relative size-8', commentsOpen && 'bg-accent text-foreground')}
-                onClick={() => setCommentsOpen(!commentsOpen)}
-                aria-pressed={commentsOpen}
-                aria-label={openCount > 0 ? t('commentsCount', { n: openCount }) : t('comments')}
-                title={openCount > 0 ? t('commentsCount', { n: openCount }) : t('comments')}
-              >
-                <MessageSquare className="size-4" aria-hidden />
-                {openCount > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-foreground px-1 text-[10px] leading-4 text-background">{openCount}</span>}
-              </Button>
-            )}
+            {!showHistory && !compare && <Actions act={collaborate} toggle={() => setRail(rail ? null : 'related')} />}
             <Button
               size="icon"
               variant="ghost"
@@ -729,12 +729,6 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                   label: t('copyLink'),
                   icon: <Copy className="size-4" aria-hidden />,
                   onSelect: () => void navigator.clipboard.writeText(`${window.location.origin}${page}/${doc.id}`).then(() => toast.success(t('copied'))),
-                },
-                {
-                  // A loop about this document, linking it (docs/tech/loops.md); it gives no one access to it.
-                  label: t('openLoop'),
-                  icon: <LoopsIcon className="size-4" aria-hidden />,
-                  onSelect: () => navigate(`/teams/${encodeURIComponent(team.id)}/loops/new?${new URLSearchParams({ subject: `document:${doc.id}`, title: doc.title })}`),
                 },
                 ...(doc.canEdit
                   ? [
@@ -797,8 +791,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
 
       {!editing && version > 0 && version !== doc.currentVersion && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm">
-          <span className="min-w-0 flex-1">{t('oldVersion', { n: version, current: doc.currentVersion })}</span>
-          <Button size="sm" variant="outline" onClick={() => viewing({ compare: String(version) })} disabled={version < 2}>{t('compare')}</Button>
+          <span className="min-w-0 flex-auto basis-56">{t('oldVersion', { n: version, current: doc.currentVersion })}</span>
+          {version >= 2 && <Button size="sm" variant="outline" onClick={() => viewing({ compare: String(version) })}>{t('compare')}</Button>}
           {doc.canEdit && <Button size="sm" variant="outline" disabled={busy} onClick={() => void restore(version)}>{t('restore')}</Button>}
           <Link to={`${page}/${doc.id}`} className="text-sm underline underline-offset-4">{t('toCurrent')}</Link>
         </div>
@@ -819,7 +813,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           )}
         </div>
       ) : (
-        <div className={cn('grid min-w-0 gap-6', (commentsOpen || outline.length > 1) && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
+        <div className={cn('grid min-w-0 gap-6', (rail || outline.length > 1) && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
         {/* Reading, a heading offers a link to itself; editing, the block handle's menu does instead. */}
         <div
           className="relative min-w-0"
@@ -862,18 +856,12 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           onArtifact={editing ? () => setPickingArtifact(true) : undefined}
           members={members}
           member={member}
-          comments={marks}
-          activeComment={commentsOpen ? activeComment : ''}
-          onCommentsPlaced={(ids) => setPlaced(new Set(ids))}
-          onCommentClick={(id) => {
-            setCommentsOpen(true);
-            setActiveComment(id);
-          }}
+          sourceOffset={doc.text.length - body.length}
+          savedBody={body}
+          passage={selected && cited?.version === doc.version && cited.anchor && cited.quote ? { anchor: cited.anchor, quote: cited.quote } : undefined}
+          onPlaced={setPlaced}
           onQuote={editing ? undefined : setQuote}
-          onComment={editing ? (words) => {
-            setDraft(words);
-            setCommentsOpen(true);
-          } : undefined}
+          selectionActions={ours ? ({ selection }) => <Actions compact act={type => collaborate(type, selection())} /> : undefined}
           onChange={editing && doc.canEdit ? changed : undefined}
           documents={documents}
           headings={headingsOfTitle}
@@ -890,34 +878,18 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           className={editing ? 'min-h-[40vh]' : undefined}
         />
         </div>
-        {commentsOpen && !editing && (
-          <CommentsPanel
-            path={path}
-            version={doc.version}
-            comments={comments.data?.comments ?? []}
-            placed={placed}
-            active={activeComment}
-            draft={draft}
-            onActivate={setActiveComment}
-            onDraftDone={() => setDraft(null)}
-            onChanged={comments.reload}
-            onClose={() => setCommentsOpen(false)}
-          />
-        )}
-        {!commentsOpen && outline.length > 1 && <Outline headings={outline} key={doc.version} className="hidden self-start xl:sticky xl:top-[76px] xl:flex" />}
+        {rail && <DocumentRail tab={rail} change={setRail} close={() => setRail(null)} list={list} placed={placed}
+          source={rail === 'ask' && asked ? asked : source} clear={() => setAsked(source)}>
+          <h2 className="font-medium">{doc.title}</h2>
+          {latest && <span>{collaboration('updatedBy', {name: personName(latest.author)})}</span>}
+          {doc.versions.filter(v => v.number === 1).map(v => <span key={v.number}>{collaboration('createdBy', {name: personName(v.author)})}</span>)}
+          {space && <Link className="hover:underline" to={`${page}/spaces/${space.id}`}>{space.name}</Link>}
+          {outline.length > 1 && <Outline headings={outline} />}
+        </DocumentRail>}
+        {!rail && outline.length > 1 && <Outline headings={outline} key={doc.version} className="hidden self-start xl:sticky xl:top-[76px] xl:flex" />}
         </div>
       )}
-      {quote && !editing && (
-        <QuoteButton
-          quote={quote}
-          onComment={() => {
-            setDraft(quote);
-            setCommentsOpen(true);
-            setQuote(null);
-            window.getSelection()?.removeAllRanges();
-          }}
-        />
-      )}
+      {quote && !editing && <Actions selected={quote} act={type => collaborate(type, quote)} />}
       {pickingArtifact && (
         <ArtifactPicker
           teamId={team.id}

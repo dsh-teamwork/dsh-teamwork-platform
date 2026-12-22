@@ -680,7 +680,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Read how many members have each preset and plugin, where the caller has each, and withdrawn items the caller still sees */
+        /** Read how many members have each plugin and skill, where the caller has each, and withdrawn items the caller still sees */
         get: {
             parameters: {
                 query?: never;
@@ -712,50 +712,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/starter": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * Read the starter set the server ships, in the reader's language
-         * @description Items an admin imports into the team's name, publishing each with POST /configs as any team-owned item, or a member starts a preset of their own from. Reading it changes nothing.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The starter set */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StarterItem"][];
-                    };
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/teams/{teamId}/installs/{configId}": {
         parameters: {
             query?: never;
@@ -768,8 +724,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Install a preset or plugin on the calling computer, following its latest version or pinned to one
-         * @description For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is 409 host_unknown (ADR 0098). The caller's other computers are unchanged. A withdrawn item keeps an install it has and takes no new one (409 config_conflict); the team assistant takes none.
+         * Install a plugin or skill on the calling computer, following its latest version or pinned to one
+         * @description For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is 409 host_unknown (ADR 0098). The caller's other computers are unchanged. A withdrawn item keeps an install it has and takes no new one (409 config_conflict).
          */
         put: {
             parameters: {
@@ -798,7 +754,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** Take a preset or plugin off the calling computer */
+        /** Take a plugin or skill off the calling computer */
         delete: {
             parameters: {
                 query?: never;
@@ -838,7 +794,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Recommend a preset or plugin at one version, or clear it, as an administrator
+         * Recommend a plugin or skill at one version, or clear it, as an administrator
          * @description A label and a place in the catalogue; it installs nothing (ADR 0098).
          */
         put: {
@@ -886,7 +842,7 @@ export interface paths {
         };
         /**
          * What the plugin syncs — every team the caller is in, with what reaches the calling computer
-         * @description The team's models and the team assistant, and the presets and plugins installed on the calling computer (ADR 0098); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the models and the assistant alone. A computer token receives its one team alone.
+         * @description The team's models, and the plugins and skills installed on the calling computer (ADR 0098); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the models alone. A computer token receives its one team alone.
          */
         get: {
             parameters: {
@@ -1213,7 +1169,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** A team the caller is in, their role and its members */
+        /** A team the caller is in, their role and its members. Also a computer token for its own team, which, like the CLI's, reads no member's email. */
         get: {
             parameters: {
                 query?: never;
@@ -2026,7 +1982,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What waits on the caller in every team they are in, for the amber dots every client draws (docs/tech/architecture.md, "Attention"). Counts last until the thing is dealt with; an area's fresh items until the caller marks it seen. */
+        /** Actions can raise global badges until resolved. Fresh information stays in its module until seen. */
         get: {
             parameters: {
                 query?: never;
@@ -2081,9 +2037,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        area: "artifacts" | "knowledge";
+                        area: "artifactShares" | "knowledgeMentions" | "knowledgeEdits";
                         /** Format: date-time */
                         through: string;
+                        /** @description Only for knowledgeMentions. Acknowledge this document's matching mention without moving the area mark. */
+                        documentId?: string;
                     };
                 };
             };
@@ -2847,7 +2805,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Read what waits on the caller and the last 30 days' usage, the caller's own or, for an admin, the team's */
+        /** Read what waits on the caller and the last 30 days' usage, the caller's own or, for an admin, the team's. Also a computer token for its own team, its member's own (scope=team is refused it). */
         get: {
             parameters: {
                 query?: {
@@ -3741,7 +3699,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Download a skill archive a publication names, or one's own, after a live membership check */
+        /**
+         * Download a skill archive a publication names, or one's own, after a live membership check
+         * @description Session, plugin or CLI token, or a computer token for its own team.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -3783,7 +3744,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version first, 50 at a time */
+        /** The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version or direct share first, 50 at a time */
         get: {
             parameters: {
                 query?: {
@@ -4444,7 +4405,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a space with everything in it; an editor's */
+        /** Delete a space with everything in it; requires canManage */
         delete: {
             parameters: {
                 query?: never;
@@ -4469,7 +4430,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Rename a space, name its templates folder, its owner, or how an editor's agent's change lands; an editor's */
+        /** Maintain a space's description, name, templates folder, owner and edit policy; requires canManage */
         patch: {
             parameters: {
                 query?: never;
@@ -4484,6 +4445,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         name?: string;
+                        /** @description Reader-facing context only. Empty clears it. */
+                        description?: string;
                         /** @description A folder of the space, or empty for no templates */
                         templatesFolderId?: string;
                         /** @description A member who can edit the space (knowledge_owner_not_editor otherwise) */
@@ -4519,7 +4482,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Who reads and who edits a space, besides its creator and the team's admins; an editor's */
+        /** Who reads and who edits a space, besides its creator and the team's admins; requires canManage */
         get: {
             parameters: {
                 query?: never;
@@ -4544,7 +4507,7 @@ export interface paths {
                 default: components["responses"]["Error"];
             };
         };
-        /** Replace a space's access at once; an editor's */
+        /** Replace a space's access at once; requires canManage */
         put: {
             parameters: {
                 query?: never;
@@ -4857,7 +4820,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Save a new version on top of baseVersion (knowledge_stale when it is no longer current); an editor's, never an agent's */
+        /** Save a new version on top of baseVersion (knowledge_stale when it is no longer current); requires canEdit, including the space policy for agents */
         post: {
             parameters: {
                 query?: never;
@@ -4970,6 +4933,8 @@ export interface paths {
                         baseVersion: number;
                         text: string;
                         note?: string;
+                        /** @description When true the proposal stays pending even if the agent could write directly. */
+                        reviewOnly?: boolean;
                     };
                 };
             };
@@ -5089,10 +5054,13 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The newest versions saved to documents the caller reads, newest first, at most 30 */
+        /** Versions saved to documents the caller reads, newest first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Return every version counted by knowledgeEdits since the caller's seen mark across their direct-edit spaces, instead of the latest 30 versions by any actor. */
+                    newEdits?: boolean;
+                };
                 header?: never;
                 path: {
                     teamId: string;
@@ -5169,157 +5137,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/teams/{teamId}/knowledge/documents/{id}/comments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        /** Every comment on a document the caller reads, oldest first */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The comments */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            comments: components["schemas"]["KnowledgeComment"][];
-                        };
-                    };
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        put?: never;
-        /** Open a thread on a quote of a version, or reply to one; a reader's, never an agent's */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description The thread a reply joins; empty to open one */
-                        parentId?: string;
-                        /** @description The version a thread is written on */
-                        version?: number;
-                        quote?: string;
-                        /** @description The slug of the heading above the quote */
-                        anchor?: string;
-                        body: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description The comment */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["KnowledgeComment"];
-                    };
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/teams/{teamId}/knowledge/comments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a comment, and a thread's replies with it; its author's or an editor's */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Resolve a thread, or open it again; its author's or an editor's */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        resolved: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Changed */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                default: components["responses"]["Error"];
-            };
-        };
         trace?: never;
     };
     "/teams/{teamId}/knowledge/documents/{id}/attachments": {
@@ -5883,8 +5700,14 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; archived: archived by the caller. An admin's lists are a member's (ADR 0106) */
-                    box?: "waiting" | "mine" | "done" | "archived";
+                    /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; archived: archived by the caller; involved: unarchived requests the caller participates in or sent to everyone. An admin's lists are a member's (ADR 0106) */
+                    box?: "waiting" | "mine" | "done" | "archived" | "involved";
+                    /** @description artifact:<id> or document:<id> for a source the caller may read. Defaults to the involved list, including completed loops. Filters before pagination, not tab counts. */
+                    subject?: string;
+                    /** @description Title substring; tab counts remain unfiltered */
+                    q?: string;
+                    /** @description Skip matching rows before taking the next 100 by recency */
+                    offset?: number;
                 };
                 header?: never;
                 path: {
@@ -6394,7 +6217,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Propose a new document in a space the caller reads, in a folder named from its root (ADR 0092); an editor's agent in a space that takes its changes directly makes it at once */
+        /** Propose a new document in a space the caller reads, in a folder named from its root (ADR 0092); an editor's agent in a direct space creates it immediately unless reviewOnly is true */
         post: {
             parameters: {
                 query?: never;
@@ -6410,6 +6233,8 @@ export interface paths {
                         spaceId: string;
                         /** @description The folder's path of names from the space's root; empty or absent for the root */
                         folders?: string[];
+                        /** @description When true the proposal stays pending even if the agent can create documents directly. False or omitted follows normal space and member permissions. */
+                        reviewOnly?: boolean;
                         title: string;
                         text: string;
                         note?: string;
@@ -6491,7 +6316,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept (a new version under its author's name), decline with a reason (an editor's), or withdraw (its author's) a pending proposal */
+        /** Editors may accept or decline a pending proposal, except an agent deciding its own suggestion. Authors may withdraw. */
         post: {
             parameters: {
                 query?: never;
@@ -6543,7 +6368,7 @@ export interface paths {
             parameters: {
                 query?: {
                     configId?: string;
-                    kind?: "model" | "preset" | "plugin" | "skill" | "mcp";
+                    kind?: "model" | "plugin" | "skill";
                     authorId?: string;
                     from?: string;
                     to?: string;
@@ -7147,6 +6972,12 @@ export interface components {
             /** @enum {string} */
             type: "document" | "artifact";
             id: string;
+            /** @description Existing page or document version. Location fields are omitted unless the participant may still read the source. */
+            version?: number;
+            /** @description Selection on this version as a JSON string containing start and end UTF-16 offsets. Send with quote. */
+            anchor?: string;
+            /** @description Selected text on this version, separate from the message. */
+            quote?: string;
         };
         LoopInput: {
             kind: components["schemas"]["LoopKind"];
@@ -7386,6 +7217,10 @@ export interface components {
             /** @enum {string} */
             reading: "team" | "members";
             canEdit: boolean;
+            /** @description The space owner or a team administrator acting in person with editing access. */
+            canManage: boolean;
+            /** @description Untrusted context about the space. Never grants permissions. */
+            description: string;
             /** @description The folder whose documents a new document may start from; empty for none */
             templatesFolderId: string;
             /** @description The member who answers for the space, told of each change an editor's agent writes straight in */
@@ -7488,6 +7323,13 @@ export interface components {
             snippet: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Start of the current mention on the mentions list
+             */
+            mentionedAt?: string;
+            /** @description This mention was acknowledged individually. The area mark applies separately. */
+            mentionSeen?: boolean;
         };
         KnowledgeRow: {
             id: string;
@@ -7501,34 +7343,6 @@ export interface components {
             updatedBy: components["schemas"]["KnowledgePerson"];
             /** @description The current text's YAML front matter with its fences, or empty */
             frontMatter: string;
-        };
-        KnowledgeComment: {
-            id: string;
-            /** @description Empty for a thread's first comment */
-            parentId: string;
-            version: number;
-            quote: string;
-            anchor: string;
-            body: string;
-            author: components["schemas"]["KnowledgePerson"];
-            /**
-             * @description Whether a person or their agent made it (ADR 0090)
-             * @enum {string}
-             */
-            actor: "person" | "agent";
-            /** @enum {string} */
-            client: "console" | "app" | "plugin" | "computer";
-            /** @description The DSH or cloud computer it came from; empty from the console and the app */
-            computer: string;
-            /** @description An agent's session; empty for a person */
-            sessionId: string;
-            /** Format: date-time */
-            createdAt: string;
-            resolvedBy: components["schemas"]["KnowledgePerson"] | null;
-            /** Format: date-time */
-            resolvedAt: string | null;
-            canResolve: boolean;
-            canDelete: boolean;
         };
         KnowledgeBacklink: {
             id: string;
@@ -7721,6 +7535,11 @@ export interface components {
             updatedBy: components["schemas"]["ArtifactPerson"];
             /** @enum {string|null} */
             via: "you" | "team" | null;
+            /**
+             * Format: date-time
+             * @description When a direct share granted new access. Omitted for access retained after narrowing a team share.
+             */
+            sharedAt?: string;
         };
         ArtifactList: {
             artifacts: components["schemas"]["ArtifactSummary"][];
@@ -8198,42 +8017,6 @@ export interface components {
             /** @description A hosted model its service has taken out of service; only that service sets it, and an admin's model is refused with it */
             offline?: boolean;
         };
-        /** @description What a preset composes over the member's own DSH, its prompt and the tools it asks for. It names no model; a session chooses its model apart from its preset (ADR 0079). It depends on no plugin, skill or MCP server, which are installed on their own (ADR 0105). */
-        PresetData: {
-            /** @description A preset avatar's id from the clients' library (packages/shared); a client draws an id it does not know, or none, as one picked from the preset's id. */
-            avatar?: string;
-            description?: string;
-            instructions?: string;
-            outputDescription?: string;
-            /** @description Tools a session on the preset needs, by DSH's name; not checked against a list, and a session whose DSH lacks one does not start */
-            requiredTools?: string[];
-            optionalTools?: string[];
-            systemPrompt?: string;
-            /**
-             * @description The sandbox mode a session on the preset starts in; DSH enforces it and the member may relax it. Absent for the session's own.
-             * @enum {string}
-             */
-            sandbox?: "read-only";
-        };
-        /** @description A team MCP server as a template (ADR 0100): remote, over Streamable HTTP. A header holds no secret: its value names ${credential:REF} references to values each member keeps on their own computer, unless the header is Accept, Content-Type, MCP-Protocol-Version or User-Agent. */
-        McpData: {
-            serverName: string;
-            /** @enum {string} */
-            transport?: "streamable-http";
-            /** @description https, or http to localhost; no user, password or secret-looking query */
-            url: string;
-            headers?: {
-                [key: string]: string;
-            };
-            credentials?: {
-                ref: string;
-                label: string;
-                help?: string;
-            }[];
-            description?: string;
-            /** @description The server's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server when it is published, with no credential: the first its initialize answer lists, else its site's /favicon.ico, then its registrable domain's; absent when none is found. The server writes it: a value sent is replaced (ADR 0104). */
-            icon?: string;
-        };
         PluginData: {
             packageId?: string;
             sha256?: string;
@@ -8284,7 +8067,7 @@ export interface components {
         Catalogue: {
             /** @description The calling computer (relay host), when the caller is a plugin the relay has seen */
             host?: string;
-            /** @description Members with each preset and plugin on a computer, by configuration id */
+            /** @description Members with each item on a computer, by configuration id */
             users: {
                 [key: string]: number;
             };
@@ -8292,42 +8075,29 @@ export interface components {
             installs: components["schemas"]["Install"][];
             archived: components["schemas"]["Config"][];
         };
-        StarterItem: {
-            id: string;
-            /** @enum {string} */
-            kind: "preset";
-            name: string;
-            /** @description What it is for, shown on its card */
-            area: string;
-            /** @description Who it acts as, shown on its card */
-            persona: string;
-            data: components["schemas"]["PresetData"];
-        };
         ConfigInput: {
             /** @description Create a member-owned asset in the team directory. */
             memberAsset?: boolean;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
+            kind: "model" | "plugin" | "skill";
             name: string;
             /** @description A model's id in DSH and on the gateway, unique in the team (ADR 0080); only for a model. Left out, a new model's is derived from data.model and an edited one keeps its own; another model holding it is 409 model_id_taken. */
             modelId?: string;
-            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"] | components["schemas"]["McpData"];
+            data: components["schemas"]["ModelData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"];
         };
         Config: {
             assetArchived?: boolean;
             /** @description Account ID of the member who owns this asset. */
             assetOwnerId?: string;
-            /** @enum {string} */
-            builtin?: "team-assistant";
             /** @description Protected route owner; absent for ordinary BYOK configurations. */
             owner?: string;
             id: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
+            kind: "model" | "plugin" | "skill";
             name: string;
             /** @description A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model. */
             modelId?: string;
-            /** @description The kind's data (ModelData, PresetData, PluginData, SkillData or McpData) as stored. */
+            /** @description The kind's data (ModelData, PluginData or SkillData) as stored. */
             data: {
                 [key: string]: unknown;
             };
@@ -8374,9 +8144,16 @@ export interface components {
             count: number;
             /**
              * Format: date-time
-             * @description When the caller last marked the area seen, null if never; a row changed after it is new
+             * @description When the caller last marked the entire area seen, null if never
              */
             seen: string | null;
+            /** @description One entry per readable knowledge document with fresh items. Through is the latest such item's time in that document. */
+            documents?: {
+                spaceId: string;
+                documentId: string;
+                /** Format: date-time */
+                through: string;
+            }[];
             /**
              * Format: date-time
              * @description The newest fresh item's time, to mark the area seen through; null when nothing is fresh
@@ -8385,20 +8162,23 @@ export interface components {
         };
         TeamAttention: {
             teamId: string;
-            /** @description Loops waiting on the caller and not snoozed, and their drafts */
-            loops: number;
-            /** @description Pending knowledge proposals the caller may decide that someone else made */
-            proposals: number;
-            /** @description Budget windows the caller sees near their limit */
-            usage: number;
-            /** @description Applications to join; zero unless the caller is the team's admin */
-            joinRequests: number;
-            /** @description Unpriced models, failed budget mail and windows near their limit; zero unless the caller is the team's admin */
-            overview: number;
-            /** @description Artifacts shared with the caller that changed since they last looked */
-            artifacts: components["schemas"]["Fresh"];
-            /** @description Documents mentioning the caller, and versions another member's agent saved into a space they own, since they last looked */
-            knowledge: components["schemas"]["Fresh"];
+            actions: {
+                /** @description Unsnoozed loops awaiting a reply or closure */
+                loops: number;
+                /** @description Pending proposals by others the caller may decide */
+                proposals: number;
+                /** @description Applications the caller may decide */
+                joinRequests: number;
+            };
+            fresh: {
+                artifactShares: components["schemas"]["Fresh"];
+                knowledgeMentions: components["schemas"]["Fresh"];
+                knowledgeEdits: components["schemas"]["Fresh"];
+            };
+            /** @description Action counts by edition page path, or by the open section key artifacts, for this member only */
+            extensions: {
+                [key: string]: number;
+            };
         };
         Attention: {
             teams: components["schemas"]["TeamAttention"][];
@@ -8516,7 +8296,7 @@ export interface components {
             id: string;
             configId: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
+            kind: "model" | "plugin" | "skill";
             name: string;
             data: {
                 [key: string]: unknown;

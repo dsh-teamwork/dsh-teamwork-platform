@@ -12,15 +12,15 @@
  * the overview with `scope=team`.
  *
  * Both open with connecting the reader's own DSH until it is done
- * (./connect-dsh.tsx): a new team already has a preset, and on the hosted
- * service its models, so the first thing anyone needs is their DSH signed in.
+ * (./connect-dsh.tsx): on the hosted service a new team already has its
+ * models, so the first thing anyone needs is their DSH signed in.
  */
 
 import { formatPoints } from '@dsh-teamwork/shared';
 import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
 import { ArrowRight, Bot, CircleCheck, CircleDashed, CircleX, Clock, FileCheck, FileText, Gauge, MailWarning, Tag } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
@@ -29,13 +29,13 @@ import { Avatar } from '@/components/account';
 import { ARTIFACT_ICON, SharingBadge } from '@/components/artifact-viewer';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
-import { PresetAvatar } from '@/components/preset-avatar';
 import { ProviderMark } from '@/components/provider-mark';
-import { PageHeader } from '@/components/team/console-shell';
+import { PageHeader, useHomeAssistant } from '@/components/team/console-shell';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Schemas, Team, TeamConfig } from '@/lib/api';
+import { editionTeamPages, navPath } from '@/lib/edition';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
@@ -71,7 +71,7 @@ export function TeamHomePage() {
       <ConnectDsh dsh={dsh} base={base} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-8">
-          <StartWork base={base} assistant={configs.data.find((c): c is Extract<TeamConfig, { kind: 'preset' }> => c.kind === 'preset' && c.builtin === 'team-assistant' && !c.assetArchived)} dsh={dsh} />
+          <StartWork base={base} dsh={dsh} />
           <ModelServices models={configs.data.filter((c): c is HomeModel => c.kind === 'model')} base={base} />
           <KnowledgeLately base={base} />
           <ArtifactsLately base={base} />
@@ -106,17 +106,21 @@ function Section({ title, note, more, action, children }: { title: string; note?
   );
 }
 
-/** One row per request, even when it is both the member's own and waiting for their next step. */
-function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract<TeamConfig, { kind: 'preset' }>; dsh: OwnDsh }) {
+/**
+ * One row per request, even when it is both the member's own and waiting for their next step. With none, its
+ * shortcuts start a session in the team's workspace on the member's paired DSH, on DSH's own default preset.
+ */
+function StartWork({ base, dsh }: { base: string; dsh: OwnDsh }) {
   const { team } = useTeam();
   const t = useTranslations('team.overview.start');
   const navigate = useNavigate();
   const host = dsh.hosts?.find(h => h.online && h.pairings.some(p => p.current && p.status === 'confirmed'));
   const pairing = host?.pairings.find(p => p.current && p.status === 'confirmed');
-  const assistantPath = `${base}/my-dsh${host ? `/${encodeURIComponent(host.id)}` : ''}?${new URLSearchParams({ preset: assistant?.id ?? '' })}`;
+  const sessionPath = `${base}/my-dsh${host ? `/${encodeURIComponent(host.id)}` : ''}`;
+  const hosted = useHomeAssistant();
   const launch = (prompt: string) => {
-    if (!assistant || !host || !pairing) return;
-    try { prefillNewSession(pairing.id, prompt); navigate(assistantPath); }
+    if (!host || !pairing) return;
+    try { prefillNewSession(pairing.id, prompt); navigate(sessionPath); }
     catch { toast.error(t('quick.failed')); }
   };
   const tl = useTranslations('team.loops');
@@ -144,13 +148,13 @@ function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract
     rows.set(id, { id, title: d.loop?.title || d.title, owner: d.loop?.owner, href: `${base}/loops/drafts/${encodeURIComponent(d.id)}`, status: tl(d.actor === 'agent' ? 'draft.byAgent' : 'draft.byYou'), StatusIcon: FileText, updatedAt: d.updatedAt, mine: !!old?.mine, waiting: true, draft: true });
   }
   const shown = [...rows.values()].sort((a, b) => Number(b.waiting) - Number(a.waiting) || Number(b.draft) - Number(a.draft) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 10);
-  return <Section title={t('title')} note={t('note')} action={assistant ? <Link to={assistantPath} className="text-sm leading-5 text-brand hover:underline"><PresetAvatar avatar={assistant.data.avatar} name={assistant.name} className="mr-2 inline-block size-5 align-middle" /><span className="relative top-0.5">{t('askAssistant')}</span></Link> : <Button size="sm" variant="ghost" disabled title={t('quick.noAssistant')}>{t('askAssistant')}</Button>}>
+  return <Section title={t('title')} note={t('note')} action={hosted ? <Link to={`${base}/${navPath(hosted)}`} className="inline-flex items-center gap-2 text-sm leading-5 text-brand hover:underline"><hosted.icon className="size-4" aria-hidden />{t('askAssistant')}</Link> : <Link to={sessionPath} className="text-sm leading-5 text-brand hover:underline">{t('newSession')}</Link>}>
     {!!error && <div className="flex flex-col items-start gap-2"><Failure message={word(error)} /><Button size="sm" variant="ghost" onClick={() => { void mine.reload(); void waiting.reload(); void drafts.reload(); }}>{t('retry')}</Button></div>}
     {loaded && !error && shown.length === 0 ? <div className="@container flex flex-col gap-3">
-      <div className="grid gap-3 @lg:grid-cols-3">{(['progress', 'pending', 'today'] as const).map(id => <button key={id} type="button" disabled={!assistant || !host} onClick={() => launch(t(`quick.${id}.prompt`))} className="group flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-4 text-left transition-colors enabled:hover:border-foreground/30 enabled:hover:bg-accent/40 disabled:opacity-50">
+      <div className="grid gap-3 @lg:grid-cols-3">{(['progress', 'pending', 'today'] as const).map(id => <button key={id} type="button" disabled={!host} onClick={() => launch(t(`quick.${id}.prompt`))} className="group flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-4 text-left transition-colors enabled:hover:border-foreground/30 enabled:hover:bg-accent/40 disabled:opacity-50">
         <Bot className="size-4 text-muted-foreground" aria-hidden /><span className="text-sm font-medium">{t(`quick.${id}.title`)}</span><span className="text-xs leading-relaxed text-muted-foreground">{t(`quick.${id}.description`)}</span><ArrowRight className="mt-auto size-3.5 self-end text-muted-foreground" aria-hidden />
       </button>)}</div>
-      {!assistant ? <p className="text-xs text-muted-foreground">{t('quick.noAssistant')}</p> : !host ? <p className="text-xs text-muted-foreground">{t('quick.connect')} <Link to={assistantPath} className="text-brand hover:underline">{t('quick.connectAction')}</Link></p> : null}
+      {!host && <p className="text-xs text-muted-foreground">{t('quick.connect')} <Link to={sessionPath} className="text-brand hover:underline">{t('quick.connectAction')}</Link></p>}
     </div> : <div className="overflow-x-auto rounded-lg border">
       <table className="w-full min-w-[32rem] text-left text-sm" aria-label={t('title')}>
         <thead className="border-b bg-muted/40 text-xs text-muted-foreground"><tr>
@@ -364,8 +368,8 @@ export function TeamOverviewPage() {
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
   const models = configs.data.filter((c) => c.kind === 'model').length;
   const base = `/teams/${team.id}`;
-  // What a new team still lacks. Its preset is there from the start (the team assistant), and on the hosted service
-  // its models too, so often only the members remain. A model is ready once it has a rate: no call reaches it before
+  // What a new team still lacks. On the hosted service its models are there from the start, so often only the
+  // members remain. A model is ready once it has a rate: no call reaches it before
   // (ADR 0050); a hosted model is priced by the service.
   const steps = [
     { key: 'model', hint: models > 0 ? 'hintRates' : 'hint', done: models > 0 && (teamSummary?.unpricedModels.length ?? 0) === 0, href: `${base}/models` },
@@ -385,7 +389,7 @@ export function TeamOverviewPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           {!steps.every((s) => s.done) && <Setup steps={steps} />}
-          <Resources configs={configs.data} base={base} />
+          <Resources configs={configs.data} base={base} team={team} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           {dsh.done && <DshConnected dsh={dsh} base={base} />}
@@ -446,8 +450,6 @@ function Waiting({ summary, base }: { summary?: Summary; base: string }) {
   return (
     <section aria-labelledby="waiting" className="overflow-hidden rounded-lg border">
       <h2 id="waiting" className="flex items-center gap-2 border-b bg-muted px-4 py-2.5 text-sm font-semibold">
-        {/* The page's one amber mark: something here waits on the reader (docs/design.md). */}
-        <span aria-hidden className="size-1.5 rounded-full bg-signal" />
         {t('title')}
         <span className="font-normal text-muted-foreground tabular-nums">{items.length}</span>
       </h2>
@@ -577,28 +579,48 @@ function Invite({ team, base }: { team: Team; base: string }) {
   );
 }
 
+/** An edition's Team resources pages that say how many they hold, with each count once read (TeamPage.count). */
+function useEditionResources(team: Team) {
+  const lang = useLocale() === 'zh-CN' ? 'zh-CN' : 'en';
+  const [read, setRead] = useState<{ teamId: string; items: { path: string; label: string; count: number }[] }>();
+  useEffect(() => {
+    let live = true;
+    const pages = editionTeamPages().filter((page) => page.group === 'resources' && page.count);
+    Promise.all(pages.map((page) => page.count!(team).catch(() => undefined))).then((counts) => {
+      if (live) setRead({ teamId: team.id, items: pages.flatMap((page, i) => counts[i] === undefined ? [] : [{ path: navPath(page), label: page.labels[lang], count: counts[i] }]) });
+    });
+    return () => { live = false; };
+  }, [team, lang]);
+  return read?.teamId === team.id ? read.items : [];
+}
+
 /** The team's resources for its admin: how many of each, each opening its page, and what changed last. */
-function Resources({ configs, base }: { configs: TeamConfig[]; base: string }) {
+function Resources({ configs, base, team }: { configs: TeamConfig[]; base: string; team: Team }) {
   const t = useTranslations('team');
   const kinds = [
     { kind: 'model', path: 'models', label: 'nav.models' },
-    { kind: 'preset', path: 'presets', label: 'nav.presets' },
     { kind: 'plugin', path: 'plugins', label: 'nav.plugins' },
     { kind: 'skill', path: 'skills', label: 'nav.skills' },
-    { kind: 'mcp', path: 'mcp', label: 'nav.mcp' },
   ] as const;
+  const cells = [
+    ...kinds.map(({ kind, path, label }) => ({ path, label: t(label), count: configs.filter((c) => c.kind === kind).length })),
+    ...useEditionResources(team),
+  ];
   return (
     <Recent
       configs={configs}
       title={t('overview.resources')}
       lead={
-        <div className="grid grid-cols-5 border-t">
-          {kinds.map(({ kind, path, label }, i) => (
-            <Link key={kind} to={`${base}/${path}`} className={cn('flex min-w-0 flex-col gap-0.5 px-4 py-3 hover:bg-accent', i > 0 && 'border-l')}>
-              <span className="truncate text-xs text-muted-foreground">{t(label)}</span>
-              <span className="text-lg font-semibold tabular-nums">{configs.filter((c) => c.kind === kind).length}</span>
-            </Link>
-          ))}
+        // As many to a row as fit, wrapping on a phone; each cell's top and left rule is clipped at the edges.
+        <div className="overflow-hidden border-t">
+          <div className="-mt-px -ml-px grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))]">
+            {cells.map(({ path, label, count }) => (
+              <Link key={path} to={`${base}/${path}`} className="flex min-w-0 flex-col gap-0.5 border-t border-l px-4 py-3 hover:bg-accent">
+                <span className="truncate text-xs text-muted-foreground">{label}</span>
+                <span className="text-lg font-semibold tabular-nums">{count}</span>
+              </Link>
+            ))}
+          </div>
         </div>
       }
     />

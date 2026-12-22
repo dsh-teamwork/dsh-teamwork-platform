@@ -11,6 +11,14 @@ version kept, private to you until you share it.
 
 ## Publish one
 
+If your hosted team has the team assistant, start a regular conversation
+on the web or phone rather than asking about an existing page. For example,
+use `@` to select a document and ask for a new project overview page.
+Review the title and Markdown content before confirming. Open the saved
+page from the conversation. Only you can see it until you share it.
+
+To publish from a computer instead:
+
 1. In a DSH session, ask for what you want and say "publish it": "Turn this
    week's merged pull requests into a progress report and publish it."
 2. The artifact appears as a card in the conversation. The card opens it beside
@@ -19,14 +27,13 @@ version kept, private to you until you share it.
 3. To change it, ask the agent in the same session. Each change adds a version;
    the earlier ones stay.
 
-Some team presets publish by themselves: the presentation master publishes a
-deck that presents full screen and exports to PDF and PowerPoint; the research
-analyst, a report with numbered citations; progress report, a summary of a
-repository's recent history.
+Two skills that come with the plugin publish by themselves: `teamwork-slides`
+publishes a deck that presents full screen and exports to PDF and PowerPoint;
+`teamwork-research`, a report with numbered citations.
 
 ## Read and compare versions
 
-An open artifact fills the screen, with a panel beside it:
+Open the side panel beside the artifact to see:
 
 - **Where it came from:** whose agent made the version shown, on which
   computer, and what it changed. On your own, **Open the session that made
@@ -34,14 +41,42 @@ An open artifact fills the screen, with a panel beside it:
 - **Versions:** every version with its note. **Side by side** sets any two next
   to each other; the owner can restore an earlier one.
 
+## Ask your assistant or start a loop
+
+To check a figure, choose **Ask my DSH**. Your paired computer must be online.
+Review the question about the displayed version and send it in your session.
+This does not start a loop or notify the author. To ask a teammate instead,
+choose **Start a Loop**, pick the recipients and confirm the [request](/docs/loops).
+You can also turn an answer into a loop draft. Check the text before sending it.
+
+When a page offers these actions on selected text, select up to 500 characters
+to include that passage as a quote. In a loop, readers with access can
+return to the cited version even after a newer one is published. The link
+does not share the page. Everyone in the loop can read what you type in the
+request, so avoid copying restricted text there.
+
+If your hosted team has the team assistant and your role permits it, you can
+ask it privately even when your computer is offline. Review a proposed page
+edit before approving it. Use loops to discuss the page.
+
 ## Share it
 
 Choose the sharing menu at the top: **Only me**, **Specific members** or
 **Everyone in the team**. Nobody outside the team can open an artifact, and your
 agent cannot share one for you.
 
-Whoever can read an artifact finds it under **Shared with me** and can ask their
-own agent to change it, which adds a version under their name.
+Find pages shared with you under **Shared with me**. Where page roles apply,
+viewers can read, participants can also save personal data and write the shared
+records the page permits, and editors can also publish new versions. Personal
+records remain private to their author.
+
+On pages that store data, a data dictionary can describe what each record is
+for, its fields, units and access rules. Updating a record does not publish
+a new version of the page.
+
+A small grey dot marks a new direct share. Viewing the shared summary clears
+it across your devices. Team-wide sharing, keeping access when the owner
+narrows a team share, and new versions do not raise it.
 
 ## Archive or delete
 
@@ -66,5 +101,5 @@ save a file it makes, such as a deck's PDF; your browser shows each download.
 document, or use the block menu's **Artifact**. A reader opens it only if it is
 shared with them.
 
-**On the phone?** Tap an artifact card to open it in a sheet; the browser icon
-opens the same version in your browser.
+**On the phone?** Tap an artifact card to open it in a sheet. You can also
+open that version in your browser.

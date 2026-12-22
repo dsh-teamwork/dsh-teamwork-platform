@@ -3,10 +3,10 @@
  * the languages the product ships in and how a person's preference picks
  * one, the marks of the model providers and how a model finds its own, the
  * providers a console offers to add, named as Models.dev names them, the
- * preset avatars both clients draw, the icons of Teamwork's own concepts
- * (loops, presets, plugins, skills, MCP), a team's icon (its backgrounds and
- * initials), how an amount of points is shown, and how
- * a team's preset or plugin reaches a member's DSH.
+ * icons of Teamwork's own concepts (loops, DSH's presets, plugins and
+ * skills), a team's icon (its backgrounds and initials), how an amount of points
+ * is shown, and how a team's plugin or skill reaches a member's
+ * DSH.
  * Isomorphic: nothing here may reach for Node, the DOM or React. A knowledge
  * document's rules are entries of their own, so their libraries reach only
  * the pages that read documents: `@dsh-teamwork/shared/knowledge-format`
@@ -18,7 +18,6 @@
  */
 
 export * from './asset-installs';
-export * from './avatars';
 export * from './concept-icons';
 export * from './locales';
 export * from './person-avatars';

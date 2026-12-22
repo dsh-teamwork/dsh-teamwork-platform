@@ -29,9 +29,9 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgecomment"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgefolder"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgemention"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
@@ -65,6 +65,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/verificationcode"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/schema"
 )
 
 const (
@@ -93,9 +94,9 @@ const (
 	TypeIdentity             = "Identity"
 	TypeInvite               = "Invite"
 	TypeKnowledgeAttachment  = "KnowledgeAttachment"
-	TypeKnowledgeComment     = "KnowledgeComment"
 	TypeKnowledgeDocument    = "KnowledgeDocument"
 	TypeKnowledgeFolder      = "KnowledgeFolder"
+	TypeKnowledgeMention     = "KnowledgeMention"
 	TypeKnowledgeProposal    = "KnowledgeProposal"
 	TypeKnowledgeSpace       = "KnowledgeSpace"
 	TypeKnowledgeSpaceMember = "KnowledgeSpaceMember"
@@ -9845,7 +9846,6 @@ type ConfigRevisionMutation struct {
 	config_id     *string
 	version       *int
 	addversion    *int
-	builtin       *string
 	kind          *configrevision.Kind
 	name          *string
 	data          *json.RawMessage
@@ -10126,42 +10126,6 @@ func (m *ConfigRevisionMutation) AddedVersion() (r int, exists bool) {
 func (m *ConfigRevisionMutation) ResetVersion() {
 	m.version = nil
 	m.addversion = nil
-}
-
-// SetBuiltin sets the "builtin" field.
-func (m *ConfigRevisionMutation) SetBuiltin(s string) {
-	m.builtin = &s
-}
-
-// Builtin returns the value of the "builtin" field in the mutation.
-func (m *ConfigRevisionMutation) Builtin() (r string, exists bool) {
-	v := m.builtin
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldBuiltin returns the old "builtin" field's value of the ConfigRevision entity.
-// If the ConfigRevision object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ConfigRevisionMutation) OldBuiltin(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldBuiltin is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldBuiltin requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldBuiltin: %w", err)
-	}
-	return oldValue.Builtin, nil
-}
-
-// ResetBuiltin resets all changes to the "builtin" field.
-func (m *ConfigRevisionMutation) ResetBuiltin() {
-	m.builtin = nil
 }
 
 // SetKind sets the "kind" field.
@@ -10465,7 +10429,7 @@ func (m *ConfigRevisionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ConfigRevisionMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, configrevision.FieldCreatedAt)
 	}
@@ -10477,9 +10441,6 @@ func (m *ConfigRevisionMutation) Fields() []string {
 	}
 	if m.version != nil {
 		fields = append(fields, configrevision.FieldVersion)
-	}
-	if m.builtin != nil {
-		fields = append(fields, configrevision.FieldBuiltin)
 	}
 	if m.kind != nil {
 		fields = append(fields, configrevision.FieldKind)
@@ -10518,8 +10479,6 @@ func (m *ConfigRevisionMutation) Field(name string) (ent.Value, bool) {
 		return m.ConfigID()
 	case configrevision.FieldVersion:
 		return m.Version()
-	case configrevision.FieldBuiltin:
-		return m.Builtin()
 	case configrevision.FieldKind:
 		return m.Kind()
 	case configrevision.FieldName:
@@ -10551,8 +10510,6 @@ func (m *ConfigRevisionMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldConfigID(ctx)
 	case configrevision.FieldVersion:
 		return m.OldVersion(ctx)
-	case configrevision.FieldBuiltin:
-		return m.OldBuiltin(ctx)
 	case configrevision.FieldKind:
 		return m.OldKind(ctx)
 	case configrevision.FieldName:
@@ -10603,13 +10560,6 @@ func (m *ConfigRevisionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetVersion(v)
-		return nil
-	case configrevision.FieldBuiltin:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetBuiltin(v)
 		return nil
 	case configrevision.FieldKind:
 		v, ok := value.(configrevision.Kind)
@@ -10735,9 +10685,6 @@ func (m *ConfigRevisionMutation) ResetField(name string) error {
 		return nil
 	case configrevision.FieldVersion:
 		m.ResetVersion()
-		return nil
-	case configrevision.FieldBuiltin:
-		m.ResetBuiltin()
 		return nil
 	case configrevision.FieldKind:
 		m.ResetKind()
@@ -14291,1152 +14238,6 @@ func (m *KnowledgeAttachmentMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown KnowledgeAttachment edge %s", name)
 }
 
-// KnowledgeCommentMutation represents an operation that mutates the KnowledgeComment nodes in the graph.
-type KnowledgeCommentMutation struct {
-	config
-	op            Op
-	typ           string
-	id            *string
-	created_at    *time.Time
-	team_id       *string
-	document_id   *string
-	parent_id     *string
-	author_id     *string
-	version       *int
-	addversion    *int
-	quote         *string
-	anchor        *string
-	body          *string
-	resolved_by   *string
-	resolved_at   *time.Time
-	actor         *knowledgecomment.Actor
-	client        *knowledgecomment.Client
-	computer      *string
-	session_id    *string
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*KnowledgeComment, error)
-	predicates    []predicate.KnowledgeComment
-}
-
-var _ ent.Mutation = (*KnowledgeCommentMutation)(nil)
-
-// knowledgecommentOption allows management of the mutation configuration using functional options.
-type knowledgecommentOption func(*KnowledgeCommentMutation)
-
-// newKnowledgeCommentMutation creates new mutation for the KnowledgeComment entity.
-func newKnowledgeCommentMutation(c config, op Op, opts ...knowledgecommentOption) *KnowledgeCommentMutation {
-	m := &KnowledgeCommentMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeKnowledgeComment,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withKnowledgeCommentID sets the ID field of the mutation.
-func withKnowledgeCommentID(id string) knowledgecommentOption {
-	return func(m *KnowledgeCommentMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *KnowledgeComment
-		)
-		m.oldValue = func(ctx context.Context) (*KnowledgeComment, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().KnowledgeComment.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withKnowledgeComment sets the old KnowledgeComment of the mutation.
-func withKnowledgeComment(node *KnowledgeComment) knowledgecommentOption {
-	return func(m *KnowledgeCommentMutation) {
-		m.oldValue = func(context.Context) (*KnowledgeComment, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m KnowledgeCommentMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m KnowledgeCommentMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of KnowledgeComment entities.
-func (m *KnowledgeCommentMutation) SetID(id string) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *KnowledgeCommentMutation) ID() (id string, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *KnowledgeCommentMutation) IDs(ctx context.Context) ([]string, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []string{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().KnowledgeComment.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *KnowledgeCommentMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *KnowledgeCommentMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *KnowledgeCommentMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetTeamID sets the "team_id" field.
-func (m *KnowledgeCommentMutation) SetTeamID(s string) {
-	m.team_id = &s
-}
-
-// TeamID returns the value of the "team_id" field in the mutation.
-func (m *KnowledgeCommentMutation) TeamID() (r string, exists bool) {
-	v := m.team_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTeamID returns the old "team_id" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldTeamID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTeamID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
-	}
-	return oldValue.TeamID, nil
-}
-
-// ResetTeamID resets all changes to the "team_id" field.
-func (m *KnowledgeCommentMutation) ResetTeamID() {
-	m.team_id = nil
-}
-
-// SetDocumentID sets the "document_id" field.
-func (m *KnowledgeCommentMutation) SetDocumentID(s string) {
-	m.document_id = &s
-}
-
-// DocumentID returns the value of the "document_id" field in the mutation.
-func (m *KnowledgeCommentMutation) DocumentID() (r string, exists bool) {
-	v := m.document_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldDocumentID returns the old "document_id" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldDocumentID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDocumentID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDocumentID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDocumentID: %w", err)
-	}
-	return oldValue.DocumentID, nil
-}
-
-// ResetDocumentID resets all changes to the "document_id" field.
-func (m *KnowledgeCommentMutation) ResetDocumentID() {
-	m.document_id = nil
-}
-
-// SetParentID sets the "parent_id" field.
-func (m *KnowledgeCommentMutation) SetParentID(s string) {
-	m.parent_id = &s
-}
-
-// ParentID returns the value of the "parent_id" field in the mutation.
-func (m *KnowledgeCommentMutation) ParentID() (r string, exists bool) {
-	v := m.parent_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldParentID returns the old "parent_id" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldParentID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldParentID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldParentID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldParentID: %w", err)
-	}
-	return oldValue.ParentID, nil
-}
-
-// ResetParentID resets all changes to the "parent_id" field.
-func (m *KnowledgeCommentMutation) ResetParentID() {
-	m.parent_id = nil
-}
-
-// SetAuthorID sets the "author_id" field.
-func (m *KnowledgeCommentMutation) SetAuthorID(s string) {
-	m.author_id = &s
-}
-
-// AuthorID returns the value of the "author_id" field in the mutation.
-func (m *KnowledgeCommentMutation) AuthorID() (r string, exists bool) {
-	v := m.author_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldAuthorID returns the old "author_id" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldAuthorID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAuthorID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAuthorID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAuthorID: %w", err)
-	}
-	return oldValue.AuthorID, nil
-}
-
-// ResetAuthorID resets all changes to the "author_id" field.
-func (m *KnowledgeCommentMutation) ResetAuthorID() {
-	m.author_id = nil
-}
-
-// SetVersion sets the "version" field.
-func (m *KnowledgeCommentMutation) SetVersion(i int) {
-	m.version = &i
-	m.addversion = nil
-}
-
-// Version returns the value of the "version" field in the mutation.
-func (m *KnowledgeCommentMutation) Version() (r int, exists bool) {
-	v := m.version
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldVersion returns the old "version" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldVersion(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldVersion requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
-	}
-	return oldValue.Version, nil
-}
-
-// AddVersion adds i to the "version" field.
-func (m *KnowledgeCommentMutation) AddVersion(i int) {
-	if m.addversion != nil {
-		*m.addversion += i
-	} else {
-		m.addversion = &i
-	}
-}
-
-// AddedVersion returns the value that was added to the "version" field in this mutation.
-func (m *KnowledgeCommentMutation) AddedVersion() (r int, exists bool) {
-	v := m.addversion
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetVersion resets all changes to the "version" field.
-func (m *KnowledgeCommentMutation) ResetVersion() {
-	m.version = nil
-	m.addversion = nil
-}
-
-// SetQuote sets the "quote" field.
-func (m *KnowledgeCommentMutation) SetQuote(s string) {
-	m.quote = &s
-}
-
-// Quote returns the value of the "quote" field in the mutation.
-func (m *KnowledgeCommentMutation) Quote() (r string, exists bool) {
-	v := m.quote
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldQuote returns the old "quote" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldQuote(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldQuote is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldQuote requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldQuote: %w", err)
-	}
-	return oldValue.Quote, nil
-}
-
-// ResetQuote resets all changes to the "quote" field.
-func (m *KnowledgeCommentMutation) ResetQuote() {
-	m.quote = nil
-}
-
-// SetAnchor sets the "anchor" field.
-func (m *KnowledgeCommentMutation) SetAnchor(s string) {
-	m.anchor = &s
-}
-
-// Anchor returns the value of the "anchor" field in the mutation.
-func (m *KnowledgeCommentMutation) Anchor() (r string, exists bool) {
-	v := m.anchor
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldAnchor returns the old "anchor" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldAnchor(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAnchor is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAnchor requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAnchor: %w", err)
-	}
-	return oldValue.Anchor, nil
-}
-
-// ResetAnchor resets all changes to the "anchor" field.
-func (m *KnowledgeCommentMutation) ResetAnchor() {
-	m.anchor = nil
-}
-
-// SetBody sets the "body" field.
-func (m *KnowledgeCommentMutation) SetBody(s string) {
-	m.body = &s
-}
-
-// Body returns the value of the "body" field in the mutation.
-func (m *KnowledgeCommentMutation) Body() (r string, exists bool) {
-	v := m.body
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldBody returns the old "body" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldBody(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldBody is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldBody requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldBody: %w", err)
-	}
-	return oldValue.Body, nil
-}
-
-// ResetBody resets all changes to the "body" field.
-func (m *KnowledgeCommentMutation) ResetBody() {
-	m.body = nil
-}
-
-// SetResolvedBy sets the "resolved_by" field.
-func (m *KnowledgeCommentMutation) SetResolvedBy(s string) {
-	m.resolved_by = &s
-}
-
-// ResolvedBy returns the value of the "resolved_by" field in the mutation.
-func (m *KnowledgeCommentMutation) ResolvedBy() (r string, exists bool) {
-	v := m.resolved_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldResolvedBy returns the old "resolved_by" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldResolvedBy(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldResolvedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldResolvedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldResolvedBy: %w", err)
-	}
-	return oldValue.ResolvedBy, nil
-}
-
-// ResetResolvedBy resets all changes to the "resolved_by" field.
-func (m *KnowledgeCommentMutation) ResetResolvedBy() {
-	m.resolved_by = nil
-}
-
-// SetResolvedAt sets the "resolved_at" field.
-func (m *KnowledgeCommentMutation) SetResolvedAt(t time.Time) {
-	m.resolved_at = &t
-}
-
-// ResolvedAt returns the value of the "resolved_at" field in the mutation.
-func (m *KnowledgeCommentMutation) ResolvedAt() (r time.Time, exists bool) {
-	v := m.resolved_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldResolvedAt returns the old "resolved_at" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldResolvedAt(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldResolvedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldResolvedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldResolvedAt: %w", err)
-	}
-	return oldValue.ResolvedAt, nil
-}
-
-// ClearResolvedAt clears the value of the "resolved_at" field.
-func (m *KnowledgeCommentMutation) ClearResolvedAt() {
-	m.resolved_at = nil
-	m.clearedFields[knowledgecomment.FieldResolvedAt] = struct{}{}
-}
-
-// ResolvedAtCleared returns if the "resolved_at" field was cleared in this mutation.
-func (m *KnowledgeCommentMutation) ResolvedAtCleared() bool {
-	_, ok := m.clearedFields[knowledgecomment.FieldResolvedAt]
-	return ok
-}
-
-// ResetResolvedAt resets all changes to the "resolved_at" field.
-func (m *KnowledgeCommentMutation) ResetResolvedAt() {
-	m.resolved_at = nil
-	delete(m.clearedFields, knowledgecomment.FieldResolvedAt)
-}
-
-// SetActor sets the "actor" field.
-func (m *KnowledgeCommentMutation) SetActor(k knowledgecomment.Actor) {
-	m.actor = &k
-}
-
-// Actor returns the value of the "actor" field in the mutation.
-func (m *KnowledgeCommentMutation) Actor() (r knowledgecomment.Actor, exists bool) {
-	v := m.actor
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldActor returns the old "actor" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldActor(ctx context.Context) (v knowledgecomment.Actor, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldActor is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldActor requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldActor: %w", err)
-	}
-	return oldValue.Actor, nil
-}
-
-// ResetActor resets all changes to the "actor" field.
-func (m *KnowledgeCommentMutation) ResetActor() {
-	m.actor = nil
-}
-
-// SetClient sets the "client" field.
-func (m *KnowledgeCommentMutation) SetClient(k knowledgecomment.Client) {
-	m.client = &k
-}
-
-// GetClient returns the value of the "client" field in the mutation.
-func (m *KnowledgeCommentMutation) GetClient() (r knowledgecomment.Client, exists bool) {
-	v := m.client
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldClient returns the old "client" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldClient(ctx context.Context) (v knowledgecomment.Client, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldClient is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldClient requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldClient: %w", err)
-	}
-	return oldValue.Client, nil
-}
-
-// ResetClient resets all changes to the "client" field.
-func (m *KnowledgeCommentMutation) ResetClient() {
-	m.client = nil
-}
-
-// SetComputer sets the "computer" field.
-func (m *KnowledgeCommentMutation) SetComputer(s string) {
-	m.computer = &s
-}
-
-// Computer returns the value of the "computer" field in the mutation.
-func (m *KnowledgeCommentMutation) Computer() (r string, exists bool) {
-	v := m.computer
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldComputer returns the old "computer" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldComputer(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldComputer is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldComputer requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldComputer: %w", err)
-	}
-	return oldValue.Computer, nil
-}
-
-// ResetComputer resets all changes to the "computer" field.
-func (m *KnowledgeCommentMutation) ResetComputer() {
-	m.computer = nil
-}
-
-// SetSessionID sets the "session_id" field.
-func (m *KnowledgeCommentMutation) SetSessionID(s string) {
-	m.session_id = &s
-}
-
-// SessionID returns the value of the "session_id" field in the mutation.
-func (m *KnowledgeCommentMutation) SessionID() (r string, exists bool) {
-	v := m.session_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSessionID returns the old "session_id" field's value of the KnowledgeComment entity.
-// If the KnowledgeComment object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeCommentMutation) OldSessionID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSessionID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSessionID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSessionID: %w", err)
-	}
-	return oldValue.SessionID, nil
-}
-
-// ResetSessionID resets all changes to the "session_id" field.
-func (m *KnowledgeCommentMutation) ResetSessionID() {
-	m.session_id = nil
-}
-
-// Where appends a list predicates to the KnowledgeCommentMutation builder.
-func (m *KnowledgeCommentMutation) Where(ps ...predicate.KnowledgeComment) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the KnowledgeCommentMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *KnowledgeCommentMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.KnowledgeComment, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *KnowledgeCommentMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *KnowledgeCommentMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (KnowledgeComment).
-func (m *KnowledgeCommentMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *KnowledgeCommentMutation) Fields() []string {
-	fields := make([]string, 0, 15)
-	if m.created_at != nil {
-		fields = append(fields, knowledgecomment.FieldCreatedAt)
-	}
-	if m.team_id != nil {
-		fields = append(fields, knowledgecomment.FieldTeamID)
-	}
-	if m.document_id != nil {
-		fields = append(fields, knowledgecomment.FieldDocumentID)
-	}
-	if m.parent_id != nil {
-		fields = append(fields, knowledgecomment.FieldParentID)
-	}
-	if m.author_id != nil {
-		fields = append(fields, knowledgecomment.FieldAuthorID)
-	}
-	if m.version != nil {
-		fields = append(fields, knowledgecomment.FieldVersion)
-	}
-	if m.quote != nil {
-		fields = append(fields, knowledgecomment.FieldQuote)
-	}
-	if m.anchor != nil {
-		fields = append(fields, knowledgecomment.FieldAnchor)
-	}
-	if m.body != nil {
-		fields = append(fields, knowledgecomment.FieldBody)
-	}
-	if m.resolved_by != nil {
-		fields = append(fields, knowledgecomment.FieldResolvedBy)
-	}
-	if m.resolved_at != nil {
-		fields = append(fields, knowledgecomment.FieldResolvedAt)
-	}
-	if m.actor != nil {
-		fields = append(fields, knowledgecomment.FieldActor)
-	}
-	if m.client != nil {
-		fields = append(fields, knowledgecomment.FieldClient)
-	}
-	if m.computer != nil {
-		fields = append(fields, knowledgecomment.FieldComputer)
-	}
-	if m.session_id != nil {
-		fields = append(fields, knowledgecomment.FieldSessionID)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *KnowledgeCommentMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case knowledgecomment.FieldCreatedAt:
-		return m.CreatedAt()
-	case knowledgecomment.FieldTeamID:
-		return m.TeamID()
-	case knowledgecomment.FieldDocumentID:
-		return m.DocumentID()
-	case knowledgecomment.FieldParentID:
-		return m.ParentID()
-	case knowledgecomment.FieldAuthorID:
-		return m.AuthorID()
-	case knowledgecomment.FieldVersion:
-		return m.Version()
-	case knowledgecomment.FieldQuote:
-		return m.Quote()
-	case knowledgecomment.FieldAnchor:
-		return m.Anchor()
-	case knowledgecomment.FieldBody:
-		return m.Body()
-	case knowledgecomment.FieldResolvedBy:
-		return m.ResolvedBy()
-	case knowledgecomment.FieldResolvedAt:
-		return m.ResolvedAt()
-	case knowledgecomment.FieldActor:
-		return m.Actor()
-	case knowledgecomment.FieldClient:
-		return m.GetClient()
-	case knowledgecomment.FieldComputer:
-		return m.Computer()
-	case knowledgecomment.FieldSessionID:
-		return m.SessionID()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *KnowledgeCommentMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case knowledgecomment.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case knowledgecomment.FieldTeamID:
-		return m.OldTeamID(ctx)
-	case knowledgecomment.FieldDocumentID:
-		return m.OldDocumentID(ctx)
-	case knowledgecomment.FieldParentID:
-		return m.OldParentID(ctx)
-	case knowledgecomment.FieldAuthorID:
-		return m.OldAuthorID(ctx)
-	case knowledgecomment.FieldVersion:
-		return m.OldVersion(ctx)
-	case knowledgecomment.FieldQuote:
-		return m.OldQuote(ctx)
-	case knowledgecomment.FieldAnchor:
-		return m.OldAnchor(ctx)
-	case knowledgecomment.FieldBody:
-		return m.OldBody(ctx)
-	case knowledgecomment.FieldResolvedBy:
-		return m.OldResolvedBy(ctx)
-	case knowledgecomment.FieldResolvedAt:
-		return m.OldResolvedAt(ctx)
-	case knowledgecomment.FieldActor:
-		return m.OldActor(ctx)
-	case knowledgecomment.FieldClient:
-		return m.OldClient(ctx)
-	case knowledgecomment.FieldComputer:
-		return m.OldComputer(ctx)
-	case knowledgecomment.FieldSessionID:
-		return m.OldSessionID(ctx)
-	}
-	return nil, fmt.Errorf("unknown KnowledgeComment field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *KnowledgeCommentMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case knowledgecomment.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case knowledgecomment.FieldTeamID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTeamID(v)
-		return nil
-	case knowledgecomment.FieldDocumentID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetDocumentID(v)
-		return nil
-	case knowledgecomment.FieldParentID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetParentID(v)
-		return nil
-	case knowledgecomment.FieldAuthorID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetAuthorID(v)
-		return nil
-	case knowledgecomment.FieldVersion:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetVersion(v)
-		return nil
-	case knowledgecomment.FieldQuote:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetQuote(v)
-		return nil
-	case knowledgecomment.FieldAnchor:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetAnchor(v)
-		return nil
-	case knowledgecomment.FieldBody:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetBody(v)
-		return nil
-	case knowledgecomment.FieldResolvedBy:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetResolvedBy(v)
-		return nil
-	case knowledgecomment.FieldResolvedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetResolvedAt(v)
-		return nil
-	case knowledgecomment.FieldActor:
-		v, ok := value.(knowledgecomment.Actor)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetActor(v)
-		return nil
-	case knowledgecomment.FieldClient:
-		v, ok := value.(knowledgecomment.Client)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetClient(v)
-		return nil
-	case knowledgecomment.FieldComputer:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetComputer(v)
-		return nil
-	case knowledgecomment.FieldSessionID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSessionID(v)
-		return nil
-	}
-	return fmt.Errorf("unknown KnowledgeComment field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *KnowledgeCommentMutation) AddedFields() []string {
-	var fields []string
-	if m.addversion != nil {
-		fields = append(fields, knowledgecomment.FieldVersion)
-	}
-	return fields
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *KnowledgeCommentMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	case knowledgecomment.FieldVersion:
-		return m.AddedVersion()
-	}
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *KnowledgeCommentMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	case knowledgecomment.FieldVersion:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddVersion(v)
-		return nil
-	}
-	return fmt.Errorf("unknown KnowledgeComment numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *KnowledgeCommentMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(knowledgecomment.FieldResolvedAt) {
-		fields = append(fields, knowledgecomment.FieldResolvedAt)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *KnowledgeCommentMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *KnowledgeCommentMutation) ClearField(name string) error {
-	switch name {
-	case knowledgecomment.FieldResolvedAt:
-		m.ClearResolvedAt()
-		return nil
-	}
-	return fmt.Errorf("unknown KnowledgeComment nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *KnowledgeCommentMutation) ResetField(name string) error {
-	switch name {
-	case knowledgecomment.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case knowledgecomment.FieldTeamID:
-		m.ResetTeamID()
-		return nil
-	case knowledgecomment.FieldDocumentID:
-		m.ResetDocumentID()
-		return nil
-	case knowledgecomment.FieldParentID:
-		m.ResetParentID()
-		return nil
-	case knowledgecomment.FieldAuthorID:
-		m.ResetAuthorID()
-		return nil
-	case knowledgecomment.FieldVersion:
-		m.ResetVersion()
-		return nil
-	case knowledgecomment.FieldQuote:
-		m.ResetQuote()
-		return nil
-	case knowledgecomment.FieldAnchor:
-		m.ResetAnchor()
-		return nil
-	case knowledgecomment.FieldBody:
-		m.ResetBody()
-		return nil
-	case knowledgecomment.FieldResolvedBy:
-		m.ResetResolvedBy()
-		return nil
-	case knowledgecomment.FieldResolvedAt:
-		m.ResetResolvedAt()
-		return nil
-	case knowledgecomment.FieldActor:
-		m.ResetActor()
-		return nil
-	case knowledgecomment.FieldClient:
-		m.ResetClient()
-		return nil
-	case knowledgecomment.FieldComputer:
-		m.ResetComputer()
-		return nil
-	case knowledgecomment.FieldSessionID:
-		m.ResetSessionID()
-		return nil
-	}
-	return fmt.Errorf("unknown KnowledgeComment field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *KnowledgeCommentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *KnowledgeCommentMutation) AddedIDs(name string) []ent.Value {
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *KnowledgeCommentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *KnowledgeCommentMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *KnowledgeCommentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *KnowledgeCommentMutation) EdgeCleared(name string) bool {
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *KnowledgeCommentMutation) ClearEdge(name string) error {
-	return fmt.Errorf("unknown KnowledgeComment unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *KnowledgeCommentMutation) ResetEdge(name string) error {
-	return fmt.Errorf("unknown KnowledgeComment edge %s", name)
-}
-
 // KnowledgeDocumentMutation represents an operation that mutates the KnowledgeDocument nodes in the graph.
 type KnowledgeDocumentMutation struct {
 	config
@@ -16859,6 +15660,600 @@ func (m *KnowledgeFolderMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *KnowledgeFolderMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown KnowledgeFolder edge %s", name)
+}
+
+// KnowledgeMentionMutation represents an operation that mutates the KnowledgeMention nodes in the graph.
+type KnowledgeMentionMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *string
+	created_at      *time.Time
+	seen            *bool
+	clearedFields   map[string]struct{}
+	document        *string
+	cleareddocument bool
+	user            *string
+	cleareduser     bool
+	done            bool
+	oldValue        func(context.Context) (*KnowledgeMention, error)
+	predicates      []predicate.KnowledgeMention
+}
+
+var _ ent.Mutation = (*KnowledgeMentionMutation)(nil)
+
+// knowledgementionOption allows management of the mutation configuration using functional options.
+type knowledgementionOption func(*KnowledgeMentionMutation)
+
+// newKnowledgeMentionMutation creates new mutation for the KnowledgeMention entity.
+func newKnowledgeMentionMutation(c config, op Op, opts ...knowledgementionOption) *KnowledgeMentionMutation {
+	m := &KnowledgeMentionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeKnowledgeMention,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withKnowledgeMentionID sets the ID field of the mutation.
+func withKnowledgeMentionID(id string) knowledgementionOption {
+	return func(m *KnowledgeMentionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *KnowledgeMention
+		)
+		m.oldValue = func(ctx context.Context) (*KnowledgeMention, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().KnowledgeMention.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withKnowledgeMention sets the old KnowledgeMention of the mutation.
+func withKnowledgeMention(node *KnowledgeMention) knowledgementionOption {
+	return func(m *KnowledgeMentionMutation) {
+		m.oldValue = func(context.Context) (*KnowledgeMention, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m KnowledgeMentionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m KnowledgeMentionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of KnowledgeMention entities.
+func (m *KnowledgeMentionMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *KnowledgeMentionMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *KnowledgeMentionMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().KnowledgeMention.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *KnowledgeMentionMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *KnowledgeMentionMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the KnowledgeMention entity.
+// If the KnowledgeMention object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeMentionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *KnowledgeMentionMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetDocumentID sets the "document_id" field.
+func (m *KnowledgeMentionMutation) SetDocumentID(s string) {
+	m.document = &s
+}
+
+// DocumentID returns the value of the "document_id" field in the mutation.
+func (m *KnowledgeMentionMutation) DocumentID() (r string, exists bool) {
+	v := m.document
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentID returns the old "document_id" field's value of the KnowledgeMention entity.
+// If the KnowledgeMention object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeMentionMutation) OldDocumentID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentID: %w", err)
+	}
+	return oldValue.DocumentID, nil
+}
+
+// ResetDocumentID resets all changes to the "document_id" field.
+func (m *KnowledgeMentionMutation) ResetDocumentID() {
+	m.document = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *KnowledgeMentionMutation) SetUserID(s string) {
+	m.user = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *KnowledgeMentionMutation) UserID() (r string, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the KnowledgeMention entity.
+// If the KnowledgeMention object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeMentionMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *KnowledgeMentionMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetSeen sets the "seen" field.
+func (m *KnowledgeMentionMutation) SetSeen(b bool) {
+	m.seen = &b
+}
+
+// Seen returns the value of the "seen" field in the mutation.
+func (m *KnowledgeMentionMutation) Seen() (r bool, exists bool) {
+	v := m.seen
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeen returns the old "seen" field's value of the KnowledgeMention entity.
+// If the KnowledgeMention object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeMentionMutation) OldSeen(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeen is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeen requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeen: %w", err)
+	}
+	return oldValue.Seen, nil
+}
+
+// ResetSeen resets all changes to the "seen" field.
+func (m *KnowledgeMentionMutation) ResetSeen() {
+	m.seen = nil
+}
+
+// ClearDocument clears the "document" edge to the KnowledgeDocument entity.
+func (m *KnowledgeMentionMutation) ClearDocument() {
+	m.cleareddocument = true
+	m.clearedFields[knowledgemention.FieldDocumentID] = struct{}{}
+}
+
+// DocumentCleared reports if the "document" edge to the KnowledgeDocument entity was cleared.
+func (m *KnowledgeMentionMutation) DocumentCleared() bool {
+	return m.cleareddocument
+}
+
+// DocumentIDs returns the "document" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DocumentID instead. It exists only for internal usage by the builders.
+func (m *KnowledgeMentionMutation) DocumentIDs() (ids []string) {
+	if id := m.document; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDocument resets all changes to the "document" edge.
+func (m *KnowledgeMentionMutation) ResetDocument() {
+	m.document = nil
+	m.cleareddocument = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *KnowledgeMentionMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[knowledgemention.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *KnowledgeMentionMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *KnowledgeMentionMutation) UserIDs() (ids []string) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *KnowledgeMentionMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the KnowledgeMentionMutation builder.
+func (m *KnowledgeMentionMutation) Where(ps ...predicate.KnowledgeMention) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the KnowledgeMentionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *KnowledgeMentionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.KnowledgeMention, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *KnowledgeMentionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *KnowledgeMentionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (KnowledgeMention).
+func (m *KnowledgeMentionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *KnowledgeMentionMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.created_at != nil {
+		fields = append(fields, knowledgemention.FieldCreatedAt)
+	}
+	if m.document != nil {
+		fields = append(fields, knowledgemention.FieldDocumentID)
+	}
+	if m.user != nil {
+		fields = append(fields, knowledgemention.FieldUserID)
+	}
+	if m.seen != nil {
+		fields = append(fields, knowledgemention.FieldSeen)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *KnowledgeMentionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case knowledgemention.FieldCreatedAt:
+		return m.CreatedAt()
+	case knowledgemention.FieldDocumentID:
+		return m.DocumentID()
+	case knowledgemention.FieldUserID:
+		return m.UserID()
+	case knowledgemention.FieldSeen:
+		return m.Seen()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *KnowledgeMentionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case knowledgemention.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case knowledgemention.FieldDocumentID:
+		return m.OldDocumentID(ctx)
+	case knowledgemention.FieldUserID:
+		return m.OldUserID(ctx)
+	case knowledgemention.FieldSeen:
+		return m.OldSeen(ctx)
+	}
+	return nil, fmt.Errorf("unknown KnowledgeMention field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KnowledgeMentionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case knowledgemention.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case knowledgemention.FieldDocumentID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentID(v)
+		return nil
+	case knowledgemention.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case knowledgemention.FieldSeen:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeen(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KnowledgeMention field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *KnowledgeMentionMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *KnowledgeMentionMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KnowledgeMentionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown KnowledgeMention numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *KnowledgeMentionMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *KnowledgeMentionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *KnowledgeMentionMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown KnowledgeMention nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *KnowledgeMentionMutation) ResetField(name string) error {
+	switch name {
+	case knowledgemention.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case knowledgemention.FieldDocumentID:
+		m.ResetDocumentID()
+		return nil
+	case knowledgemention.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case knowledgemention.FieldSeen:
+		m.ResetSeen()
+		return nil
+	}
+	return fmt.Errorf("unknown KnowledgeMention field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *KnowledgeMentionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.document != nil {
+		edges = append(edges, knowledgemention.EdgeDocument)
+	}
+	if m.user != nil {
+		edges = append(edges, knowledgemention.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *KnowledgeMentionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case knowledgemention.EdgeDocument:
+		if id := m.document; id != nil {
+			return []ent.Value{*id}
+		}
+	case knowledgemention.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *KnowledgeMentionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *KnowledgeMentionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *KnowledgeMentionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.cleareddocument {
+		edges = append(edges, knowledgemention.EdgeDocument)
+	}
+	if m.cleareduser {
+		edges = append(edges, knowledgemention.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *KnowledgeMentionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case knowledgemention.EdgeDocument:
+		return m.cleareddocument
+	case knowledgemention.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *KnowledgeMentionMutation) ClearEdge(name string) error {
+	switch name {
+	case knowledgemention.EdgeDocument:
+		m.ClearDocument()
+		return nil
+	case knowledgemention.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown KnowledgeMention unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *KnowledgeMentionMutation) ResetEdge(name string) error {
+	switch name {
+	case knowledgemention.EdgeDocument:
+		m.ResetDocument()
+		return nil
+	case knowledgemention.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown KnowledgeMention edge %s", name)
 }
 
 // KnowledgeProposalMutation represents an operation that mutates the KnowledgeProposal nodes in the graph.
@@ -18481,6 +17876,7 @@ type KnowledgeSpaceMutation struct {
 	created_at          *time.Time
 	team_id             *string
 	name                *string
+	description         *string
 	reading             *knowledgespace.Reading
 	created_by          *string
 	templates_folder_id *string
@@ -18704,6 +18100,55 @@ func (m *KnowledgeSpaceMutation) ResetName() {
 	m.name = nil
 }
 
+// SetDescription sets the "description" field.
+func (m *KnowledgeSpaceMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *KnowledgeSpaceMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the KnowledgeSpace entity.
+// If the KnowledgeSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeSpaceMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *KnowledgeSpaceMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[knowledgespace.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *KnowledgeSpaceMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[knowledgespace.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *KnowledgeSpaceMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, knowledgespace.FieldDescription)
+}
+
 // SetReading sets the "reading" field.
 func (m *KnowledgeSpaceMutation) SetReading(k knowledgespace.Reading) {
 	m.reading = &k
@@ -18918,7 +18363,7 @@ func (m *KnowledgeSpaceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KnowledgeSpaceMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, knowledgespace.FieldCreatedAt)
 	}
@@ -18927,6 +18372,9 @@ func (m *KnowledgeSpaceMutation) Fields() []string {
 	}
 	if m.name != nil {
 		fields = append(fields, knowledgespace.FieldName)
+	}
+	if m.description != nil {
+		fields = append(fields, knowledgespace.FieldDescription)
 	}
 	if m.reading != nil {
 		fields = append(fields, knowledgespace.FieldReading)
@@ -18957,6 +18405,8 @@ func (m *KnowledgeSpaceMutation) Field(name string) (ent.Value, bool) {
 		return m.TeamID()
 	case knowledgespace.FieldName:
 		return m.Name()
+	case knowledgespace.FieldDescription:
+		return m.Description()
 	case knowledgespace.FieldReading:
 		return m.Reading()
 	case knowledgespace.FieldCreatedBy:
@@ -18982,6 +18432,8 @@ func (m *KnowledgeSpaceMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldTeamID(ctx)
 	case knowledgespace.FieldName:
 		return m.OldName(ctx)
+	case knowledgespace.FieldDescription:
+		return m.OldDescription(ctx)
 	case knowledgespace.FieldReading:
 		return m.OldReading(ctx)
 	case knowledgespace.FieldCreatedBy:
@@ -19021,6 +18473,13 @@ func (m *KnowledgeSpaceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetName(v)
+		return nil
+	case knowledgespace.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
 		return nil
 	case knowledgespace.FieldReading:
 		v, ok := value.(knowledgespace.Reading)
@@ -19086,7 +18545,11 @@ func (m *KnowledgeSpaceMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *KnowledgeSpaceMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(knowledgespace.FieldDescription) {
+		fields = append(fields, knowledgespace.FieldDescription)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -19099,6 +18562,11 @@ func (m *KnowledgeSpaceMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *KnowledgeSpaceMutation) ClearField(name string) error {
+	switch name {
+	case knowledgespace.FieldDescription:
+		m.ClearDescription()
+		return nil
+	}
 	return fmt.Errorf("unknown KnowledgeSpace nullable field %s", name)
 }
 
@@ -19114,6 +18582,9 @@ func (m *KnowledgeSpaceMutation) ResetField(name string) error {
 		return nil
 	case knowledgespace.FieldName:
 		m.ResetName()
+		return nil
+	case knowledgespace.FieldDescription:
+		m.ResetDescription()
 		return nil
 	case knowledgespace.FieldReading:
 		m.ResetReading()
@@ -20533,32 +20004,33 @@ func (m *KnowledgeVersionMutation) ResetEdge(name string) error {
 // LoopMutation represents an operation that mutates the Loop nodes in the graph.
 type LoopMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	created_at    *time.Time
-	updated_at    *time.Time
-	team_id       *string
-	owner_id      *string
-	kind          *loop.Kind
-	title         *string
-	audience      *loop.Audience
-	state         *loop.State
-	subject_type  *loop.SubjectType
-	subject_id    *string
-	closed_at     *time.Time
-	archived_at   *time.Time
-	due_at        *time.Time
-	brief         *string
-	digest        *string
-	actor         *loop.Actor
-	client        *loop.Client
-	computer      *string
-	session_id    *string
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Loop, error)
-	predicates    []predicate.Loop
+	op               Op
+	typ              string
+	id               *string
+	created_at       *time.Time
+	updated_at       *time.Time
+	team_id          *string
+	owner_id         *string
+	kind             *loop.Kind
+	title            *string
+	audience         *loop.Audience
+	state            *loop.State
+	subject_type     *loop.SubjectType
+	subject_id       *string
+	subject_location **schema.PageLocation
+	closed_at        *time.Time
+	archived_at      *time.Time
+	due_at           *time.Time
+	brief            *string
+	digest           *string
+	actor            *loop.Actor
+	client           *loop.Client
+	computer         *string
+	session_id       *string
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*Loop, error)
+	predicates       []predicate.Loop
 }
 
 var _ ent.Mutation = (*LoopMutation)(nil)
@@ -21025,6 +20497,55 @@ func (m *LoopMutation) ResetSubjectID() {
 	m.subject_id = nil
 }
 
+// SetSubjectLocation sets the "subject_location" field.
+func (m *LoopMutation) SetSubjectLocation(sl *schema.PageLocation) {
+	m.subject_location = &sl
+}
+
+// SubjectLocation returns the value of the "subject_location" field in the mutation.
+func (m *LoopMutation) SubjectLocation() (r *schema.PageLocation, exists bool) {
+	v := m.subject_location
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubjectLocation returns the old "subject_location" field's value of the Loop entity.
+// If the Loop object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopMutation) OldSubjectLocation(ctx context.Context) (v *schema.PageLocation, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubjectLocation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubjectLocation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubjectLocation: %w", err)
+	}
+	return oldValue.SubjectLocation, nil
+}
+
+// ClearSubjectLocation clears the value of the "subject_location" field.
+func (m *LoopMutation) ClearSubjectLocation() {
+	m.subject_location = nil
+	m.clearedFields[loop.FieldSubjectLocation] = struct{}{}
+}
+
+// SubjectLocationCleared returns if the "subject_location" field was cleared in this mutation.
+func (m *LoopMutation) SubjectLocationCleared() bool {
+	_, ok := m.clearedFields[loop.FieldSubjectLocation]
+	return ok
+}
+
+// ResetSubjectLocation resets all changes to the "subject_location" field.
+func (m *LoopMutation) ResetSubjectLocation() {
+	m.subject_location = nil
+	delete(m.clearedFields, loop.FieldSubjectLocation)
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (m *LoopMutation) SetClosedAt(t time.Time) {
 	m.closed_at = &t
@@ -21448,7 +20969,7 @@ func (m *LoopMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LoopMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, loop.FieldCreatedAt)
 	}
@@ -21478,6 +20999,9 @@ func (m *LoopMutation) Fields() []string {
 	}
 	if m.subject_id != nil {
 		fields = append(fields, loop.FieldSubjectID)
+	}
+	if m.subject_location != nil {
+		fields = append(fields, loop.FieldSubjectLocation)
 	}
 	if m.closed_at != nil {
 		fields = append(fields, loop.FieldClosedAt)
@@ -21534,6 +21058,8 @@ func (m *LoopMutation) Field(name string) (ent.Value, bool) {
 		return m.SubjectType()
 	case loop.FieldSubjectID:
 		return m.SubjectID()
+	case loop.FieldSubjectLocation:
+		return m.SubjectLocation()
 	case loop.FieldClosedAt:
 		return m.ClosedAt()
 	case loop.FieldArchivedAt:
@@ -21581,6 +21107,8 @@ func (m *LoopMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldSubjectType(ctx)
 	case loop.FieldSubjectID:
 		return m.OldSubjectID(ctx)
+	case loop.FieldSubjectLocation:
+		return m.OldSubjectLocation(ctx)
 	case loop.FieldClosedAt:
 		return m.OldClosedAt(ctx)
 	case loop.FieldArchivedAt:
@@ -21678,6 +21206,13 @@ func (m *LoopMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSubjectID(v)
 		return nil
+	case loop.FieldSubjectLocation:
+		v, ok := value.(*schema.PageLocation)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubjectLocation(v)
+		return nil
 	case loop.FieldClosedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -21771,6 +21306,9 @@ func (m *LoopMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *LoopMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(loop.FieldSubjectLocation) {
+		fields = append(fields, loop.FieldSubjectLocation)
+	}
 	if m.FieldCleared(loop.FieldClosedAt) {
 		fields = append(fields, loop.FieldClosedAt)
 	}
@@ -21800,6 +21338,9 @@ func (m *LoopMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *LoopMutation) ClearField(name string) error {
 	switch name {
+	case loop.FieldSubjectLocation:
+		m.ClearSubjectLocation()
+		return nil
 	case loop.FieldClosedAt:
 		m.ClearClosedAt()
 		return nil
@@ -21852,6 +21393,9 @@ func (m *LoopMutation) ResetField(name string) error {
 		return nil
 	case loop.FieldSubjectID:
 		m.ResetSubjectID()
+		return nil
+	case loop.FieldSubjectLocation:
+		m.ResetSubjectLocation()
 		return nil
 	case loop.FieldClosedAt:
 		m.ResetClosedAt()
@@ -21935,33 +21479,34 @@ func (m *LoopMutation) ResetEdge(name string) error {
 // LoopDraftMutation represents an operation that mutates the LoopDraft nodes in the graph.
 type LoopDraftMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	created_at    *time.Time
-	updated_at    *time.Time
-	team_id       *string
-	user_id       *string
-	loop_id       *string
-	kind          *loopdraft.Kind
-	title         *string
-	body          *string
-	to            *[]string
-	appendto      []string
-	everyone      *bool
-	subject_type  *loopdraft.SubjectType
-	subject_id    *string
-	refs          *[]string
-	appendrefs    []string
-	due_at        *time.Time
-	actor         *loopdraft.Actor
-	client        *loopdraft.Client
-	computer      *string
-	session_id    *string
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*LoopDraft, error)
-	predicates    []predicate.LoopDraft
+	op               Op
+	typ              string
+	id               *string
+	created_at       *time.Time
+	updated_at       *time.Time
+	team_id          *string
+	user_id          *string
+	loop_id          *string
+	kind             *loopdraft.Kind
+	title            *string
+	body             *string
+	to               *[]string
+	appendto         []string
+	everyone         *bool
+	subject_type     *loopdraft.SubjectType
+	subject_id       *string
+	subject_location **schema.PageLocation
+	refs             *[]string
+	appendrefs       []string
+	due_at           *time.Time
+	actor            *loopdraft.Actor
+	client           *loopdraft.Client
+	computer         *string
+	session_id       *string
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*LoopDraft, error)
+	predicates       []predicate.LoopDraft
 }
 
 var _ ent.Mutation = (*LoopDraftMutation)(nil)
@@ -22529,6 +22074,55 @@ func (m *LoopDraftMutation) ResetSubjectID() {
 	m.subject_id = nil
 }
 
+// SetSubjectLocation sets the "subject_location" field.
+func (m *LoopDraftMutation) SetSubjectLocation(sl *schema.PageLocation) {
+	m.subject_location = &sl
+}
+
+// SubjectLocation returns the value of the "subject_location" field in the mutation.
+func (m *LoopDraftMutation) SubjectLocation() (r *schema.PageLocation, exists bool) {
+	v := m.subject_location
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubjectLocation returns the old "subject_location" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldSubjectLocation(ctx context.Context) (v *schema.PageLocation, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubjectLocation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubjectLocation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubjectLocation: %w", err)
+	}
+	return oldValue.SubjectLocation, nil
+}
+
+// ClearSubjectLocation clears the value of the "subject_location" field.
+func (m *LoopDraftMutation) ClearSubjectLocation() {
+	m.subject_location = nil
+	m.clearedFields[loopdraft.FieldSubjectLocation] = struct{}{}
+}
+
+// SubjectLocationCleared returns if the "subject_location" field was cleared in this mutation.
+func (m *LoopDraftMutation) SubjectLocationCleared() bool {
+	_, ok := m.clearedFields[loopdraft.FieldSubjectLocation]
+	return ok
+}
+
+// ResetSubjectLocation resets all changes to the "subject_location" field.
+func (m *LoopDraftMutation) ResetSubjectLocation() {
+	m.subject_location = nil
+	delete(m.clearedFields, loopdraft.FieldSubjectLocation)
+}
+
 // SetRefs sets the "refs" field.
 func (m *LoopDraftMutation) SetRefs(s []string) {
 	m.refs = &s
@@ -22821,7 +22415,7 @@ func (m *LoopDraftMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LoopDraftMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, loopdraft.FieldCreatedAt)
 	}
@@ -22857,6 +22451,9 @@ func (m *LoopDraftMutation) Fields() []string {
 	}
 	if m.subject_id != nil {
 		fields = append(fields, loopdraft.FieldSubjectID)
+	}
+	if m.subject_location != nil {
+		fields = append(fields, loopdraft.FieldSubjectLocation)
 	}
 	if m.refs != nil {
 		fields = append(fields, loopdraft.FieldRefs)
@@ -22908,6 +22505,8 @@ func (m *LoopDraftMutation) Field(name string) (ent.Value, bool) {
 		return m.SubjectType()
 	case loopdraft.FieldSubjectID:
 		return m.SubjectID()
+	case loopdraft.FieldSubjectLocation:
+		return m.SubjectLocation()
 	case loopdraft.FieldRefs:
 		return m.Refs()
 	case loopdraft.FieldDueAt:
@@ -22953,6 +22552,8 @@ func (m *LoopDraftMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldSubjectType(ctx)
 	case loopdraft.FieldSubjectID:
 		return m.OldSubjectID(ctx)
+	case loopdraft.FieldSubjectLocation:
+		return m.OldSubjectLocation(ctx)
 	case loopdraft.FieldRefs:
 		return m.OldRefs(ctx)
 	case loopdraft.FieldDueAt:
@@ -23058,6 +22659,13 @@ func (m *LoopDraftMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSubjectID(v)
 		return nil
+	case loopdraft.FieldSubjectLocation:
+		v, ok := value.(*schema.PageLocation)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubjectLocation(v)
+		return nil
 	case loopdraft.FieldRefs:
 		v, ok := value.([]string)
 		if !ok {
@@ -23133,6 +22741,9 @@ func (m *LoopDraftMutation) ClearedFields() []string {
 	if m.FieldCleared(loopdraft.FieldTo) {
 		fields = append(fields, loopdraft.FieldTo)
 	}
+	if m.FieldCleared(loopdraft.FieldSubjectLocation) {
+		fields = append(fields, loopdraft.FieldSubjectLocation)
+	}
 	if m.FieldCleared(loopdraft.FieldRefs) {
 		fields = append(fields, loopdraft.FieldRefs)
 	}
@@ -23155,6 +22766,9 @@ func (m *LoopDraftMutation) ClearField(name string) error {
 	switch name {
 	case loopdraft.FieldTo:
 		m.ClearTo()
+		return nil
+	case loopdraft.FieldSubjectLocation:
+		m.ClearSubjectLocation()
 		return nil
 	case loopdraft.FieldRefs:
 		m.ClearRefs()
@@ -23205,6 +22819,9 @@ func (m *LoopDraftMutation) ResetField(name string) error {
 		return nil
 	case loopdraft.FieldSubjectID:
 		m.ResetSubjectID()
+		return nil
+	case loopdraft.FieldSubjectLocation:
+		m.ResetSubjectLocation()
 		return nil
 	case loopdraft.FieldRefs:
 		m.ResetRefs()
@@ -38935,7 +38552,6 @@ type TeamConfigMutation struct {
 	kind                   *teamconfig.Kind
 	name                   *string
 	model_id               *string
-	builtin                *string
 	data                   *json.RawMessage
 	appenddata             json.RawMessage
 	route_owner            *string
@@ -39286,55 +38902,6 @@ func (m *TeamConfigMutation) ModelIDCleared() bool {
 func (m *TeamConfigMutation) ResetModelID() {
 	m.model_id = nil
 	delete(m.clearedFields, teamconfig.FieldModelID)
-}
-
-// SetBuiltin sets the "builtin" field.
-func (m *TeamConfigMutation) SetBuiltin(s string) {
-	m.builtin = &s
-}
-
-// Builtin returns the value of the "builtin" field in the mutation.
-func (m *TeamConfigMutation) Builtin() (r string, exists bool) {
-	v := m.builtin
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldBuiltin returns the old "builtin" field's value of the TeamConfig entity.
-// If the TeamConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TeamConfigMutation) OldBuiltin(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldBuiltin is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldBuiltin requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldBuiltin: %w", err)
-	}
-	return oldValue.Builtin, nil
-}
-
-// ClearBuiltin clears the value of the "builtin" field.
-func (m *TeamConfigMutation) ClearBuiltin() {
-	m.builtin = nil
-	m.clearedFields[teamconfig.FieldBuiltin] = struct{}{}
-}
-
-// BuiltinCleared returns if the "builtin" field was cleared in this mutation.
-func (m *TeamConfigMutation) BuiltinCleared() bool {
-	_, ok := m.clearedFields[teamconfig.FieldBuiltin]
-	return ok
-}
-
-// ResetBuiltin resets all changes to the "builtin" field.
-func (m *TeamConfigMutation) ResetBuiltin() {
-	m.builtin = nil
-	delete(m.clearedFields, teamconfig.FieldBuiltin)
 }
 
 // SetData sets the "data" field.
@@ -39741,7 +39308,7 @@ func (m *TeamConfigMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TeamConfigMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, teamconfig.FieldCreatedAt)
 	}
@@ -39759,9 +39326,6 @@ func (m *TeamConfigMutation) Fields() []string {
 	}
 	if m.model_id != nil {
 		fields = append(fields, teamconfig.FieldModelID)
-	}
-	if m.builtin != nil {
-		fields = append(fields, teamconfig.FieldBuiltin)
 	}
 	if m.data != nil {
 		fields = append(fields, teamconfig.FieldData)
@@ -39807,8 +39371,6 @@ func (m *TeamConfigMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case teamconfig.FieldModelID:
 		return m.ModelID()
-	case teamconfig.FieldBuiltin:
-		return m.Builtin()
 	case teamconfig.FieldData:
 		return m.Data()
 	case teamconfig.FieldRouteOwner:
@@ -39846,8 +39408,6 @@ func (m *TeamConfigMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldName(ctx)
 	case teamconfig.FieldModelID:
 		return m.OldModelID(ctx)
-	case teamconfig.FieldBuiltin:
-		return m.OldBuiltin(ctx)
 	case teamconfig.FieldData:
 		return m.OldData(ctx)
 	case teamconfig.FieldRouteOwner:
@@ -39914,13 +39474,6 @@ func (m *TeamConfigMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetModelID(v)
-		return nil
-	case teamconfig.FieldBuiltin:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetBuiltin(v)
 		return nil
 	case teamconfig.FieldData:
 		v, ok := value.(json.RawMessage)
@@ -40038,9 +39591,6 @@ func (m *TeamConfigMutation) ClearedFields() []string {
 	if m.FieldCleared(teamconfig.FieldModelID) {
 		fields = append(fields, teamconfig.FieldModelID)
 	}
-	if m.FieldCleared(teamconfig.FieldBuiltin) {
-		fields = append(fields, teamconfig.FieldBuiltin)
-	}
 	return fields
 }
 
@@ -40057,9 +39607,6 @@ func (m *TeamConfigMutation) ClearField(name string) error {
 	switch name {
 	case teamconfig.FieldModelID:
 		m.ClearModelID()
-		return nil
-	case teamconfig.FieldBuiltin:
-		m.ClearBuiltin()
 		return nil
 	}
 	return fmt.Errorf("unknown TeamConfig nullable field %s", name)
@@ -40086,9 +39633,6 @@ func (m *TeamConfigMutation) ResetField(name string) error {
 		return nil
 	case teamconfig.FieldModelID:
 		m.ResetModelID()
-		return nil
-	case teamconfig.FieldBuiltin:
-		m.ResetBuiltin()
 		return nil
 	case teamconfig.FieldData:
 		m.ResetData()

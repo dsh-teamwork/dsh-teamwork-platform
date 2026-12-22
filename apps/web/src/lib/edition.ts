@@ -5,10 +5,10 @@
  */
 
 import type { LucideIcon } from 'lucide-react';
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, ReactNode, RefObject } from 'react';
 import type { RouteObject } from 'react-router';
 
-import type { Team, TeamSummary } from '@/lib/api';
+import type { Schemas, Team, TeamSummary } from '@/lib/api';
 import type { Locale } from '@/lib/locale';
 
 /** The console's navigation groups: Workspace for everyone, the others Team management's, for the team's admin alone (ADR 0077). */
@@ -31,12 +31,16 @@ export interface TeamPage {
    * members' DSHs), Members, Spend and Settings (ADR 0043, 0077).
    */
   group: TeamGroup;
+  /** Handle the Home page assistant link when visible. */
+  homeAssistant?: boolean;
+  personal?: boolean;
+  navName?: { subscribe: (listener: () => void) => () => void; read: (team: Team) => string };
   /**
    * Whether the entry is listed in this team, for a page some teams have
    * (an edition's per-team switch); omitted, it is listed in every team. The
    * page itself still answers what its API allows: this is navigation only.
    */
-  visible?: (team: Team) => Promise<boolean>;
+  visible?: (team: Team, account: string) => Promise<boolean>;
   /**
    * Whether the page fills the whole area beside the sidebar (below the top
    * bar on a phone), edge to edge, full height and without the console's
@@ -51,6 +55,12 @@ export interface TeamPage {
    * only while that is shown.
    */
   subnav?: ComponentType<SubnavProps>;
+  /**
+   * How many the page holds, for a page in Team resources: the team overview
+   * shows it beside the models, presets, plugins and skills, opening the page.
+   * Omitted, or failing, the overview leaves the page out.
+   */
+  count?: (team: Team) => Promise<number>;
 }
 
 /**
@@ -158,3 +168,71 @@ export interface EditionSecurity {
 let security: EditionSecurity | undefined;
 export const editionSecurity = () => security;
 export function setEditionSecurity(value: EditionSecurity | undefined) { security = value; }
+
+/** The artifact and the version an edition's artifact slot is drawn for. */
+export interface ArtifactSlotProps {
+  teamId: string;
+  artifact: Schemas['ArtifactDetail'];
+  /** The version shown. */
+  version: number;
+}
+
+/**
+ * What an edition adds to an artifact's view (docs/tech/artifacts.md, "What an edition may add"): the open edition
+ * adds nothing, and the viewer and stage are as they are.
+ */
+export interface EditionArtifacts {
+  /**
+   * Wraps every frame that shows a version, beside a conversation and on the stage: it renders `children`, the
+   * frame, where the frame goes, and reaches the page through `frame` (its runtime's port, ADR 0111). Anything it
+   * draws over the page it positions itself; the frame keeps the layout it was given. On the stage, where the rail
+   * is, `openTab` opens the rail at one of the edition's own tabs and `reload` reads the artifact again, so a version
+   * added meanwhile is shown; beside a conversation both are unset.
+   */
+  frame?: ComponentType<ArtifactSlotProps & {
+    frame: RefObject<HTMLIFrameElement | null>;
+    openTab?: (id: string) => void;
+    reload?: () => void;
+    children: ReactNode;
+  }>;
+  /** Tabs in the stage's rail, after the open one; with none the rail has no tabs. */
+  useRail?: (props: { teamId: string; artifactId: string }) => readonly ArtifactRailTab[];
+  /** Additional detail for the displayed version. */
+  details?: ComponentType<ArtifactSlotProps>;
+  /** Drawn in the stage's header, before its own buttons. */
+  header?: ComponentType<ArtifactSlotProps & { openTab: (id: string) => void }>;
+}
+
+export interface ArtifactRailTab {
+  id: string;
+  labels: Record<Locale, string>;
+  element: ComponentType<ArtifactSlotProps>;
+}
+
+let artifacts: EditionArtifacts = {};
+
+export const editionArtifacts = () => artifacts;
+
+export function setEditionArtifacts(value: EditionArtifacts | undefined) {
+  artifacts = value ?? {};
+}
+
+export interface KnowledgeAskProps {
+  teamId: string;
+  source: { type: 'space'; id: string } | { type: 'document'; id: string; version: number; quote?: string; anchor?: string };
+  note: string;
+}
+
+let knowledgeAsk: ComponentType<KnowledgeAskProps> | undefined;
+export const editionKnowledgeAsk = () => knowledgeAsk;
+export function setEditionKnowledgeAsk(value: ComponentType<KnowledgeAskProps> | undefined) { knowledgeAsk = value; }
+
+export interface LoopAskProps {
+  teamId: string;
+  loop: { id: string; title: string };
+  subject: { type: 'artifact' | 'document'; id: string; version: number; title: string };
+}
+
+let loopAsk: ComponentType<LoopAskProps> | undefined;
+export const editionLoopAsk = () => loopAsk;
+export function setEditionLoopAsk(value: ComponentType<LoopAskProps> | undefined) { loopAsk = value; }

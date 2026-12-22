@@ -1,4 +1,4 @@
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, MessageSquare } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -6,8 +6,9 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { cn } from '@/lib/utils';
 
 /** Copy and event-time actions shared by user and assistant messages. */
-export function MessageActions({ text, createdAt, className }: { text: string; createdAt?: string; className?: string }) {
+export function MessageActions({ text, createdAt, className, onLoop }: { text: string; createdAt?: string; className?: string; onLoop?: () => void }) {
   const t = useTranslations('team.dsh');
+  const loops = useTranslations('team.loops');
   const format = useFormatter();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -33,6 +34,7 @@ export function MessageActions({ text, createdAt, className }: { text: string; c
       >
         {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       </button>
+      {onLoop && <button type="button" aria-label={loops('startLoop')} title={loops('startLoop')} onClick={onLoop}><MessageSquare aria-hidden /></button>}
     </div>
   );
 }

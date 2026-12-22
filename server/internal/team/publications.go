@@ -16,7 +16,7 @@ import (
 )
 
 func recordRevision(ctx context.Context, db *ent.Client, c *ent.TeamConfig, author, reviewer, note, source string) error {
-	return db.ConfigRevision.Create().SetTeamID(c.TeamID).SetConfigID(c.ID).SetVersion(c.Version).SetKind(configrevision.Kind(c.Kind)).SetName(c.Name).SetData(c.Data).SetAuthorID(author).SetReviewerID(reviewer).SetNote(note).SetSource(configrevision.Source(source)).SetBuiltin(builtinName(c.Builtin)).Exec(ctx)
+	return db.ConfigRevision.Create().SetTeamID(c.TeamID).SetConfigID(c.ID).SetVersion(c.Version).SetKind(configrevision.Kind(c.Kind)).SetName(c.Name).SetData(c.Data).SetAuthorID(author).SetReviewerID(reviewer).SetNote(note).SetSource(configrevision.Source(source)).Exec(ctx)
 }
 
 // publish is called only inside a transaction, after membership has been checked.
@@ -37,7 +37,6 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 		}
 	}
 	version := 1
-	restoredBuiltin := ""
 	if current != nil {
 		if current.RouteOwner != "" || (current.AssetArchived && (!reactivate || !current.AssetOwnerWithdrawn)) || (current.AssetOwnerID != "" && current.AssetOwnerID != assetOwner) {
 			return nil, wire.E(http.StatusForbidden, "config_owned")
@@ -98,7 +97,6 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 					return nil, wire.E(http.StatusConflict, "config_conflict")
 				}
 				version = last.Version + 1
-				restoredBuiltin = last.Builtin
 			}
 		}
 		create := s.DB.TeamConfig.Create().SetTeamID(teamID).SetKind(teamconfig.Kind(in.Kind)).SetName(in.Name).SetData(in.Canonical()).SetVersion(version)
@@ -111,9 +109,6 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 		}
 		if assetOwner != "" {
 			create.SetAssetOwnerID(assetOwner)
-		}
-		if restoredBuiltin != "" {
-			create.SetBuiltin(restoredBuiltin)
 		}
 		if configID != "" {
 			create.SetID(configID)
@@ -148,16 +143,13 @@ func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, confi
 		return ConfigView{}, err
 	}
 	// An icon is read before the transaction, since it may wait on the npm
-	// registry or an MCP server, and replaces whatever the caller sent (ADR 0104).
+	// registry, and replaces whatever the caller sent (ADR 0104).
 	switch {
 	case in.Plugin != nil:
 		s.pluginFacts(ctx, teamID, configID, in.Plugin)
 		in.Data = in.Canonical()
 	case in.Skill != nil:
 		in.Skill.Icon = s.skillIcon(ctx, teamID, configID, in.Skill)
-		in.Data = in.Canonical()
-	case in.Mcp != nil:
-		in.Mcp.Icon = s.mcpIcon(ctx, teamID, configID, in.Mcp)
 		in.Data = in.Canonical()
 	}
 	tx, err := s.DB.Tx(ctx)

@@ -200,21 +200,14 @@ async function dshFlows({ out, state, c, L, dshUrl, work }) {
   await dsh.keyboard.press('Escape');
   console.log('  paired');
 
-  // A new session on the computer, from the browser: the team workspace, team assistant and first message.
+  // A new session on the computer, from the browser: the team workspace, DSH's default preset and a first message.
   await web.bringToFront();
   await web.reload();
   await web.waitForTimeout(5000);
-  await web.getByText(L.presetMenu).first().click();
-  await web.getByText(new RegExp(L.assistant)).last().click();
   await web.locator('main textarea, main [contenteditable=true]').first().click();
   await web.keyboard.type(L.sessionPrompt, { delay: 15 });
   await web.waitForTimeout(800);
   await still(web, out, 'my-dsh-new-session');
-
-  await dsh.bringToFront();
-  await dsh.getByText(L.presetsTab, { exact: true }).first().click();
-  await dsh.waitForTimeout(2500);
-  await still(dsh, out, 'panel-presets');
 
   const [dshVideo, tabVideo, webVideo] = [dsh, tab, web].map((p) => p.video());
   await context.close();
@@ -238,7 +231,8 @@ async function consoleShots({ out, state, L }) {
   const shots = [
     { name: 'home', path: `${T}/home` },
     { name: 'plugin-authorize', who: 'bo', size: [1200, 760], crop: 'main', path: `/plugin?challenge=${createHash('sha256').update('docs').digest('base64url')}&redirect_uri=${encodeURIComponent('http://127.0.0.1:43117/callback')}` },
-    { name: 'knowledge-home', path: `${T}/knowledge/spaces/${state.spaces[0]}` },
+    { name: 'knowledge-home', path: `${T}/knowledge` },
+    { name: 'knowledge-space', path: `${T}/knowledge/spaces/${state.spaces[0]}` },
     { name: 'knowledge-editor', path: `${T}/knowledge/${doc}` },
     { name: 'loop-detail', path: `${T}/loops/${state.loops.review}` },
     { name: 'artifact', path: `${T}/artifacts/${state.artifact}` },
@@ -250,7 +244,6 @@ async function consoleShots({ out, state, L }) {
       },
     },
     { name: 'budgets', path: `${T}/budgets` },
-    { name: 'presets', path: `${T}/presets` },
     { name: 'join-requests', path: `${T}/members` },
   ];
   const browser = await chromium.launch();

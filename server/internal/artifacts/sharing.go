@@ -2,9 +2,11 @@ package artifacts
 
 import (
 	"context"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -74,25 +76,9 @@ func (s *Service) governedAccess(ctx context.Context, c Caller, teamID, artifact
 
 func notOwner() error { return wire.E(http.StatusForbidden, "artifact_not_owner") }
 
-// admitted is who a sharing lets read besides the owner: nil with all=true
-// for the whole team.
-func (s *Service) admitted(ctx context.Context, p *ent.Artifact) (ids map[string]bool, all bool, err error) {
-	switch p.Sharing {
-	case artifact.SharingTeam:
-		return nil, true, nil
-	case artifact.SharingMembers:
-		rows, err := s.DB.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).All(ctx)
-		if err != nil {
-			return nil, false, err
-		}
-		ids = map[string]bool{}
-		for _, r := range rows {
-			ids[r.UserID] = true
-		}
-		return ids, false, nil
-	}
-	return map[string]bool{}, false, nil
-}
+// Reserve the Unix epoch for access retained when a team share is narrowed.
+// It predates every artifact, so it neither bumps the list nor signals a new grant.
+var retainedAccess = time.Unix(0, 0).UTC()
 
 // SetSharing sets an artifact's sharing: private, chosen members of its team, or
 // the whole team. The owner sets any; an admin only narrows it, admitting no
@@ -135,21 +121,7 @@ func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID s
 	default:
 		return invalid("private, members or team", "mode")
 	}
-	if r == admin {
-		before, all, err := s.admitted(ctx, p)
-		if err != nil {
-			return err
-		}
-		widened := in.Mode == "team" && !all
-		for id := range chosen {
-			widened = widened || (!all && !before[id])
-		}
-		if widened {
-			return wire.E(http.StatusForbidden, "artifact_sharing_widened")
-		}
-	}
-	before, err := s.reach(ctx, p)
-	if err != nil {
+	if err := s.guard(ctx, edition.ArtifactShare, teamID, p.ID, c.UserID); err != nil {
 		return err
 	}
 	after := in.Mode
@@ -157,23 +129,57 @@ func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID s
 		after = "members: " + strconv.Itoa(len(chosen))
 	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		if err := tx.Artifact.UpdateOneID(p.ID).Where(artifact.DeletedAtIsNil()).SetSharing(artifact.Sharing(in.Mode)).Exec(ctx); err != nil {
+		// Serialize edits on the artifact before checking what an admin can narrow.
+		err := tx.Artifact.UpdateOneID(p.ID).Where(artifact.DeletedAtIsNil(), artifact.SharingEQ(p.Sharing)).SetSharing(artifact.Sharing(in.Mode)).Exec(ctx)
+		if ent.IsNotFound(err) {
+			return wire.E(http.StatusConflict, "resource_changed")
+		}
+		if err != nil {
 			return err
 		}
-		if _, err := tx.ArtifactMember.Delete().Where(artifactmember.ArtifactID(p.ID)).Exec(ctx); err != nil {
+		current, err := tx.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).All(ctx)
+		if err != nil {
 			return err
+		}
+		before := string(p.Sharing)
+		if p.Sharing == artifact.SharingMembers {
+			before = "members: " + strconv.Itoa(len(current))
+		}
+		// Keep existing grants (including their original creation time and grantor).
+		var removed []string
+		for _, grant := range current {
+			if p.Sharing == artifact.SharingMembers && chosen[grant.UserID] {
+				delete(chosen, grant.UserID)
+			} else {
+				removed = append(removed, grant.ID)
+			}
+		}
+		if r == admin && p.Sharing != artifact.SharingTeam && (in.Mode == "team" || len(chosen) > 0) {
+			return wire.E(http.StatusForbidden, "artifact_sharing_widened")
+		}
+		if len(removed) > 0 {
+			if _, err := tx.ArtifactMember.Delete().Where(artifactmember.IDIn(removed...)).Exec(ctx); err != nil {
+				return err
+			}
 		}
 		if before != after {
 			if err := s.record(ctx, tx.Client(), c, p, teamactivity.ActionSharing, before, after); err != nil {
 				return err
 			}
 		}
+		if err := s.changed(ctx, tx, edition.ArtifactSharingChanged, teamID, p.ID, c.UserID, 0); err != nil {
+			return err
+		}
 		if len(chosen) == 0 {
 			return nil
 		}
 		rows := make([]*ent.ArtifactMemberCreate, 0, len(chosen))
+		at := s.now()
+		if p.Sharing == artifact.SharingTeam {
+			at = retainedAccess
+		}
 		for id := range chosen {
-			rows = append(rows, tx.ArtifactMember.Create().SetArtifactID(p.ID).SetUserID(id).SetAddedBy(c.UserID))
+			rows = append(rows, tx.ArtifactMember.Create().SetArtifactID(p.ID).SetUserID(id).SetAddedBy(c.UserID).SetCreatedAt(at))
 		}
 		return tx.ArtifactMember.CreateBulk(rows...).Exec(ctx)
 	})
@@ -195,6 +201,9 @@ func (s *Service) Rename(ctx context.Context, c Caller, teamID, artifactID, titl
 	if title == p.Title {
 		return nil
 	}
+	if err := s.guard(ctx, edition.ArtifactRename, teamID, p.ID, c.UserID); err != nil {
+		return err
+	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
 		if err := tx.Artifact.UpdateOneID(p.ID).Where(artifact.DeletedAtIsNil()).SetTitle(title).Exec(ctx); err != nil {
 			return err
@@ -213,6 +222,9 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 	if r != owner {
 		return Published{}, notOwner()
 	}
+	if err := s.guard(ctx, edition.ArtifactRestore, teamID, p.ID, c.UserID); err != nil {
+		return Published{}, err
+	}
 	old, err := s.version(ctx, p.ID, n)
 	if err != nil {
 		return Published{}, err
@@ -220,6 +232,24 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 	files, err := s.DB.ArtifactFile.Query().Where(artifactfile.VersionID(old.ID)).All(ctx)
 	if err != nil {
 		return Published{}, err
+	}
+	var check func(edition.SQLExecutor) error
+	if s.ManifestGuard != nil {
+		var data []byte
+		for _, f := range files {
+			if f.Path == "artifact.json" {
+				data, err = s.File(ctx, c.UserID, teamID, p.ID, n, f.Path)
+				if err != nil {
+					return Published{}, err
+				}
+				break
+			}
+		}
+		w := edition.ArtifactWrite{Kind: edition.ArtifactRestore, TeamID: teamID, ArtifactID: p.ID, UserID: c.UserID}
+		check, err = s.ManifestGuard(ctx, w, data)
+		if err != nil {
+			return Published{}, err
+		}
 	}
 	next := p.CurrentVersion + 1
 	at := s.now()
@@ -230,6 +260,11 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 		}
 		if err != nil {
 			return err
+		}
+		if check != nil {
+			if err := check(tx.Client()); err != nil {
+				return err
+			}
 		}
 		v, err := tx.ArtifactVersion.Create().SetArtifactID(p.ID).SetNumber(next).SetAuthorID(c.UserID).SetSize(old.Size).
 			SetActor(artifactversion.Actor(c.Origin.Actor)).SetClient(artifactversion.Client(c.Origin.Client)).
@@ -242,7 +277,10 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 		for i, f := range files {
 			rows[i] = tx.ArtifactFile.Create().SetVersionID(v.ID).SetTeamID(teamID).SetPath(f.Path).SetContentType(f.ContentType).SetSize(f.Size).SetDigest(f.Digest)
 		}
-		return tx.ArtifactFile.CreateBulk(rows...).Exec(ctx)
+		if err := tx.ArtifactFile.CreateBulk(rows...).Exec(ctx); err != nil {
+			return err
+		}
+		return s.changed(ctx, tx, edition.ArtifactVersionAdded, teamID, p.ID, c.UserID, next)
 	})
 	if err != nil {
 		return Published{}, err
@@ -271,6 +309,9 @@ func (s *Service) Archive(ctx context.Context, c Caller, teamID, artifactID stri
 		}
 		if n == 0 {
 			return notFound()
+		}
+		if err := s.changed(ctx, tx, edition.ArtifactArchived, teamID, p.ID, c.UserID, 0); err != nil {
+			return err
 		}
 		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionDeleted, "", "")
 	})

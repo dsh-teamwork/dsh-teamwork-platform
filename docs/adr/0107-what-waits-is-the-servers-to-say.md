@@ -1,6 +1,6 @@
 # 0107. What waits on a person is the server's to say
 
-> **Status:** Accepted · **Date:** 2026-12-09
+> **Status:** Superseded by [0109](0109-only-actions-leave-their-module.md) · **Date:** 2026-12-09
 
 ## Context
 

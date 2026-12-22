@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -16,8 +17,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/ids"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
@@ -332,6 +335,56 @@ func deleteSkillArchives(ctx context.Context, db *ent.Client, teamID string) ([]
 	out := make([]artifactObject, len(archives))
 	for i, id := range archives {
 		out[i] = artifactObject{team: teamID, digest: id, kind: skillObjects}
+	}
+	return out, nil
+}
+
+// RecommendedSkill is a skill an admin recommends in a team, at the version
+// they recommend: what an agent that is no computer's, such as a closed
+// edition's team assistant, offers in place of a computer's installs.
+type RecommendedSkill struct {
+	Name        string
+	Description string
+	Version     int
+	ArchiveID   string
+	SHA256      string
+	Files       []string
+}
+
+// RecommendedSkills lists a team's recommended skills, by name, each at its
+// recommended revision, for one of its members; an outsider is the public
+// 404. A withdrawn skill, or one whose recommended revision is gone, is left
+// out rather than failing the list.
+func (s *Service) RecommendedSkills(ctx context.Context, userID, teamID string) ([]RecommendedSkill, error) {
+	if _, err := s.RequireMembership(ctx, userID, teamID, false); err != nil {
+		return nil, err
+	}
+	configs, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.KindEQ(teamconfig.KindSkill),
+		teamconfig.RecommendedVersionGT(0), teamconfig.AssetArchived(false)).Order(ent.Asc(teamconfig.FieldName)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]RecommendedSkill, 0, len(configs))
+	for _, config := range configs {
+		data := config.Data
+		if config.RecommendedVersion != config.Version {
+			row, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(teamID), configrevision.ConfigID(config.ID),
+				configrevision.Version(config.RecommendedVersion)).Only(ctx)
+			if ent.IsNotFound(err) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			data = row.Data
+		}
+		var skill wire.SkillData
+		if err := json.Unmarshal(data, &skill); err != nil {
+			slog.Warn("team: a recommended skill's data does not read", "config", config.ID, "error", err)
+			continue
+		}
+		out = append(out, RecommendedSkill{Name: skill.Name, Description: skill.Description, Version: config.RecommendedVersion,
+			ArchiveID: skill.ArchiveID, SHA256: skill.SHA256, Files: skill.Files})
 	}
 	return out, nil
 }

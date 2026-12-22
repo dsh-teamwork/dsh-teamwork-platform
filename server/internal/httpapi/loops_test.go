@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
@@ -44,6 +45,167 @@ func events(l map[string]any) []string {
 		out = append(out, e.(map[string]any)["type"].(string))
 	}
 	return out
+}
+
+func TestLoopTitleSearchPaginatesOnlyPersonalResults(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, c, _, bID, _ := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		for _, title := range []string{"March report", "April Report", "September"} {
+			must(t, a.post(base, map[string]any{"kind": "ask", "title": title, "body": "report", "to": []string{bID}}), 201)
+		}
+		search := base + "?box=involved&q=REPORT"
+		ids := loopIDs(t, b.get(search))
+		if len(ids) != 2 {
+			t.Fatalf("expected two title matches, got %v", ids)
+		}
+		if got := loopIDs(t, b.get(search+"&offset=1")); len(got) != 1 || got[0] != ids[1] {
+			t.Fatalf("second page %v", got)
+		}
+		if len(loopIDs(t, a.get(search))) != 2 || len(loopIDs(t, c.get(search))) != 0 || len(loopIDs(t, admin.get(search))) != 0 {
+			t.Fatal("search must use personal participation, not admin visibility")
+		}
+		refused(t, "negative offset", b.get(search+"&offset=-1"), 400, "invalid_request")
+	})
+}
+
+func TestLoopPageSelectionFollowsVersionAndBothPermissions(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{objects: objectstore.Local{Dir: t.TempDir()}})
+		teamID, admin, a, b, c, aID, bID, _ := loopTeam(t, e)
+		team := "/api/teams/" + teamID
+		pages, base, drafts := team+"/artifacts", team+"/loops", team+"/loop-drafts"
+		pa := e.pluginFor(a)
+		id := must(t, publish(t, pa, pages, map[string]any{"title": "Quarter", "kind": "html"}, map[string]string{"index.html": "<p>Q1: A\U0001F680</p>"}), 201)["id"].(string)
+		page := pages + "/" + id
+		share := func(mode string) { must(t, a.send("PUT", page+"/sharing", map[string]any{"mode": mode}), 204) }
+		query := base + "?subject=artifact:" + id
+		const quote = "A\U0001F680"
+		const anchor = `{"start":4,"end":7}`
+		subject := func(version int, pos, text string) map[string]any {
+			return map[string]any{"type": "artifact", "id": id, "version": version, "anchor": pos, "quote": text}
+		}
+		request := func(to string, ref map[string]any) map[string]any {
+			return map[string]any{"kind": "review", "body": "Check the estimate.", "title": "Estimate", "to": []string{to}, "subject": ref}
+		}
+		check := func(row map[string]any, visible bool) {
+			t.Helper()
+			ref := row["subject"].(map[string]any)
+			if ref["id"] != id || ref["type"] != "artifact" || (visible && (ref["quote"] != quote || ref["anchor"] != anchor || ref["version"] != 1.0)) || (!visible && len(ref) != 2) {
+				t.Fatalf("selection visible=%t: %v", visible, ref)
+			}
+		}
+		// The range is reconstructed; extra page text in the anchor never escapes.
+		ref := subject(1, `{"start":4,"end":7,"suffix":"not selected"}`, quote)
+		refused(t, "no page", b.get(query), 404, "loop_not_found")
+		refused(t, "no page", b.post(base, request(aID, ref)), 400, "invalid_request")
+		for _, bad := range []map[string]any{
+			subject(2, anchor, quote), subject(0, anchor, quote), subject(1, "", quote), subject(1, anchor, ""),
+			subject(1, anchor, " A "), subject(1, anchor, "AB"), subject(1, `{"start":-1,"end":2}`, quote),
+			subject(1, `{"start":0,"end":501}`, strings.Repeat("x", 501)),
+		} {
+			refused(t, "invalid location", a.post(base, request(bID, bad)), 400, "invalid_request")
+		}
+		share("team")
+		must(t, publish(t, pa, page+"/versions", map[string]any{"kind": "html", "baseVersion": 1}, map[string]string{"index.html": "<p>New</p>"}), 201)
+		draft := must(t, b.post(drafts, request(aID, ref)), 201)
+		check(draft, true)
+		check(must(t, b.get(drafts), 200)["drafts"].([]any)[0].(map[string]any), true)
+		draftPath := drafts + "/" + draft["id"].(string)
+		pageOnly := map[string]any{"type": "artifact", "id": id}
+		check(must(t, b.send("PUT", draftPath, request(aID, pageOnly)), 200), false)
+		pageOnly["version"] = 2
+		if got := must(t, b.send("PUT", draftPath, request(aID, pageOnly)), 200)["subject"].(map[string]any); len(got) != 3 || got["version"] != 2.0 {
+			t.Fatalf("page only: %v", got)
+		}
+		check(must(t, b.send("PUT", draftPath, request(aID, ref)), 200), true)
+		opened := must(t, b.post(draftPath+"/send", nil), 200)
+		check(opened, true)
+		event := opened["events"].([]any)[0].(map[string]any)
+		if refs := event["refs"].([]any); event["body"] != "Check the estimate." || len(refs) != 1 || refs[0] != "artifact:"+id {
+			t.Fatal(event)
+		}
+		path := base + "/" + opened["id"].(string)
+		check(must(t, b.post(path+"/complete", nil), 200), true)
+		check(must(t, a.get(path), 200), true)
+		check(must(t, admin.get(path), 200), false)
+		refused(t, "page access is not loop access", c.get(path), 404, "loop_not_found")
+		if len(loopIDs(t, admin.get(query))) != 0 || len(loopIDs(t, c.get(query))) != 0 {
+			t.Fatal("shared page exposed private loop")
+		}
+		check(must(t, a.get(query), 200)["loops"].([]any)[0].(map[string]any), true)
+		must(t, a.post(base, map[string]any{"kind": "ask", "title": "All", "body": "Check.", "everyone": true, "subject": ref}), 201)
+		must(t, a.post(base, map[string]any{"kind": "ask", "title": "Unrelated", "body": "Check.", "everyone": true}), 201)
+		if len(loopIDs(t, c.get(query))) != 1 || len(loopIDs(t, b.get(query))) != 2 || len(loopIDs(t, b.get(query+"&offset=1"))) != 1 {
+			t.Fatal("filter by participation and page before offset")
+		}
+		for _, bad := range []string{"", "space:" + id, "document:", "artifact:", "artifact:" + id + "&subject=artifact:" + id} {
+			refused(t, "invalid subject filter", a.get(base+"?subject="+bad), 400, "invalid_request")
+		}
+		draft = must(t, b.post(drafts, request(aID, ref)), 201)
+		share("private")
+		refused(t, "revoked page", b.get(query), 404, "loop_not_found")
+		check(must(t, b.get(path), 200), false)
+		check(must(t, b.get(drafts), 200)["drafts"].([]any)[0].(map[string]any), false)
+		refused(t, "sending rechecks access", b.post(drafts+"/"+draft["id"].(string)+"/send", nil), 400, "invalid_request")
+		for _, row := range must(t, b.get(base+"?box=involved"), 200)["loops"].([]any) {
+			if item := row.(map[string]any); item["subject"] != nil {
+				check(item, false)
+			}
+		}
+	})
+}
+
+func TestLoopDocumentSelectionFollowsVersionAndBothPermissions(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, c, aID, bID, _ := loopTeam(t, e)
+		team := "/api/teams/" + teamID
+		kb, base, drafts := team+"/knowledge", team+"/loops", team+"/loop-drafts"
+		space := must(t, admin.post(kb+"/spaces", map[string]string{"name": "Finance"}), 201)["id"].(string)
+		id := must(t, admin.post(kb+"/documents", map[string]any{"spaceId": space, "title": "Policy", "text": "A\U0001F680 A\U0001F680"}), 201)["id"].(string)
+		must(t, admin.post(kb+"/documents/"+id+"/versions", map[string]any{"baseVersion": 1, "text": "changed"}), 201)
+		query := base + "?subject=document:" + id
+		const quote = "A\U0001F680"
+		const anchor = `{"start":4,"end":7}`
+		ref := map[string]any{"type": "document", "id": id, "version": 2, "anchor": anchor, "quote": quote}
+		request := map[string]any{"kind": "review", "body": "Check the clause.", "title": "Check", "to": []string{aID}, "subject": ref}
+		refused(t, "wrong passage", b.post(base, request), 400, "invalid_request")
+		ref["version"] = 3
+		refused(t, "missing version", b.post(base, request), 400, "invalid_request")
+		request["subject"] = map[string]any{"type": "document", "id": id, "version": 2}
+		whole := must(t, b.post(drafts, request), 201)
+		if got := whole["subject"].(map[string]any); len(got) != 3 || got["version"] != 2.0 {
+			t.Fatalf("document without a passage: %v", got)
+		}
+		request["subject"] = ref
+		ref["version"] = 1
+		check := func(row map[string]any, visible bool) {
+			t.Helper()
+			got := row["subject"].(map[string]any)
+			if got["id"] != id || got["type"] != "document" || (visible && (got["quote"] != quote || got["anchor"] != anchor || got["version"] != 1.0)) || (!visible && len(got) != 2) {
+				t.Fatalf("selection visible=%t: %v", visible, got)
+			}
+		}
+		draft := must(t, b.post(drafts, request), 201)
+		check(draft, true)
+		opened := must(t, b.post(drafts+"/"+draft["id"].(string)+"/send", nil), 200)
+		check(opened, true)
+		path := base + "/" + opened["id"].(string)
+		check(must(t, admin.get(path), 200), false)
+		check(must(t, a.get(query), 200)["loops"].([]any)[0].(map[string]any), true)
+		if len(loopIDs(t, c.get(query))) != 0 {
+			t.Fatal("reading the document exposed a private loop")
+		}
+		request["to"] = []string{bID}
+		draft = must(t, a.post(drafts, request), 201)
+		must(t, admin.send("PUT", kb+"/spaces/"+space+"/access", map[string]any{"reading": "members", "readers": []string{bID}, "editors": []string{}}), 200)
+		refused(t, "revoked document", a.get(query), 404, "loop_not_found")
+		check(must(t, a.get(path), 200), false)
+		check(must(t, a.get(drafts), 200)["drafts"].([]any)[0].(map[string]any), false)
+		refused(t, "sending rechecks access", a.post(drafts+"/"+draft["id"].(string)+"/send", nil), 400, "invalid_request")
+	})
 }
 
 func TestALoopIsAnsweredByItsResponderAndClosedByItsOwner(t *testing.T) {

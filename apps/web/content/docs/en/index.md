@@ -5,8 +5,8 @@ description: What DSH Teamwork is, how its parts fit together, and which page to
 
 DSH Teamwork is the team collaboration space for DeepSeek Harness (DSH). An admin connects
 the team's models once, in the web console. Every member's DSH then calls them
-through this server, which keeps the keys. The team also shares presets,
-plugins, skills and MCP servers, a knowledge base, the pages its agents publish
+through this server, which keeps the keys. The team also shares
+plugins and skills, a knowledge base, the pages its agents publish
 and the requests people send each other.
 
 ![The console's Home: work waiting on you, the team's models, recent knowledge and your DSH](/docs-media/en/home.webp)
@@ -16,7 +16,7 @@ and the requests people send each other.
 - **Joining a team:** [install the plugin and sign in](/docs/install), then
   [use your team in DSH](/docs/use-in-dsh).
 - **Setting up a team:** [connect models and set budgets](/docs/models), then
-  [share presets and plugins](/docs/team-resources) and
+  [share plugins and skills](/docs/team-resources) and
   [bring people in](/docs/members).
 - **Working with the team:** [knowledge](/docs/knowledge),
   [loops](/docs/loops) and [artifacts](/docs/artifacts), also
@@ -50,7 +50,7 @@ and the requests people send each other.
 | --- | --- |
 | Team model | A model the admin published; members call it without a key |
 | Points | The team's measure of model cost: CNY 1 is 1,000 points at reference rates |
-| Preset | A role the team shares: a prompt and the tools it needs |
+| Team workspace | The folder a team's sessions start in; a session there works for the team |
 | Knowledge | Documents in spaces, readable by people and by their agents |
 | Loop | A request to a teammate, tracked until its owner closes it |
 | Artifact | A page an agent published: a report, a deck, a dashboard |

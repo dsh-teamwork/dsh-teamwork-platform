@@ -55,10 +55,14 @@ export async function download(path: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal; idempotencyKey?: string } = {}): Promise<T> {
   const response = await fetch(`/api/${path}`, {
+    signal: init.signal,
     method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-    headers: init.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers: {
+      ...(init.body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(init.idempotencyKey && { 'Idempotency-Key': init.idempotencyKey }),
+    },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     credentials: 'same-origin',
   });
@@ -78,19 +82,16 @@ export type Invite = Schemas['Invite'];
 
 /**
  * A configuration with its kind's data, as the server stores it: it fills a
- * preset's and a plugin's lists and texts, so they are never absent here
- * though a writer may leave them out.
+ * plugin's, a skill's and a server's lists and texts, so they are never absent
+ * here though a writer may leave them out.
  */
 type ConfigData = {
   model: Schemas['ModelData'];
-  preset: Schemas['PresetData'] &
-    Required<Pick<Schemas['PresetData'], 'description' | 'instructions' | 'outputDescription' | 'requiredTools' | 'optionalTools' | 'systemPrompt'>>;
   plugin: Schemas['PluginData'] & Required<Pick<Schemas['PluginData'], 'providesTools' | 'description'>>;
   skill: Schemas['SkillData'] & Required<Pick<Schemas['SkillData'], 'files'>>;
-  mcp: Required<Schemas['McpData']>;
 };
 export type ConfigOf<K extends keyof ConfigData> = Omit<Schemas['Config'], 'kind' | 'data'> & { kind: K; data: ConfigData[K] };
-export type TeamConfig = ConfigOf<'model'> | ConfigOf<'preset'> | ConfigOf<'plugin'> | ConfigOf<'skill'> | ConfigOf<'mcp'>;
+export type TeamConfig = ConfigOf<'model'> | ConfigOf<'plugin'> | ConfigOf<'skill'>;
 
 /** Raw private plugin package upload; the server derives the package identity and digest. */
 export async function uploadPackage<T>(teamId:string,file:File):Promise<T>{

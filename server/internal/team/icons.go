@@ -2,7 +2,6 @@ package team
 
 import (
 	"archive/tar"
-	"bufio"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -12,15 +11,11 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"net/netip"
-	"net/url"
 	"path"
 	"regexp"
-	"sort"
 	"strings"
 	"time"
 
-	"golang.org/x/net/publicsuffix"
 	"gopkg.in/yaml.v3"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
@@ -40,9 +35,6 @@ import (
 //   - a skill's from its uploaded folder: SKILL.md's `icon`, else the
 //     `icon_small` or `icon_large` its agents/openai.yaml gives as Codex reads
 //     it, else an `icon.svg`, `.png`, `.webp` or `.jpg` beside SKILL.md;
-//   - an MCP server's from the server's own answer to `initialize`
-//     (serverInfo.icons), asked with no credential, else its site's
-//     /favicon.ico, then its registrable domain's.
 //
 // Every file is checked to be an SVG, PNG, JPEG, WebP or ICO image by its
 // bytes. An icon it cannot find, read or fit is no icon, never an error.
@@ -53,13 +45,6 @@ const MaxPluginIcon = 64 << 10
 
 // npmFetchTimeout bounds the one registry request a save may wait on.
 const npmFetchTimeout = 5 * time.Second
-
-// mcpIconTimeout bounds everything an MCP server's icon may wait on, and
-// mcpInitializeTimeout the server's own answer within it.
-const (
-	mcpIconTimeout       = 8 * time.Second
-	mcpInitializeTimeout = 5 * time.Second
-)
 
 var iconTypes = map[string]string{".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
@@ -341,176 +326,4 @@ func iconFromSkill(input io.Reader) string {
 		}
 	}
 	return ""
-}
-
-// mcpIcon is the icon an MCP server's data gets on publication: the one it
-// had while its address is the same, else asked of the server and its site.
-// Every request goes through the provider network rule (ADR 0006), carries
-// no credential and no header of the template, and none is sent anywhere
-// but the server's own host and its registrable domain.
-func (s *Service) mcpIcon(ctx context.Context, teamID, configID string, d *wire.McpData) string {
-	var old wire.McpData
-	if s.previous(ctx, teamID, configID, &old) && old.Icon != "" && old.URL == d.URL {
-		return old.Icon
-	}
-	u, err := url.Parse(d.URL)
-	if !s.McpIcons || s.Network == nil || err != nil || u.Host == "" {
-		return ""
-	}
-	ctx, cancel := context.WithTimeout(ctx, mcpIconTimeout)
-	defer cancel()
-	client := s.Network.Client()
-	// A site's favicon often redirects (to www, to a CDN); the dialer still
-	// refuses any address the rule does not allow.
-	client.CheckRedirect = func(_ *http.Request, via []*http.Request) error {
-		if len(via) >= 3 {
-			return http.ErrUseLastResponse
-		}
-		return nil
-	}
-	if icon := declaredMcpIcon(ctx, client, u); icon != "" {
-		return icon
-	}
-	sites := []string{u.Scheme + "://" + u.Host}
-	if _, err := netip.ParseAddr(u.Hostname()); err != nil { // a name, which has a registrable domain
-		if domain, err := publicsuffix.EffectiveTLDPlusOne(u.Hostname()); err == nil && domain != u.Hostname() {
-			sites = append(sites, "https://"+domain)
-		}
-	}
-	for _, site := range sites {
-		if icon := fetchIcon(ctx, client, site+"/favicon.ico"); icon != "" {
-			return icon
-		}
-	}
-	return ""
-}
-
-// declaredMcpIcon asks the server to initialize, as a client would before
-// signing in, and takes the first icon its serverInfo lists that is not for
-// a dark theme, else any. A server that wants a credential first answers
-// nothing usable, which is no icon.
-func declaredMcpIcon(ctx context.Context, client *http.Client, u *url.URL) string {
-	// The favicon keeps what initialize leaves of the whole budget.
-	ctx, cancel := context.WithTimeout(ctx, mcpInitializeTimeout)
-	defer cancel()
-	body := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"dsh-teamwork","version":"1"}}}`
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), strings.NewReader(body))
-	if err != nil {
-		return ""
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json, text/event-stream")
-	res, err := client.Do(req)
-	if err != nil {
-		return ""
-	}
-	defer res.Body.Close()
-	if session := res.Header.Get("Mcp-Session-Id"); session != "" {
-		defer endMcpSession(ctx, client, u, session)
-	}
-	if res.StatusCode != http.StatusOK {
-		return ""
-	}
-	// A streamable HTTP server answers as one JSON body or as events, on a
-	// stream it may keep open: the first event that answers is enough.
-	answer := io.LimitReader(res.Body, 256<<10)
-	if !strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") {
-		raw, err := io.ReadAll(answer)
-		if err != nil {
-			return ""
-		}
-		icon, _ := iconInEvent(ctx, client, u, raw)
-		return icon
-	}
-	lines := bufio.NewScanner(answer)
-	lines.Buffer(make([]byte, 0, 64<<10), 256<<10)
-	for lines.Scan() {
-		if data, ok := bytes.CutPrefix(lines.Bytes(), []byte("data:")); ok {
-			if icon, answered := iconInEvent(ctx, client, u, bytes.TrimSpace(data)); answered {
-				return icon
-			}
-		}
-	}
-	return ""
-}
-
-// iconInEvent reads one JSON-RPC message: whether it is the answer, and the
-// first icon it lists that is not for a dark theme, else any, that can be read.
-func iconInEvent(ctx context.Context, client *http.Client, u *url.URL, m []byte) (string, bool) {
-	var answer struct {
-		ID     json.RawMessage `json:"id"`
-		Result struct {
-			ServerInfo struct {
-				Icons []struct {
-					Src   string `json:"src"`
-					Theme string `json:"theme"`
-				} `json:"icons"`
-			} `json:"serverInfo"`
-		} `json:"result"`
-	}
-	if json.Unmarshal(m, &answer) != nil || len(answer.ID) == 0 {
-		return "", false
-	}
-	icons := answer.Result.ServerInfo.Icons
-	sort.SliceStable(icons, func(i, j int) bool { return icons[i].Theme != "dark" && icons[j].Theme == "dark" })
-	for _, icon := range icons[:min(len(icons), 8)] {
-		if found := iconAt(ctx, client, u, icon.Src); found != "" {
-			return found, true
-		}
-	}
-	return "", true
-}
-
-// iconAt reads an icon a server lists: a data URL as it is, or an https
-// address (http only where the server's own address is).
-func iconAt(ctx context.Context, client *http.Client, server *url.URL, src string) string {
-	if rest, ok := strings.CutPrefix(src, "data:"); ok {
-		meta, payload, ok := strings.Cut(rest, ",")
-		if !ok || !strings.HasSuffix(meta, ";base64") {
-			return ""
-		}
-		data, err := base64.StdEncoding.DecodeString(payload)
-		if err != nil {
-			return ""
-		}
-		return iconDataURL(data)
-	}
-	target, err := server.Parse(src)
-	if err != nil || (target.Scheme != "https" && target.Scheme != server.Scheme) || target.User != nil {
-		return ""
-	}
-	return fetchIcon(ctx, client, target.String())
-}
-
-// fetchIcon reads one image of at most MaxPluginIcon bytes.
-func fetchIcon(ctx context.Context, client *http.Client, address string) string {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return ""
-	}
-	res, err := client.Do(req)
-	if err != nil {
-		return ""
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return ""
-	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, MaxPluginIcon+1))
-	if err != nil {
-		return ""
-	}
-	return iconDataURL(data)
-}
-
-// endMcpSession ends the session initialize opened, as a polite client does.
-func endMcpSession(ctx context.Context, client *http.Client, u *url.URL, session string) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, u.String(), nil)
-	if err != nil {
-		return
-	}
-	req.Header.Set("Mcp-Session-Id", session)
-	if res, err := client.Do(req); err == nil {
-		res.Body.Close()
-	}
 }

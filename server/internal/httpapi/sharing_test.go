@@ -22,7 +22,7 @@ func TestLegacyResourceSubmissionsAreReadOnly(t *testing.T) {
 			admitByInvite(t, admin, member, token)
 		}
 		row := d.Client.ResourceSubmission.Create().SetTeamID(teamID).SetAuthorID(authorID).SetConfigID("old-config").
-			SetProposal(json.RawMessage(`{"kind":"preset","name":"Legacy","data":{}}`)).SetState("pending").SaveX(context.Background())
+			SetProposal(json.RawMessage(`{"kind":"plugin","name":"Legacy","data":{"package":"@a/legacy","version":"1.0.0"}}`)).SetState("pending").SaveX(context.Background())
 		base := "/api/teams/" + teamID
 		history := base + "/submissions/" + row.ID
 		must(t, author.get(history), 200)
@@ -33,7 +33,7 @@ func TestLegacyResourceSubmissionsAreReadOnly(t *testing.T) {
 				t.Fatalf("approval route remains active: %d", request.status)
 			}
 		}
-		if configs := jsonArray(t, reader.get(base+"/configs")); len(configs) != 1 {
+		if configs := jsonArray(t, reader.get(base+"/configs")); len(configs) != 0 {
 			t.Fatalf("legacy pending asset became visible: %v", configs)
 		}
 	})
@@ -45,7 +45,7 @@ func TestPublicationHistoryFailureRollsBackUpload(t *testing.T) {
 		admin := e.admin("admin@x.io")
 		teamID := newTeam(t, admin, "Atomic upload")
 		base := "/api/teams/" + teamID
-		config := map[string]any{"kind": "preset", "name": "Atomic", "memberAsset": true, "data": map[string]any{}}
+		config := map[string]any{"kind": "plugin", "name": "Atomic", "memberAsset": true, "data": map[string]any{"package": "@a/atomic", "version": "1.0.0"}}
 		fail := true
 		d.Client.ConfigRevision.Use(func(next ent.Mutator) ent.Mutator {
 			return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
@@ -56,7 +56,7 @@ func TestPublicationHistoryFailureRollsBackUpload(t *testing.T) {
 			})
 		})
 		refused(t, "failed history", admin.post(base+"/configs", config), 500, "internal_error")
-		if len(jsonArray(t, admin.get(base+"/configs"))) != 1 {
+		if len(jsonArray(t, admin.get(base+"/configs"))) != 0 {
 			t.Fatal("live config committed without history")
 		}
 		fail = false

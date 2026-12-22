@@ -26,8 +26,6 @@ type ConfigRevision struct {
 	ConfigID string `json:"config_id,omitempty"`
 	// Version holds the value of the "version" field.
 	Version int `json:"version,omitempty"`
-	// Builtin holds the value of the "builtin" field.
-	Builtin string `json:"builtin,omitempty"`
 	// Kind holds the value of the "kind" field.
 	Kind configrevision.Kind `json:"kind,omitempty"`
 	// Name holds the value of the "name" field.
@@ -54,7 +52,7 @@ func (*ConfigRevision) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case configrevision.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case configrevision.FieldID, configrevision.FieldTeamID, configrevision.FieldConfigID, configrevision.FieldBuiltin, configrevision.FieldKind, configrevision.FieldName, configrevision.FieldAuthorID, configrevision.FieldReviewerID, configrevision.FieldNote, configrevision.FieldSource:
+		case configrevision.FieldID, configrevision.FieldTeamID, configrevision.FieldConfigID, configrevision.FieldKind, configrevision.FieldName, configrevision.FieldAuthorID, configrevision.FieldReviewerID, configrevision.FieldNote, configrevision.FieldSource:
 			values[i] = new(sql.NullString)
 		case configrevision.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -102,12 +100,6 @@ func (_m *ConfigRevision) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = int(value.Int64)
-			}
-		case configrevision.FieldBuiltin:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field builtin", values[i])
-			} else if value.Valid {
-				_m.Builtin = value.String
 			}
 		case configrevision.FieldKind:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -200,9 +192,6 @@ func (_m *ConfigRevision) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("version=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Version))
-	builder.WriteString(", ")
-	builder.WriteString("builtin=")
-	builder.WriteString(_m.Builtin)
 	builder.WriteString(", ")
 	builder.WriteString("kind=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Kind))

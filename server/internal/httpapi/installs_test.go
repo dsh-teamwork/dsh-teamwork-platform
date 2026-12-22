@@ -8,7 +8,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
-// Only the team's models and the assistant reach a DSH unasked; everything
+// Only the team's models reach a DSH unasked; everything
 // else is installed on one computer at a time, by that computer's plugin
 // (docs/adr/0098-installs-are-per-computer.md).
 func TestInstallsArePerComputer(t *testing.T) {
@@ -38,35 +38,28 @@ func TestInstallsArePerComputer(t *testing.T) {
 			}
 			return out
 		}
-		assistant := ""
-		for id, config := range synced(unknown) {
-			if config["builtin"] == "team-assistant" {
-				assistant = id
-			}
-		}
-		if got := synced(unknown); assistant == "" || len(got) != 1 {
-			t.Fatalf("a new computer receives the assistant alone: %v", got)
+		if got := synced(unknown); len(got) != 0 {
+			t.Fatalf("a new computer receives what it did not install: %v", got)
 		}
 
 		// Publishing installs nothing, except on the computer that published.
-		teamPreset := must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Team review", "data": map[string]any{}}), 201)["id"].(string)
-		fromBrowser := must(t, owner.post(base+"/configs", map[string]any{"kind": "preset", "name": "Browser notes", "data": map[string]any{}}), 201)["id"].(string)
-		id := must(t, ownerLaptop.post(base+"/configs", map[string]any{"kind": "preset", "name": "Daily notes", "memberAsset": true, "data": map[string]any{}}), 201)["id"].(string)
-		if got := synced(ownerLaptop); got[id] == nil || got[fromBrowser] != nil || got[teamPreset] != nil {
+		teamPlugin := must(t, admin.post(base+"/configs", map[string]any{"kind": "plugin", "name": "Team review", "data": map[string]any{"package": "@a/team-review", "version": "1.0.0"}}), 201)["id"].(string)
+		fromBrowser := must(t, owner.post(base+"/configs", map[string]any{"kind": "plugin", "name": "Browser notes", "data": map[string]any{"package": "@a/browser-notes", "version": "1.0.0"}}), 201)["id"].(string)
+		id := must(t, ownerLaptop.post(base+"/configs", map[string]any{"kind": "plugin", "name": "Daily notes", "memberAsset": true, "data": map[string]any{"package": "@a/daily-notes", "version": "1.0.0"}}), 201)["id"].(string)
+		if got := synced(ownerLaptop); got[id] == nil || got[fromBrowser] != nil || got[teamPlugin] != nil {
 			t.Fatalf("only what the laptop published is on it: %v", got)
 		}
-		if got := synced(laptop); len(got) != 1 {
+		if got := synced(laptop); len(got) != 0 {
 			t.Fatalf("a team's or a member's item reached a computer unasked: %v", got)
 		}
 
 		// A recommendation is a label: it installs nothing and leaves the item's time.
 		before := jsonArray(t, member.get(base+"/configs"))
 		refused(t, "a member recommending", member.send("PUT", base+"/recommendations/"+id, map[string]int{"version": 1}), 403, "admin_required")
-		refused(t, "recommending the assistant", admin.send("PUT", base+"/recommendations/"+assistant, map[string]int{"version": 1}), 400, "invalid_request")
 		refused(t, "recommending a version that does not exist", admin.send("PUT", base+"/recommendations/"+id, map[string]int{"version": 7}), 404, "revision_not_found")
 		must(t, admin.send("PUT", base+"/recommendations/"+id, map[string]int{"version": 1}), 204)
-		must(t, admin.send("PUT", base+"/recommendations/"+teamPreset, map[string]int{"version": 1}), 204)
-		if got := synced(laptop); len(got) != 1 {
+		must(t, admin.send("PUT", base+"/recommendations/"+teamPlugin, map[string]int{"version": 1}), 204)
+		if got := synced(laptop); len(got) != 0 {
 			t.Fatalf("a recommendation installed something: %v", got)
 		}
 		for i, row := range jsonArray(t, member.get(base+"/configs")) {
@@ -83,18 +76,17 @@ func TestInstallsArePerComputer(t *testing.T) {
 		refused(t, "an outsider", outsider.send("PUT", install, map[string]string{"mode": "latest"}), 409, "host_unknown")
 		refused(t, "latest at a version", laptop.send("PUT", install, map[string]any{"mode": "latest", "version": 1}), 400, "invalid_request")
 		refused(t, "an unknown mode", laptop.send("PUT", install, map[string]string{"mode": "removed"}), 400, "invalid_request")
-		refused(t, "installing the assistant", laptop.send("PUT", base+"/installs/"+assistant, map[string]string{"mode": "latest"}), 400, "invalid_request")
 		must(t, laptop.send("PUT", install, map[string]string{"mode": "latest"}), 204)
-		must(t, laptop.send("PUT", base+"/installs/"+teamPreset, map[string]string{"mode": "latest"}), 204)
-		if got := synced(laptop); got[id] == nil || got[teamPreset] == nil {
+		must(t, laptop.send("PUT", base+"/installs/"+teamPlugin, map[string]string{"mode": "latest"}), 204)
+		if got := synced(laptop); got[id] == nil || got[teamPlugin] == nil {
 			t.Fatalf("the laptop lacks what it installed: %v", got)
 		}
-		if got := synced(desktop); got[id] != nil || got[teamPreset] != nil {
+		if got := synced(desktop); got[id] != nil || got[teamPlugin] != nil {
 			t.Fatalf("installing on the laptop reached the desktop: %v", got)
 		}
 
 		// Following the latest moves with the author; a pin stays.
-		must(t, owner.send("PATCH", base+"/configs/"+id, map[string]any{"kind": "preset", "name": "Daily notes revised", "version": 1, "data": map[string]any{}}), 200)
+		must(t, owner.send("PATCH", base+"/configs/"+id, map[string]any{"kind": "plugin", "name": "Daily notes revised", "version": 1, "data": map[string]any{"package": "@a/daily-notes", "version": "1.0.1"}}), 200)
 		must(t, desktop.send("PUT", install, map[string]any{"mode": "pinned", "version": 1}), 204)
 		if got := synced(laptop)[id]; got["version"] != float64(2) || got["name"] != "Daily notes revised" {
 			t.Fatalf("the laptop does not follow the latest: %v", got)
@@ -102,7 +94,7 @@ func TestInstallsArePerComputer(t *testing.T) {
 		if got := synced(desktop)[id]; got["version"] != float64(1) || got["name"] != "Daily notes" {
 			t.Fatalf("the desktop's pin moved: %v", got)
 		}
-		d.Client.ConfigRevision.Create().SetTeamID(teamID).SetConfigID(id).SetVersion(99).SetKind("preset").
+		d.Client.ConfigRevision.Create().SetTeamID(teamID).SetConfigID(id).SetVersion(99).SetKind("plugin").
 			SetName("Historical direct route").SetData(json.RawMessage(`{"provider":"stub","model":"member-model"}`)).SetSource("direct").ExecX(t.Context())
 		refused(t, "pinning a historical direct route", desktop.send("PUT", install, map[string]any{"mode": "pinned", "version": 99}), 400, "invalid_request")
 		pinned := d.Client.AssetInstall.Query().Where(assetinstall.ConfigID(id), assetinstall.HostIDNEQ(laptopHost), assetinstall.UserID(memberID)).OnlyX(t.Context())
@@ -112,7 +104,7 @@ func TestInstallsArePerComputer(t *testing.T) {
 
 		// The catalogue counts members, not computers, and lists the caller's own installs.
 		catalogue := must(t, member.get(base+"/catalogue"), 200)
-		if users := catalogue["users"].(map[string]any); users[id] != float64(2) || users[teamPreset] != float64(1) {
+		if users := catalogue["users"].(map[string]any); users[id] != float64(2) || users[teamPlugin] != float64(1) {
 			t.Fatalf("users: %v", users)
 		}
 		if installs := catalogue["installs"].([]any); len(installs) != 3 {
@@ -146,8 +138,8 @@ func TestInstallsArePerComputer(t *testing.T) {
 		refused(t, "uninstalling from a browser", member.send("DELETE", install, nil), 409, "host_unknown")
 
 		// Deleting a team item and removing a member take their installs with them.
-		must(t, admin.send("DELETE", base+"/configs/"+teamPreset, nil), 204)
-		if d.Client.AssetInstall.Query().Where(assetinstall.ConfigID(teamPreset)).ExistX(t.Context()) {
+		must(t, admin.send("DELETE", base+"/configs/"+teamPlugin, nil), 204)
+		if d.Client.AssetInstall.Query().Where(assetinstall.ConfigID(teamPlugin)).ExistX(t.Context()) {
 			t.Fatal("a deleted item's installs survived")
 		}
 		must(t, admin.send("DELETE", base+"/members/"+memberID, nil), 204)
@@ -167,16 +159,15 @@ func TestWithdrawnAssetsRepublish(t *testing.T) {
 		_, token := invite(t, admin, teamID)
 		admitByInvite(t, admin, owner, token)
 		base := "/api/teams/" + teamID
-		preset := map[string]any{"kind": "preset", "name": "Daily notes", "data": map[string]any{}}
-		refused(t, "member preset naming a model", owner.post(base+"/configs", map[string]any{"kind": "preset", "name": "Direct", "data": map[string]any{"provider": "stub", "model": "m"}}), 400, "invalid_request")
-		id := must(t, owner.post(base+"/configs", preset), 201)["id"].(string)
+		plugin := map[string]any{"kind": "plugin", "name": "Daily notes", "data": map[string]any{"package": "@a/daily-notes", "version": "1.0.0"}}
+		id := must(t, owner.post(base+"/configs", plugin), 201)["id"].(string)
 		must(t, admin.send("DELETE", base+"/configs/"+id, nil), 204)
-		refused(t, "owner republishing an administrative archive", owner.post(base+"/configs", preset), 409, "asset_restore_forbidden")
+		refused(t, "owner republishing an administrative archive", owner.post(base+"/configs", plugin), 409, "asset_restore_forbidden")
 
-		preset["name"] = "Personal notes"
-		withdrawn := must(t, owner.post(base+"/configs", preset), 201)["id"].(string)
+		plugin["name"] = "Personal notes"
+		withdrawn := must(t, owner.post(base+"/configs", plugin), 201)["id"].(string)
 		must(t, owner.send("DELETE", base+"/configs/"+withdrawn, nil), 204)
-		republished := must(t, owner.post(base+"/configs", preset), 201)
+		republished := must(t, owner.post(base+"/configs", plugin), 201)
 		if republished["id"] != withdrawn || republished["version"] != float64(2) {
 			t.Fatalf("republishing an owner withdrawal must keep the item: %v", republished)
 		}
@@ -184,6 +175,6 @@ func TestWithdrawnAssetsRepublish(t *testing.T) {
 		must(t, admin.send("DELETE", base+"/members/"+ownerID, nil), 204)
 		_, token = invite(t, admin, teamID)
 		admitByInvite(t, admin, owner, token)
-		refused(t, "a removed member reactivating a withdrawal after rejoining", owner.post(base+"/configs", preset), 409, "asset_restore_forbidden")
+		refused(t, "a removed member reactivating a withdrawal after rejoining", owner.post(base+"/configs", plugin), 409, "asset_restore_forbidden")
 	})
 }

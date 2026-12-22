@@ -9,6 +9,7 @@ import (
 	"cmp"
 	"context"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -16,6 +17,8 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
@@ -24,10 +27,12 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/ratewindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/schema"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/pageselection"
 )
 
 // The limits a loop is held to (docs/tech/loops.md, "Architecture").
@@ -118,6 +123,53 @@ type Person struct {
 type Subject struct {
 	Type string `json:"type"`
 	ID   string `json:"id"`
+	*schema.PageLocation
+}
+
+// A range is relative to one published version, never to the latest version.
+func (s *Service) checkLocation(ctx context.Context, subject Subject) error {
+	loc := subject.PageLocation
+	if loc == nil {
+		return nil
+	}
+	if loc.Version < 1 {
+		return invalid("A page version is required for a location", "subject", "version")
+	}
+	selected := loc.Anchor != "" || loc.Quote != ""
+	if subject.Type == "document" {
+		q := s.DB.KnowledgeVersion.Query().Where(knowledgeversion.DocumentID(subject.ID), knowledgeversion.Number(loc.Version))
+		if !selected {
+			q.Select(knowledgeversion.FieldID)
+		}
+		version, err := q.Only(ctx)
+		if ent.IsNotFound(err) {
+			return invalid("An existing document version", "subject", "version")
+		}
+		if err != nil || !selected {
+			return err
+		}
+		anchor, ok := pageselection.CheckDocument(version.Text, loc.Quote, loc.Anchor)
+		if !ok {
+			return invalid("A passage of up to 500 characters from this document version", "subject")
+		}
+		loc.Anchor = anchor
+		return nil
+	}
+	if selected {
+		anchor, ok := pageselection.Check(loc.Quote, loc.Anchor)
+		if !ok {
+			return invalid("A selection requires start and end offsets and up to 500 characters of text", "subject")
+		}
+		loc.Anchor = anchor
+	}
+	ok, err := s.DB.ArtifactVersion.Query().Where(artifactversion.ArtifactID(subject.ID), artifactversion.Number(loc.Version)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return invalid("An existing page version", "subject", "version")
+	}
+	return nil
 }
 
 // Progress is how many responders replied out of how many were asked; a
@@ -324,6 +376,9 @@ func (s *Service) check(ctx context.Context, c Caller, teamID string, in Input) 
 			}
 			return o, invalid("A document or an artifact you read", "subject")
 		}
+		if err := s.checkLocation(ctx, o.subject); err != nil {
+			return o, err
+		}
 		if ref := o.subject.Type + ":" + o.subject.ID; !slices.Contains(o.links, ref) && len(o.links) < MaxRefs {
 			o.links = append([]string{ref}, o.links...)
 		}
@@ -397,7 +452,7 @@ func (s *Service) open(ctx context.Context, c Caller, teamID string, in Input, d
 		}
 		row, err := tx.Loop.Create().SetTeamID(teamID).SetOwnerID(c.UserID).SetKind(o.kind).SetTitle(o.title).
 			SetAudience(o.audience).SetSubjectType(loop.SubjectType(o.subject.Type)).SetSubjectID(o.subject.ID).
-			SetNillableDueAt(o.due).
+			SetSubjectLocation(o.subject.PageLocation).SetNillableDueAt(o.due).
 			SetActor(loop.Actor(c.Origin.Actor)).SetClient(loop.Client(c.Origin.Client)).
 			SetComputer(c.Origin.Computer).SetSessionID(c.Origin.Session).
 			SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
@@ -1046,6 +1101,12 @@ func (s *Service) box(ctx context.Context, c Caller, teamID, box string) (*ent.L
 			loop.And(loop.AudienceEQ(loop.AudienceEveryone), loop.OwnerIDNEQ(c.UserID), loop.IDNotIn(answered...)),
 			loop.And(loop.OwnerID(c.UserID), loop.StateEQ(loop.StateAwaiting)),
 		))
+	case "involved":
+		ids, err := mineIDs()
+		if err != nil {
+			return nil, err
+		}
+		q = q.Where(loop.Or(loop.IDIn(ids...), loop.AudienceEQ(loop.AudienceEveryone)))
 	case BoxMine:
 		q = q.Where(loop.OwnerID(c.UserID), loop.StateIn(open...))
 	case BoxDone:
@@ -1055,14 +1116,14 @@ func (s *Service) box(ctx context.Context, c Caller, teamID, box string) (*ent.L
 		}
 		q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), loop.IDIn(ids...))
 	default:
-		return nil, invalid("waiting, mine, done or archived", "box")
+		return nil, invalid("waiting, mine, done, involved or archived", "box")
 	}
 	return q, nil
 }
 
 // Waiting is how many things wait on the caller in teamID as their nav's dot
 // counts them (docs/tech/architecture.md, "Attention"): the Waiting list
-// without the loops they put off for now, and their drafts.
+// without the loops they put off for now. A draft is not a second request.
 func (s *Service) Waiting(ctx context.Context, c Caller, teamID string) (int, error) {
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return 0, err
@@ -1076,21 +1137,33 @@ func (s *Service) Waiting(ctx context.Context, c Caller, teamID string) (int, er
 	if err != nil {
 		return 0, err
 	}
-	n, err := q.Where(loop.IDNotIn(snoozed...)).Count(ctx)
-	if err != nil {
-		return 0, err
-	}
-	drafts, err := s.visibleDrafts(c, teamID).Count(ctx)
-	return n + drafts, err
+	return q.Where(loop.IDNotIn(snoozed...)).Count(ctx)
 }
+
+var pageSubject = regexp.MustCompile(`^(artifact|document):[a-zA-Z0-9_-]{1,32}$`)
 
 // List is one of the caller's lists, most recently changed first: what waits
 // for them (to answer, or as its owner to close), what they opened that is
 // still open, what is closed that they took part in, and what they archived.
 // An admin's lists are a member's too (ADR 0106).
-func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List, error) {
+func (s *Service) List(ctx context.Context, c Caller, teamID, box, title, subject string, offset int) (List, error) {
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return List{}, err
+	}
+	if subject != "" {
+		if !pageSubject.MatchString(subject) {
+			return List{}, invalid("An artifact:<id> or document:<id> reference", "subject")
+		}
+		ok, err := s.readable(ctx, c.UserID, teamID, subject)
+		if err != nil {
+			return List{}, err
+		}
+		if !ok {
+			return List{}, notFound()
+		}
+		if box == "" {
+			box = "involved"
+		}
 	}
 	query := func(box string) (*ent.LoopQuery, error) { return s.box(ctx, c, teamID, box) }
 	q, err := query(box)
@@ -1116,7 +1189,15 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 	}
 	counts[BoxWaiting] += drafts
 
-	rows, err := q.Limit(listSize).Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).All(ctx)
+	// Only the rows are filtered. The counters remain the member's tab totals.
+	if subject != "" {
+		kind, id, _ := strings.Cut(subject, ":")
+		q = q.Where(loop.SubjectTypeEQ(loop.SubjectType(kind)), loop.SubjectID(id))
+	}
+	if title = strings.TrimSpace(title); title != "" {
+		q = q.Where(loop.TitleContainsFold(title))
+	}
+	rows, err := q.Offset(offset).Limit(listSize).Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).All(ctx)
 	if err != nil {
 		return List{}, err
 	}
@@ -1185,6 +1266,7 @@ func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]
 			members[l.TeamID] = ids
 		}
 	}
+	readablePages := map[string]bool{}
 	for _, l := range rows {
 		v := Summary{Revision: l.UpdatedAt.UTC().Format(time.RFC3339Nano), Archived: l.ArchivedAt != nil, ID: l.ID, Kind: string(l.Kind), Title: l.Title, Audience: string(l.Audience), State: string(l.State),
 			Owner: people[l.OwnerID], CreatedAt: l.CreatedAt.UTC().Format(time.RFC3339Nano), UpdatedAt: l.UpdatedAt.UTC().Format(time.RFC3339Nano)}
@@ -1212,6 +1294,21 @@ func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]
 				if p.State == loopparticipant.StateAwaiting {
 					v.Progress.Replied++
 				}
+			}
+		}
+		// Governance access to a loop alone does not grant its quoted text.
+		if l.SubjectLocation != nil && (v.Role != nil || l.Audience == loop.AudienceEveryone) {
+			ref := string(l.SubjectType) + ":" + l.SubjectID
+			ok, checked := readablePages[ref]
+			if !checked {
+				ok, err = s.readable(ctx, c.UserID, l.TeamID, ref)
+				if err != nil {
+					return nil, err
+				}
+				readablePages[ref] = ok
+			}
+			if ok {
+				v.Subject.PageLocation = l.SubjectLocation
 			}
 		}
 		v.Progress.Total = responders

@@ -43,7 +43,7 @@ type preparedVersion struct {
 }
 
 // ResetTeamContent replaces everything a member can change with a small seed.
-// The team, its members, built-in assistant, models, budgets, usage and wallet
+// The team, its members, models, budgets, usage and wallet
 // stay in place, and every member edits the seeded spaces, as JoinMember
 // makes a later joiner do. Seed bytes are stored outside the database transaction; no
 // network or object-store work happens inside it.
@@ -95,7 +95,7 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 	if _, err = tx.ResourceSubmission.Delete().Where(resourcesubmission.TeamID(teamID)).Exec(ctx); err != nil {
 		return 0, err
 	}
-	memberConfigs, err := tx.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.KindNEQ(teamconfig.KindModel), teamconfig.BuiltinIsNil()).All(ctx)
+	memberConfigs, err := tx.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.KindNEQ(teamconfig.KindModel)).All(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -108,7 +108,7 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 			return 0, err
 		}
 	}
-	if _, err = tx.TeamConfig.Delete().Where(teamconfig.TeamID(teamID), teamconfig.KindNEQ(teamconfig.KindModel), teamconfig.BuiltinIsNil()).Exec(ctx); err != nil {
+	if _, err = tx.TeamConfig.Delete().Where(teamconfig.TeamID(teamID), teamconfig.KindNEQ(teamconfig.KindModel)).Exec(ctx); err != nil {
 		return 0, err
 	}
 	packages, err := tx.PluginPackage.Query().Where(pluginpackage.TeamID(teamID)).All(ctx)
@@ -197,19 +197,6 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 					return 0, err
 				}
 			}
-			for _, c := range document.Comments {
-				thread, err := tx.KnowledgeComment.Create().SetTeamID(teamID).SetDocumentID(document.ID).SetAuthorID(ownerID).
-					SetVersion(current).SetQuote(c.Quote).SetAnchor(c.Anchor).SetBody(c.Body).SetCreatedAt(at).Save(ctx)
-				if err != nil {
-					return 0, err
-				}
-				for j, reply := range c.Replies {
-					if err := tx.KnowledgeComment.Create().SetTeamID(teamID).SetDocumentID(document.ID).SetParentID(thread.ID).
-						SetAuthorID(ownerID).SetVersion(current).SetBody(reply).SetCreatedAt(at.Add(time.Duration(j+1) * time.Minute)).Exec(ctx); err != nil {
-						return 0, err
-					}
-				}
-			}
 			if p := document.Proposal; p != nil {
 				if err := tx.KnowledgeProposal.Create().SetTeamID(teamID).SetDocumentID(document.ID).SetBaseVersion(current).
 					SetAuthorID(ownerID).SetActor(knowledgeproposal.ActorAgent).SetClient(knowledgeproposal.ClientPlugin).SetNote(p.Note).SetText(p.Text).SetCreatedAt(at).Exec(ctx); err != nil {
@@ -285,8 +272,8 @@ func prepareSeed(seed edition.TeamSeed) ([]preparedConfig, []preparedArtifact, e
 		if err := unique(c.ID); err != nil {
 			return nil, nil, err
 		}
-		if c.Kind != "preset" && c.Kind != "plugin" {
-			return nil, nil, fmt.Errorf("seed configuration %s is not a preset or plugin", c.ID)
+		if c.Kind != "plugin" {
+			return nil, nil, fmt.Errorf("seed configuration %s is not a plugin", c.ID)
 		}
 		input := wire.ConfigInput{Kind: c.Kind, Name: c.Name, Data: c.Data}
 		if err := input.Validate(); err != nil {
@@ -338,15 +325,6 @@ func prepareSeed(seed edition.TeamSeed) ([]preparedConfig, []preparedArtifact, e
 					return nil, nil, fmt.Errorf("invalid seed document version in %s", document.ID)
 				}
 			}
-			for _, c := range document.Comments {
-				ok := seedLine(c.Quote, 500) && seedLine(c.Anchor, 200) && seedComment(c.Body)
-				for _, reply := range c.Replies {
-					ok = ok && seedComment(reply)
-				}
-				if !ok {
-					return nil, nil, fmt.Errorf("invalid seed comment in %s", document.ID)
-				}
-			}
 			if p := document.Proposal; p != nil && (!seedText(p.Text) || !seedLine(p.Note, 200)) {
 				return nil, nil, fmt.Errorf("invalid seed proposal in %s", document.ID)
 			}
@@ -388,13 +366,6 @@ func seedText(text string) bool { return utf8.ValidString(text) && len(text) <= 
 
 func seedLine(line string, max int) bool {
 	return utf8.ValidString(line) && utf8.RuneCountInString(line) <= max && !strings.ContainsAny(line, "\r\n")
-}
-
-// seedComment is a comment's body as the knowledge rules take it: 1 to 4000
-// characters.
-func seedComment(body string) bool {
-	body = strings.TrimSpace(body)
-	return body != "" && utf8.ValidString(body) && utf8.RuneCountInString(body) <= 4000
 }
 
 func seedName(value string, max int) error {

@@ -268,10 +268,10 @@ export interface PublishedArtifact {
 /** Something the agent is waiting on the member for. At most one at a time. */
 export type Pending =
   | { kind: 'question'; id: string; question: string; header?: string; detail?: string; subject?: string; intent?: 'approval' | 'plan-review'; multiSelect?: boolean; progress?: { current: number; total: number }; options: { id: string; label: string; description?: string; action?: 'approve' | 'reject' | 'always' }[] }
-  | { kind: 'approval'; id: string; title: string; detail: string };
+  | { kind: 'approval'; id: string; callId?: string; title: string; detail: string };
 
 export type QuestionReply = { selected: string[]; custom?: string };
-export type Answer = ({ kind: 'question' } & QuestionReply) | { kind: 'approval'; approve: boolean };
+export type Answer = ({ kind: 'question' } & QuestionReply) | { kind: 'approval'; approve: boolean; fullAccessOffer?: NonNullable<import('./session-config').SessionConfiguration['permissions']>['fullAccessOffer'] };
 
 /** Where DSH places a prompt: after the current Turn, or beside its current Step as steering. */
 export type PromptMode = 'queue' | 'steer';
@@ -345,6 +345,7 @@ export type Measure = (name: TimingName, ms: number) => void;
 export type RelayErrorCode =
   | 'offline'
   | 'not_found'
+  | 'outside_workspace'
   | 'busy'
   | 'stale'
   | 'unavailable'
@@ -356,7 +357,6 @@ export type RelayErrorCode =
   | 'configuration_unsupported'
   | 'model_unavailable'
   | 'not_authenticated'
-  | 'missing_tools'
   | 'preset_changed'
   | 'preset_unavailable'
   | 'invalid_request'
@@ -485,13 +485,17 @@ export interface RelayClient extends SlashPort {
     uploadId: string,
   ): Promise<Omit<import('./uploads').UploadedFile, 'uploadId'>>;
   cancelUpload(computerId: string, sessionId: string, uploadId: string): Promise<void>;
+  /** Paths and other sessions offered by the computer's native @ picker, without their contents. */
+  fileReferences(computerId: string, sessionId: string, query: string): Promise<import('./references').ReferenceCandidate[]>;
+  sessionReferences(computerId: string, sessionId: string, query: string): Promise<import('./references').ReferenceCandidate[]>;
   /** One folder of a session's working directory ("" is the directory itself), folders first; read only. */
   listFiles(computerId: string, sessionId: string, path: string): Promise<FolderListing>;
   /** Files under a session's working directory whose name holds `query`, nearest first. */
   searchFiles(computerId: string, sessionId: string, query: string): Promise<{ matches: string[]; truncated: boolean }>;
   /**
    * A page of a text file under a session's working directory: its first 256 KiB, or the page from `page.offset` of
-   * `page.version`, which another version of the file refuses as `invalid_request`; a binary one is `not_text`.
+   * `page.version`, which another version of the file refuses as `invalid_request`; a binary one is `not_text`, and
+   * one outside the working directory `outside_workspace`.
    */
   readFile(computerId: string, sessionId: string, path: string, page?: { offset: number; version: string }): Promise<FileText>;
   /** A file's version and size, to notice a change; a plugin from before 0.23.0 is `configuration_unsupported`. */
@@ -545,9 +549,9 @@ export interface RelayClient extends SlashPort {
   clearGoal(computerId: string, sessionId: string, ref: GoalRef): Promise<void>;
   /**
    * Reads the history before a followed session's oldest item (its `earlier`), delivered to its followers as an
-   * `older` event. Does nothing when the session is not followed or begins at its start.
+   * `older` event. An aborted read or a changed subscription discards the response.
    */
-  older(computerId: string, sessionId: string): Promise<void>;
+  older(computerId: string, sessionId: string, signal?: AbortSignal): Promise<void>;
   /** Sends the member's message after the current Turn, or as steering beside its current Step. */
   prompt(
     computerId: string,
@@ -574,22 +578,21 @@ export interface RelayClient extends SlashPort {
   runTask(computerId: string, taskId: string): Promise<AutomationTask>;
   /** One page of a task's deliveries, newest first; `before` is the previous page's cursor. */
   taskHistory(computerId: string, taskId: string, before?: string): Promise<TaskHistory>;
-  /** A team's presets and plugins as the computer has them, recommended first (the server's ADR 0098). */
+  /** A team's plugins and skills as the computer has them, recommended first (the server's ADR 0098). */
   listCatalogue(computerId: string, teamId: string): Promise<CatalogueItem[]>;
 }
 
-/** How a computer keeps a team preset or plugin: always the latest version, or one version pinned. */
+/** How a computer keeps a team plugin or skill: always the latest version, or one version pinned. */
 export type CatalogueKeep = { mode: 'latest' } | { mode: 'pinned'; version: number };
 
-/** A team preset or plugin as a computer's catalogue lists it (the plugin's `teamwork/catalogue`). */
+/** A team plugin or skill as a computer's catalogue lists it (the plugin's `teamwork/catalogue`). */
 export interface CatalogueItem {
   id: string;
-  kind: 'preset' | 'plugin' | 'skill' | 'mcp';
+  kind: 'plugin' | 'skill';
   name: string;
   description: string;
   /** Its latest version. */
   version: number;
-  avatar?: string;
   /** Who shares it; empty for the team's own. */
   author: string;
   /** Members who have it on a computer. */
@@ -600,11 +603,4 @@ export interface CatalogueItem {
   installed?: CatalogueKeep;
   /** Withdrawn: it stays where it is installed and installs nowhere new. */
   withdrawn: boolean;
-  /** A team MCP server installed on the computer: its credentials there, a version held for the member, and whether its DSH has it. */
-  mcp?: {
-    credentials: { ref: string; label: string; help: string; configured: boolean }[];
-    /** Where its credentials went, and where the held version would send them. */
-    held?: { from: string; to: string };
-    registered: boolean;
-  };
 }

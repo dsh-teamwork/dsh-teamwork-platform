@@ -75,7 +75,8 @@ const snapshot = await client.sync();
 assert.equal(snapshot.teams.length, 1);
 assert.equal(snapshot.teams[0].teamId, team.id);
 assert.deepEqual(snapshot.teams[0].configs.filter(c=>c.kind==='model').map(c => [c.id, c.modelId]), [[model.id, 'stub-model']]);
-assert.equal(snapshot.teams[0].configs.filter(c=>c.builtin==='team-assistant' && c.kind==='preset').length,1);
+// A team brings no presets and no assistant (docs/adr/0112-a-sessions-team-is-its-workspace.md).
+assert.ok(snapshot.teams[0].configs.every(c=>['model','plugin','skill'].includes(c.kind)));
 
 // A team model, called the way DSH calls it through the plugin: its team in the path, its model id as the model.
 const call = () =>
@@ -153,44 +154,14 @@ try {
  console.log('team skill e2e ok: packed, published, downloaded, unpacked and registered, then removed');
 } finally {await rm(skillSpace,{recursive:true,force:true});}
 
-// A team MCP server (ADR 0100): published from the browser as a template, read by the plugin's own snapshot schema,
-// and registered with DSH's MCP manager once the member's credential is in DSH's store, under the team's own name.
-// A literal secret in a header is refused before it is stored.
-const mcpSpace=mkdtempSync(join(tmpdir(),'teamwork-mcp-e2e-'));
-try {
- const {snapshotSchema}=await import(pathToFileURL(join(PLUGIN,'lib/client.js')).href);
- const {TeamMcp,credentialName}=await import(pathToFileURL(join(PLUGIN,'lib/team-mcp.js')).href);
- const template={serverName:'team-docs',url:'https://mcp.example.com/mcp',headers:{Authorization:'Bearer ${credential:DOCS_TOKEN}'},credentials:[{ref:'DOCS_TOKEN',label:'Docs token'}]};
- await assert.rejects(browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Leaky',memberAsset:true,data:{...template,headers:{Authorization:'Bearer sk-live'},credentials:[]}}),/400/);
- const server=await browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Team docs',memberAsset:true,data:template});
- const snapshot=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[server]}]});
- const store=new Map(),registered=new Map();
- const mcp=new TeamMcp(join(mcpSpace,'teamwork-mcp.json'),message=>assert.fail(message));
- mcp.attachPreset(`${team.id}-other`,()=>assert.fail('connector reached another team'));
- mcp.attachPreset(team.id,(name,entry)=>{registered.set(name,entry);return()=>registered.delete(name);});
- await mcp.attach({register:()=>assert.fail('connector registered globally'),list:()=>[]},
-  {describe:async ref=>({configured:store.has(ref)}),set:async(ref,value)=>{store.set(ref,value);},unset:async ref=>{store.delete(ref);}});
- await mcp.apply(snapshot);
- assert.equal(registered.size,0);
- await mcp.setCredential(team.id,server.id,'DOCS_TOKEN','mcp-secret');
- const name=credentialName(team.id,server.id,'DOCS_TOKEN');
- assert.equal(store.get(name),'mcp-secret');
- assert.deepEqual(registered.get('team-docs').headers,{Authorization:`Bearer \${credential:${name}}`});
- assert.ok(!JSON.stringify(await browser(`teams/${team.id}/configs`)).includes('mcp-secret'));
- console.log('team MCP e2e ok: a template published, a literal secret refused, registered once its credential was set');
- // A starter preset that starts read-only reaches the plugin's snapshot with its sandbox (docs/tech/team-catalogue.md).
- const qa=(await browser(`teams/${team.id}/starter`)).find(item=>item.data.sandbox==='read-only');
- assert.ok(qa,'the starter set holds a read-only preset');
- const imported=await browser(`teams/${team.id}/configs`,{kind:qa.kind,name:qa.name,data:qa.data});
- const parsed=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[imported]}]});
- assert.equal(parsed.teams[0].configs[0].data.sandbox,'read-only');
-} finally {await rm(mcpSpace,{recursive:true,force:true});}
+// Team MCP servers are not team configurations (docs/adr/0108-team-mcp-templates-are-removed.md): one is refused.
+await assert.rejects(browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Team docs',memberAsset:true,data:{serverName:'team-docs',url:'https://mcp.example.com/mcp'}}),/400/);
 
 // An artifact, as the plugin's teamwork_artifact tool publishes one (docs/tech/artifacts.md): its own file collection and upload,
 // then the browser opens both versions through view addresses, and finds the first unchanged.
 const artifactSpace=mkdtempSync(join(tmpdir(),'teamwork-artifact-e2e-'));
 try {
- const {artifactFiles}=await import(pathToFileURL(join(PLUGIN,'lib/artifact-tool.js')).href);
+ const {artifactFiles,registerArtifactTool}=await import(pathToFileURL(join(PLUGIN,'lib/artifact-tool.js')).href);
  await mkdir(join(artifactSpace,'report'));
  await writeFile(join(artifactSpace,'report','index.html'),'<link rel="stylesheet" href="style.css"><h1>v1</h1>');
  await writeFile(join(artifactSpace,'report','style.css'),'h1{color:red}');
@@ -209,6 +180,15 @@ try {
   assert.ok((await served.text()).includes(`<h1>${heading}</h1>`));
   assert.equal(await (await fetch(view.url+'style.css')).text(),'h1{color:red}');
  }
+ // The @ picker names an id, not a version. Reading must use the current entry without opening a working copy.
+ let artifactTool;
+ registerArtifactTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{artifactTool=t;return()=>{};}}},{client,team:()=>team.id});
+ const execution={agent:{session:{header:{id:'session-e2e',cwd:artifactSpace}}},signal:new AbortController().signal};
+ const reference={action:'read',artifactId:first.id};
+ const entry=await artifactTool.execute(reference,execution);
+ assert.equal(entry.version,2);
+ assert.ok(entry.entry.includes('<h1>v2</h1>'));
+ await assert.rejects(artifactTool.execute({...reference,teamId:'another-team'},execution));
  // open: the plugin reads a version back, file for file, to change it.
  const opened=await client.readArtifact(team.id,first.id,1,new AbortController().signal);
  assert.deepEqual(opened.map(f=>[f.path,new TextDecoder().decode(f.bytes)]).sort(),[['index.html','<link rel="stylesheet" href="style.css"><h1>v1</h1>'],['style.css','h1{color:red}']]);
@@ -242,12 +222,19 @@ try {
  assert.equal((await stat(join(files,'diagram.png'))).mode&0o777,0o444);
 
  // The agent copies the synced file into its workspace, changes it, and proposes it through the tool.
- let tool;
- // The plugin also asks DSH to hold a deletion or a wider access for the member (`ctx.on('tools/pre-execute')`), which this run never reaches.
- registerKnowledgeTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,preset:()=>({teamId:team.id})});
+ let tool,gate,approve=false;
+ const get=name=>name==='approval'?{overrideOf:()=>'ask'}:{ask:async({questions:[q]})=>{
+  assert.ok(q.detail.includes('Done.')||q.detail.includes('Glossary'));
+  return {answers:[{id:q.id,selected:approve?['Allow this once']:[]}]};
+ }};
+ registerKnowledgeTool({get,agents:{get:()=>exec.agent},effect:f=>f(),on:(_,fn)=>{gate=fn;return()=>{};},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,team:()=>team.id});
  const copy=join(knowledgeSpace,'Runbook.md');
  await writeFile(copy,(await readFile(file,'utf8')).replace('Run the restart script.','Drain traffic first, then run the restart script.'));
  const exec={agent:{session:{header:{id:'session-e2e',cwd:knowledgeSpace}}},signal:new AbortController().signal};
+ const reference=await tool.execute({action:'read',documentId:created.id},exec);
+ assert.equal(reference.teamId,team.id);
+ assert.equal(reference.version,1);
+ assert.match(reference.text,/Run the restart script/);
  const proposed=await tool.execute({action:'propose',documentId:created.id,baseVersion:1,note:'Drain first',path:'Runbook.md'},exec);
  assert.equal(proposed.teamId,team.id);
  assert.equal(proposed.baseVersion,1);
@@ -294,7 +281,13 @@ try {
 
  // Saving directly, the admin's agent's change is version 4 at once, and the tool says so.
  await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'direct'},'PATCH');
- const saved=await tool.execute({action:'propose',documentId:created.id,baseVersion:3,note:'Direct',content:`${withChart}\nDone.\n`},exec);
+ const review=args=>gate({...exec,name:'teamwork_knowledge',arguments:args},async()=>({kind:'allow'}));
+ const change={action:'propose',documentId:created.id,baseVersion:3,note:'Direct',content:`${withChart}\nDone.\n`};
+ assert.equal((await review(change)).kind,'deny');
+ assert.equal((await browser(`teams/${team.id}/knowledge/documents/${created.id}`)).currentVersion,3);
+ approve=true;
+ assert.equal((await review(change)).kind,'allow');
+ const saved=await tool.execute(change,exec);
  assert.equal(saved.saved,true);
  assert.equal(saved.version,4);
  assert.match(tool.output.render({},saved)[0].text,/as version 4/);
@@ -325,7 +318,9 @@ try {
  assert.equal(onCall.versions[0].actor,'agent');
  await assert.rejects(tool.execute({action:'create',space:'Handbook',folders:['Missing'],title:'Lost',note:'Nowhere',content:'# Lost\n'},exec),/Folders must already exist in the space/);
  await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'direct'},'PATCH');
- const madeNow=await tool.execute({action:'create',space:'Handbook',title:'Glossary',note:'New page',content:'# Glossary\n'},exec);
+ const glossary={action:'create',space:'Handbook',title:'Glossary',note:'New page',content:'# Glossary\n'};
+ assert.equal((await review(glossary)).kind,'allow');
+ const madeNow=await tool.execute(glossary,exec);
  assert.equal(madeNow.saved,true);
  assert.equal(madeNow.version,1);
  assert.equal((await browser(`teams/${team.id}/knowledge/documents/${madeNow.documentId}`)).text,'# Glossary\n');
@@ -346,7 +341,7 @@ try {
  const adminId=members.find(m=>m.userId!==added.userId).userId;
 
  let tool;
- registerLoopTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,preset:()=>({teamId:team.id})});
+ registerLoopTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,team:()=>team.id});
  const exec={agent:{session:{header:{id:'session-loop',cwd:tmpdir()}}},signal:new AbortController().signal};
  const panel=(method,path,body)=>client.teamApi(method,path,'',body,{actor:'person'});
  const kept=await tool.execute({action:'open',kind:'review',title:'Check the runbook',body:'Is the restart step right?',to:[`@${boHandle}`]},exec);

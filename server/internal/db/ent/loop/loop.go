@@ -34,6 +34,8 @@ const (
 	FieldSubjectType = "subject_type"
 	// FieldSubjectID holds the string denoting the subject_id field in the database.
 	FieldSubjectID = "subject_id"
+	// FieldSubjectLocation holds the string denoting the subject_location field in the database.
+	FieldSubjectLocation = "subject_location"
 	// FieldClosedAt holds the string denoting the closed_at field in the database.
 	FieldClosedAt = "closed_at"
 	// FieldArchivedAt holds the string denoting the archived_at field in the database.
@@ -69,6 +71,7 @@ var Columns = []string{
 	FieldState,
 	FieldSubjectType,
 	FieldSubjectID,
+	FieldSubjectLocation,
 	FieldClosedAt,
 	FieldArchivedAt,
 	FieldDueAt,

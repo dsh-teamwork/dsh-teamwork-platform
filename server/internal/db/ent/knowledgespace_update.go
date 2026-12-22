@@ -42,6 +42,26 @@ func (_u *KnowledgeSpaceUpdate) SetNillableName(v *string) *KnowledgeSpaceUpdate
 	return _u
 }
 
+// SetDescription sets the "description" field.
+func (_u *KnowledgeSpaceUpdate) SetDescription(v string) *KnowledgeSpaceUpdate {
+	_u.mutation.SetDescription(v)
+	return _u
+}
+
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_u *KnowledgeSpaceUpdate) SetNillableDescription(v *string) *KnowledgeSpaceUpdate {
+	if v != nil {
+		_u.SetDescription(*v)
+	}
+	return _u
+}
+
+// ClearDescription clears the value of the "description" field.
+func (_u *KnowledgeSpaceUpdate) ClearDescription() *KnowledgeSpaceUpdate {
+	_u.mutation.ClearDescription()
+	return _u
+}
+
 // SetReading sets the "reading" field.
 func (_u *KnowledgeSpaceUpdate) SetReading(v knowledgespace.Reading) *KnowledgeSpaceUpdate {
 	_u.mutation.SetReading(v)
@@ -181,6 +201,12 @@ func (_u *KnowledgeSpaceUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(knowledgespace.FieldName, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Description(); ok {
+		_spec.SetField(knowledgespace.FieldDescription, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionCleared() {
+		_spec.ClearField(knowledgespace.FieldDescription, field.TypeString)
+	}
 	if value, ok := _u.mutation.Reading(); ok {
 		_spec.SetField(knowledgespace.FieldReading, field.TypeEnum, value)
 	}
@@ -226,6 +252,26 @@ func (_u *KnowledgeSpaceUpdateOne) SetNillableName(v *string) *KnowledgeSpaceUpd
 	if v != nil {
 		_u.SetName(*v)
 	}
+	return _u
+}
+
+// SetDescription sets the "description" field.
+func (_u *KnowledgeSpaceUpdateOne) SetDescription(v string) *KnowledgeSpaceUpdateOne {
+	_u.mutation.SetDescription(v)
+	return _u
+}
+
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_u *KnowledgeSpaceUpdateOne) SetNillableDescription(v *string) *KnowledgeSpaceUpdateOne {
+	if v != nil {
+		_u.SetDescription(*v)
+	}
+	return _u
+}
+
+// ClearDescription clears the value of the "description" field.
+func (_u *KnowledgeSpaceUpdateOne) ClearDescription() *KnowledgeSpaceUpdateOne {
+	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -397,6 +443,12 @@ func (_u *KnowledgeSpaceUpdateOne) sqlSave(ctx context.Context) (_node *Knowledg
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(knowledgespace.FieldName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Description(); ok {
+		_spec.SetField(knowledgespace.FieldDescription, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionCleared() {
+		_spec.ClearField(knowledgespace.FieldDescription, field.TypeString)
 	}
 	if value, ok := _u.mutation.Reading(); ok {
 		_spec.SetField(knowledgespace.FieldReading, field.TypeEnum, value)

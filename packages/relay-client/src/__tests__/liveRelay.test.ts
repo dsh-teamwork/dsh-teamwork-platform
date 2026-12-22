@@ -654,7 +654,7 @@ describe('the live relay client', () => {
 
   it('creates in the exact known folder and native preset selected on the phone', async () => {
     const { relay, socket } = setup();
-    const creating = relay.createSession('p1', {cwd:'/other/site',agentPreset:'team:t:review'});
+    const creating = relay.createSession('p1', {cwd:'/other/site',agentPreset:'review'});
     const s=await socket();
     await until(()=>s.sent.some(f=>f.method==='session/list'));
     const list=s.sent.find(f=>f.method==='session/list');
@@ -662,7 +662,7 @@ describe('the live relay client', () => {
     await answerDirectories(s, 'p1', []);
     await until(()=>s.sent.some(f=>f.method==='session/create'));
     const create=s.sent.find(f=>f.method==='session/create');
-    expect(create.body.args.request).toEqual({cwd:'/other/site',agentPreset:'team:t:review'});
+    expect(create.body.args.request).toEqual({cwd:'/other/site',agentPreset:'review'});
     s.push({t:'result',pairingId:'p1',id:create.id,status:200,body:{result:{ok:true,value:{sessionId:'new'}}}});
     expect(await creating).toEqual({id:'new',directory:'site'});
     relay.reset();
@@ -678,10 +678,10 @@ describe('the live relay client', () => {
     s.push({t:'result',pairingId:'p1',id:change.id,status:200,body:{result:{ok:true,value:{selected:{provider:'p',model:'m',reasoningEffort:'high'}}}}});
     expect(await changing).toMatchObject({model:'m',reasoningEffort:'high'});
     const submitting=relay.prompt('p1','s1','hello');
-    const rejected=expect(submitting).rejects.toMatchObject({code:'missing_tools'});
+    const rejected=expect(submitting).rejects.toMatchObject({code:'model_unavailable'});
     await until(()=>s.sent.some(f=>f.method==='session/prompt'));
     const prompt=s.sent.find(f=>f.method==='session/prompt');
-    s.push({t:'result',pairingId:'p1',id:prompt.id,status:200,body:{result:{ok:false,error:{code:'teamwork/missing_tools'}}}});
+    s.push({t:'result',pairingId:'p1',id:prompt.id,status:200,body:{result:{ok:false,error:{code:'teamwork/model_unavailable'}}}});
     await rejected;
     relay.reset();
   });

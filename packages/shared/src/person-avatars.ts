@@ -79,7 +79,7 @@ export const PERSON_AVATAR_COUNT =
 
 /** The face a person who chose none gets, picked from their account id. */
 export function pickPersonFace(seed: string): PersonFace {
-  // FNV-1a over the UTF-16 code units, as the preset avatars and team icons pick theirs.
+  // FNV-1a over the UTF-16 code units, as the team icons pick theirs.
   let hash = 0x811c9dc5;
   for (let i = 0; i < seed.length; i++)
     hash = Math.imul(hash ^ seed.charCodeAt(i), 0x01000193) >>> 0;

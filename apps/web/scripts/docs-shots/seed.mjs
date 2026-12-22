@@ -147,14 +147,7 @@ export async function seed(base, locale, c, upstream) {
     await admin.put(`/teams/${teamId}/model-rates/${cfg.id}`, { revision: 0, basis: 'cost', input, cacheRead, cacheWrite, output });
   }
 
-  // Starter presets, two recommended, and a pinned plugin.
-  const starter = await admin.get(`/teams/${teamId}/starter`);
-  for (const id of c.starter) {
-    const s = starter.find((x) => x.id === id);
-    if (!s) continue;
-    const preset = await admin.post(`/teams/${teamId}/configs`, { kind: 'preset', name: s.name, data: s.data });
-    if (id === 'writer' || id === 'knowledge-qa') await admin.put(`/teams/${teamId}/recommendations/${preset.id}`, { version: preset.version });
-  }
+  // A pinned plugin.
   const kit = await admin.post(`/teams/${teamId}/configs`, { kind: 'plugin', name: 'Office Kit', data: { package: '@deepseek-ai/dsh-office-kit', version: '0.2.2-rc.2' } });
   await admin.put(`/teams/${teamId}/recommendations/${kit.id}`, { version: kit.version });
 
@@ -170,7 +163,7 @@ export async function seed(base, locale, c, upstream) {
       docs[d.title] = { id: doc.id ?? doc.document?.id, text: d.text, spaceId: space.id };
     }
     // The first space's second folder holds its templates.
-    if (i === 0) await admin.patch(`/teams/${teamId}/knowledge/spaces/${space.id}`, { templatesFolderId: folders[spec.folders[1]] });
+    if (i === 0) await admin.patch(`/teams/${teamId}/knowledge/spaces/${space.id}`, { templatesFolderId: folders[spec.folders[1]], description: spec.description });
     out.spaces.push(space.id);
   }
   out.docs = Object.fromEntries(Object.entries(docs).map(([k, v]) => [k, v.id]));
@@ -186,7 +179,7 @@ export async function seed(base, locale, c, upstream) {
     const body = { kind: l.kind, title: l.title, body: l.body, dueAt: new Date(Date.now() + l.dueDays * DAY).toISOString() };
     if (l.everyone) body.everyone = true;
     else body.to = l.to.map(idOf);
-    if (l.doc) body.subject = { type: 'document', id: docs[l.doc].id };
+    if (l.doc) body.subject = { type: 'document', id: docs[l.doc].id, version: l.doc === c.edit.doc ? 2 : 1 };
     const loop = await people[l.from].post(`/teams/${teamId}/loops`, body);
     const loopId = loop.id ?? loop.loop?.id;
     out.loops[l.key] = loopId;

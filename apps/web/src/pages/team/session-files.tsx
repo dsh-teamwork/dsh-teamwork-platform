@@ -58,6 +58,9 @@ function absolute(root: string | undefined, path: string) {
   return `${root.replace(/[\\/]+$/, '')}/${path}`;
 }
 
+/** Whether a failed read is worth another try: a file outside the working directory stays outside. */
+const canRetryRead = (error: unknown) => canRetryRelayError(error, 'read') && !(error instanceof RelayError && error.code === 'outside_workspace');
+
 /** Folders first, then by name as a person reads numbers (`file2` before `file10`). */
 function sortEntries<T extends { name: string; kind: 'file' | 'directory' }>(entries: readonly T[]): T[] {
   return [...entries].sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) : a.kind === 'directory' ? -1 : 1));
@@ -176,15 +179,17 @@ function Highlighted({ text, query }: { text: string; query: string }) {
   return <>{text.slice(0, at)}<mark className="rounded-sm bg-brand/15 text-inherit">{text.slice(at, at + query.length)}</mark>{text.slice(at + query.length)}</>;
 }
 
+const revealDirectory = (element: HTMLButtonElement | null) => element?.scrollIntoView?.({ block: 'nearest' });
 const row = 'flex w-full min-w-0 items-center gap-1.5 rounded-xl py-[5px] pr-2.5 text-left text-[13px] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 
 /**
  * The working directory as a tree, each folder read as it opens, folders first; a name starting with a dot hidden
  * until `hidden`; the file in `current` revealed and marked. With `query`, the computer's matches instead, as a tree.
  */
-function FileTree({ source, current, hidden, query, reload, onOpen }: {
+function FileTree({ source, current, directory, hidden, query, reload, onOpen }: {
   source: Source;
   current?: string;
+  directory?: string;
   hidden: boolean;
   query: string;
   reload: number;
@@ -194,9 +199,10 @@ function FileTree({ source, current, hidden, query, reload, onOpen }: {
   const { client, computerId, sessionId, word } = source;
   const [folders, setFolders] = useState<Record<string, FolderListing | { failed: string } | undefined>>({});
   const ancestors = useMemo(() => {
-    const parts = (current ?? '').split('/').filter(Boolean).slice(0, -1);
+    const parts = (directory || current || '').split('/').filter(Boolean);
+    if (!directory) parts.pop();
     return parts.map((_, index) => parts.slice(0, index + 1).join('/'));
-  }, [current]);
+  }, [current, directory]);
   const [open, setOpenFolders] = useState<ReadonlySet<string>>(() => new Set(['', ...ancestors]));
   const [found, setFound] = useState<{ query: string; matches: string[]; truncated: boolean } | { query: string; failed: string } | null>(null);
 
@@ -259,7 +265,8 @@ function FileTree({ source, current, hidden, query, reload, onOpen }: {
     </button>
   );
   const folderRow = (path: string, name: string, depth: number, expanded: boolean, onClick?: () => void, needle = '') => (
-    <button key={`d:${path}`} type="button" className={row} style={indent(depth)} aria-expanded={expanded} onClick={onClick}>
+    <button key={`d:${path}`} type="button" className={cn(row, path === directory && 'bg-secondary')} style={indent(depth)} aria-expanded={expanded}
+      aria-current={path === directory ? 'true' : undefined} ref={path === directory ? revealDirectory : undefined} onClick={onClick}>
       {expanded ? <FolderOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : <FolderClosed className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
       <span className="min-w-0 truncate"><Highlighted text={name} query={needle} /></span>
     </button>
@@ -324,10 +331,10 @@ function TreeTools({ query, setQuery, hidden, setHidden }: { query: string; setQ
 }
 
 /** The Files tab: the working directory's path, its tree and a search of its names. */
-export function FilesPage({ reload, onReload, onOpen, ...source }: Source & { reload: number; onReload: () => void; onOpen: (path: string) => void }) {
+export function FilesPage({ directory, reload, onReload, onOpen, ...source }: Source & { directory?: string; reload: number; onReload: () => void; onOpen: (path: string) => void }) {
   const t = useTranslations('team.dsh.sidebar');
   const [query, setQuery] = useState('');
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(() => !!directory?.split('/').some(name => name.startsWith('.')));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Bar>
@@ -336,7 +343,7 @@ export function FilesPage({ reload, onReload, onOpen, ...source }: Source & { re
       </Bar>
       <TreeTools query={query} setQuery={setQuery} hidden={hidden} setHidden={setHidden} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <FileTree source={source} hidden={hidden} query={query} reload={reload} onOpen={onOpen} />
+        <FileTree source={source} directory={directory} hidden={hidden} query={query} reload={reload} onOpen={onOpen} />
       </div>
     </div>
   );
@@ -513,7 +520,7 @@ function Navigated({ open, onClose, tree, children }: { open: boolean; onClose: 
 /**
  * Asks the computer for a shown file's version every few seconds while the page and its tab are in view: `changes`
  * counts the times it changed, and `gone` says it was deleted or moved. A plugin from before 0.23.0 cannot say, and
- * is not asked again.
+ * is not asked again; nor is one about a file outside the working directory, which it does not read.
  */
 function useFileWatch(source: Source, path: string, box: { current: HTMLElement | null }) {
   const { client, computerId, sessionId } = source;
@@ -533,7 +540,7 @@ function useFileWatch(source: Source, path: string, box: { current: HTMLElement 
           known = version;
         } catch (error) {
           if (!live) return;
-          if (error instanceof RelayError && error.code === 'configuration_unsupported') return;
+          if (error instanceof RelayError && (error.code === 'configuration_unsupported' || error.code === 'outside_workspace')) return;
           if (error instanceof RelayError && error.code === 'not_found') setState((s) => (s.gone ? s : { ...s, gone: true }));
         }
       }
@@ -587,7 +594,7 @@ function DocumentBody({ source, path, kind, refresh, onFonts }: { source: Source
         if (!live) return;
         // A plugin from before images refuses one as a file type it does not preview.
         const old = kind === 'image' && error instanceof RelayError && (error.code === 'file_type' || error.code === 'preview_unsupported');
-        setFailed(old ? { message: t('imageNeedsPlugin'), retry: false } : { message: word(error), retry: canRetryRelayError(error, 'read') });
+        setFailed(old ? { message: t('imageNeedsPlugin'), retry: false } : { message: word(error), retry: canRetryRead(error) });
       },
     );
     return () => { live = false; controller.abort(); };
@@ -626,7 +633,7 @@ function TextBody({ source, path, line, view, wrap, refresh }: { source: Source;
     setFailed(null);
     client.readFile(computerId, sessionId, path).then(
       (read) => { if (live) setFile(read); },
-      (error) => { if (live) setFailed({ message: word(error), retry: canRetryRelayError(error, 'read'), text: !(error instanceof RelayError && error.code === 'not_text') }); },
+      (error) => { if (live) setFailed({ message: word(error), retry: canRetryRead(error), text: !(error instanceof RelayError && error.code === 'not_text') }); },
     );
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` is a fresh closure each render.

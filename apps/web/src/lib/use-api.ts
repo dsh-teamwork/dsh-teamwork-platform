@@ -35,7 +35,7 @@ export function useApi<T>(path: string | null) {
       const data = await api<T>(path);
       if (latest.current === read) setState({ path, data });
     } catch (error) {
-      if (latest.current === read) setState((s) => ({ path, data: s.path === path && !(error instanceof ApiError && (error.status === 403 || error.status === 404)) ? s.data : undefined, error }));
+      if (latest.current === read) setState((s) => ({ path, data: s.path === path && !(error instanceof ApiError && [401, 403, 404].includes(error.status)) ? s.data : undefined, error }));
     }
   }, [path]);
   useEffect(() => {

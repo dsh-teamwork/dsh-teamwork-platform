@@ -16,9 +16,17 @@ import (
 // newest one's time, which marking the area seen takes as its through, and
 // the time they last looked, null if never, so a list can mark each new row.
 type Fresh struct {
-	Count   int     `json:"count"`
-	Through *string `json:"through"`
-	Seen    *string `json:"seen"`
+	Count     int             `json:"count"`
+	Through   *string         `json:"through"`
+	Seen      *string         `json:"seen"`
+	Documents []FreshDocument `json:"documents,omitempty"`
+}
+
+// FreshDocument locates a knowledge dot. Several fresh edits may share one dot.
+type FreshDocument struct {
+	SpaceID    string `json:"spaceId"`
+	DocumentID string `json:"documentId"`
+	Through    string `json:"through"`
 }
 
 // Since is f with the time it counts from.

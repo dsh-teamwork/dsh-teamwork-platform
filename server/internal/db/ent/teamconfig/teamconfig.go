@@ -27,8 +27,6 @@ const (
 	FieldName = "name"
 	// FieldModelID holds the string denoting the model_id field in the database.
 	FieldModelID = "model_id"
-	// FieldBuiltin holds the string denoting the builtin field in the database.
-	FieldBuiltin = "builtin"
 	// FieldData holds the string denoting the data field in the database.
 	FieldData = "data"
 	// FieldRouteOwner holds the string denoting the route_owner field in the database.
@@ -67,7 +65,6 @@ var Columns = []string{
 	FieldKind,
 	FieldName,
 	FieldModelID,
-	FieldBuiltin,
 	FieldData,
 	FieldRouteOwner,
 	FieldRouteReference,
@@ -101,8 +98,6 @@ var (
 	NameValidator func(string) error
 	// ModelIDValidator is a validator for the "model_id" field. It is called by the builders before save.
 	ModelIDValidator func(string) error
-	// BuiltinValidator is a validator for the "builtin" field. It is called by the builders before save.
-	BuiltinValidator func(string) error
 	// DefaultRouteOwner holds the default value on creation for the "route_owner" field.
 	DefaultRouteOwner string
 	// RouteOwnerValidator is a validator for the "route_owner" field. It is called by the builders before save.
@@ -135,10 +130,8 @@ type Kind string
 // Kind values.
 const (
 	KindModel  Kind = "model"
-	KindPreset Kind = "preset"
 	KindPlugin Kind = "plugin"
 	KindSkill  Kind = "skill"
-	KindMcp    Kind = "mcp"
 )
 
 func (k Kind) String() string {
@@ -148,7 +141,7 @@ func (k Kind) String() string {
 // KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
 func KindValidator(k Kind) error {
 	switch k {
-	case KindModel, KindPreset, KindPlugin, KindSkill, KindMcp:
+	case KindModel, KindPlugin, KindSkill:
 		return nil
 	default:
 		return fmt.Errorf("teamconfig: invalid enum value for kind field: %q", k)
@@ -191,11 +184,6 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByModelID orders the results by the model_id field.
 func ByModelID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldModelID, opts...).ToFunc()
-}
-
-// ByBuiltin orders the results by the builtin field.
-func ByBuiltin(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldBuiltin, opts...).ToFunc()
 }
 
 // ByRouteOwner orders the results by the route_owner field.

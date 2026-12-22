@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/schema"
 )
 
 // LoopDraftCreate is the builder for creating a LoopDraft entity.
@@ -156,6 +157,12 @@ func (_c *LoopDraftCreate) SetNillableSubjectID(v *string) *LoopDraftCreate {
 	if v != nil {
 		_c.SetSubjectID(*v)
 	}
+	return _c
+}
+
+// SetSubjectLocation sets the "subject_location" field.
+func (_c *LoopDraftCreate) SetSubjectLocation(v *schema.PageLocation) *LoopDraftCreate {
+	_c.mutation.SetSubjectLocation(v)
 	return _c
 }
 
@@ -529,6 +536,10 @@ func (_c *LoopDraftCreate) createSpec() (*LoopDraft, *sqlgraph.CreateSpec) {
 		_spec.SetField(loopdraft.FieldSubjectID, field.TypeString, value)
 		_node.SubjectID = value
 	}
+	if value, ok := _c.mutation.SubjectLocation(); ok {
+		_spec.SetField(loopdraft.FieldSubjectLocation, field.TypeJSON, value)
+		_node.SubjectLocation = value
+	}
 	if value, ok := _c.mutation.Refs(); ok {
 		_spec.SetField(loopdraft.FieldRefs, field.TypeJSON, value)
 		_node.Refs = value
@@ -704,6 +715,24 @@ func (u *LoopDraftUpsert) SetSubjectID(v string) *LoopDraftUpsert {
 // UpdateSubjectID sets the "subject_id" field to the value that was provided on create.
 func (u *LoopDraftUpsert) UpdateSubjectID() *LoopDraftUpsert {
 	u.SetExcluded(loopdraft.FieldSubjectID)
+	return u
+}
+
+// SetSubjectLocation sets the "subject_location" field.
+func (u *LoopDraftUpsert) SetSubjectLocation(v *schema.PageLocation) *LoopDraftUpsert {
+	u.Set(loopdraft.FieldSubjectLocation, v)
+	return u
+}
+
+// UpdateSubjectLocation sets the "subject_location" field to the value that was provided on create.
+func (u *LoopDraftUpsert) UpdateSubjectLocation() *LoopDraftUpsert {
+	u.SetExcluded(loopdraft.FieldSubjectLocation)
+	return u
+}
+
+// ClearSubjectLocation clears the value of the "subject_location" field.
+func (u *LoopDraftUpsert) ClearSubjectLocation() *LoopDraftUpsert {
+	u.SetNull(loopdraft.FieldSubjectLocation)
 	return u
 }
 
@@ -931,6 +960,27 @@ func (u *LoopDraftUpsertOne) SetSubjectID(v string) *LoopDraftUpsertOne {
 func (u *LoopDraftUpsertOne) UpdateSubjectID() *LoopDraftUpsertOne {
 	return u.Update(func(s *LoopDraftUpsert) {
 		s.UpdateSubjectID()
+	})
+}
+
+// SetSubjectLocation sets the "subject_location" field.
+func (u *LoopDraftUpsertOne) SetSubjectLocation(v *schema.PageLocation) *LoopDraftUpsertOne {
+	return u.Update(func(s *LoopDraftUpsert) {
+		s.SetSubjectLocation(v)
+	})
+}
+
+// UpdateSubjectLocation sets the "subject_location" field to the value that was provided on create.
+func (u *LoopDraftUpsertOne) UpdateSubjectLocation() *LoopDraftUpsertOne {
+	return u.Update(func(s *LoopDraftUpsert) {
+		s.UpdateSubjectLocation()
+	})
+}
+
+// ClearSubjectLocation clears the value of the "subject_location" field.
+func (u *LoopDraftUpsertOne) ClearSubjectLocation() *LoopDraftUpsertOne {
+	return u.Update(func(s *LoopDraftUpsert) {
+		s.ClearSubjectLocation()
 	})
 }
 
@@ -1331,6 +1381,27 @@ func (u *LoopDraftUpsertBulk) SetSubjectID(v string) *LoopDraftUpsertBulk {
 func (u *LoopDraftUpsertBulk) UpdateSubjectID() *LoopDraftUpsertBulk {
 	return u.Update(func(s *LoopDraftUpsert) {
 		s.UpdateSubjectID()
+	})
+}
+
+// SetSubjectLocation sets the "subject_location" field.
+func (u *LoopDraftUpsertBulk) SetSubjectLocation(v *schema.PageLocation) *LoopDraftUpsertBulk {
+	return u.Update(func(s *LoopDraftUpsert) {
+		s.SetSubjectLocation(v)
+	})
+}
+
+// UpdateSubjectLocation sets the "subject_location" field to the value that was provided on create.
+func (u *LoopDraftUpsertBulk) UpdateSubjectLocation() *LoopDraftUpsertBulk {
+	return u.Update(func(s *LoopDraftUpsert) {
+		s.UpdateSubjectLocation()
+	})
+}
+
+// ClearSubjectLocation clears the value of the "subject_location" field.
+func (u *LoopDraftUpsertBulk) ClearSubjectLocation() *LoopDraftUpsertBulk {
+	return u.Update(func(s *LoopDraftUpsert) {
+		s.ClearSubjectLocation()
 	})
 }
 

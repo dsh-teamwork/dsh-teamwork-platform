@@ -8,9 +8,9 @@
 
 import { ArrowLeft, ChevronDown, Columns2, Copy, ExternalLink, Lock, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { useFormatter, useTranslations } from 'use-intl';
+import { useFormatter, useLocale, useTranslations } from 'use-intl';
 
 import { ArchivedBadge, ArchivedNotice } from '@/components/archive';
 import { confirmAction } from '@/components/confirm';
@@ -19,15 +19,26 @@ import { ArtifactFrame, artifactPath, SharingBadge, useArtifactView } from '@/co
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { api, ApiError, type Schemas } from '@/lib/api';
+import { editionArtifacts } from '@/lib/edition';
+import { isLocale } from '@/lib/locale';
 import { useSessionLink } from '@/lib/session-link';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
 import { ArtifactActivity } from './artifacts-deleted';
+import { ArtifactActions } from './loops';
 import { useTeam } from './layout';
 
 type Detail = Schemas['ArtifactDetail'];
 type Version = Schemas['ArtifactVersion'];
+
+function revealTab(el: HTMLButtonElement | null) {
+  const strip = el?.parentElement;
+  if (!strip || !el) return;
+  const { left, right } = strip.getBoundingClientRect();
+  const button = el.getBoundingClientRect();
+  strip.scrollLeft += Math.min(0, button.left - left) + Math.max(0, button.right - right);
+}
 
 export function ArtifactStage({ artifactId, back, onChanged }: {
   artifactId: string;
@@ -40,12 +51,20 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const t = useTranslations('team.artifacts');
   const base = artifactPath(team.id, artifactId);
   const { data: artifact, error, reload } = useApi<Detail>(base);
-  const [chosen, setChosen] = useState<number>();
+  const [params] = useSearchParams();
+  const [chosen, setChosen] = useState<number | undefined>(() => Number(params.get('version')) || undefined);
   const [against, setAgainst] = useState<number | null>(null);
-  const [rail, setRail] = useState(true);
+  const edition = editionArtifacts();
+  const [tab, setTab] = useState<string | null>(() => edition.useRail && params.has('loop') ? 'loops' : params.get('tab'));
+  const [rail, setRail] = useState(!!tab);
+  const showTab = (id: string) => { setRail(true); setTab(id); };
+  const useRail = edition.useRail ?? emptyRail;
+  const tabs = useRail({ teamId: team.id, artifactId });
+  const intl = useLocale();
+  const locale = isLocale(intl) ? intl : 'en';
   const [sharing, setSharing] = useState(false);
   const [acting, setActing] = useState(false);
-  const shown = chosen ?? artifact?.currentVersion;
+  const shown = artifact?.versions.find(v => v.number === chosen)?.number ?? artifact?.currentVersion;
   const view = useArtifactView(base, shown);
   const version = artifact?.versions.find((v) => v.number === shown);
   const session = useSessionLink(team.id, me, version);
@@ -82,6 +101,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   if (!artifact || !shown) return <p className="px-4 py-6 text-sm text-muted-foreground md:px-8">{t('loading')}</p>;
 
   const page = `${window.location.origin}/teams/${team.id}/artifacts/${artifactId}`;
+  const openTab = tabs.find((r) => r.id === tab);
   // An archived artifact is read-only to everyone; its owner and the admins may only restore it or delete it for good.
   const live = !artifact.archived;
   const manages = artifact.access !== 'reader';
@@ -110,6 +130,8 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
           {shown === artifact.currentVersion ? t('latest', { n: shown }) : t('versionN', { n: shown })}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          {edition.header ? <edition.header teamId={team.id} artifact={artifact} version={shown} openTab={showTab} />
+            : live && <ArtifactActions teamId={team.id} id={artifact.id} version={shown} />}
           {live && manages && (
             // The button says who reads it now; clicking it changes that (an admin only narrows it).
             <Button
@@ -150,7 +172,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
             two versions are framed on a muted ground so the line between them is clear. */}
         <div className={cn('flex min-w-0 flex-[999_1_560px] flex-col gap-3', against !== null && 'bg-muted p-3 md:p-6')}>
           {against === null ? (
-            <Stage title={artifact.title} view={view} bare />
+            <Stage teamId={team.id} artifact={artifact} n={shown} view={view} bare openTab={showTab} reload={() => void reload()} />
           ) : (
             <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
               {[against, shown].map((n, side) => (
@@ -165,7 +187,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
                       <option key={v.number} value={v.number}>{t('versionN', { n: v.number })}</option>
                     ))}
                   </select>
-                  {side === 0 ? <AgainstStage base={base} title={artifact.title} n={n} /> : <Stage title={artifact.title} view={view} />}
+                  {side === 0 ? <AgainstStage teamId={team.id} base={base} artifact={artifact} n={n} /> : <Stage teamId={team.id} artifact={artifact} n={n} view={view} />}
                 </div>
               ))}
             </div>
@@ -173,12 +195,35 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
         </div>
         {rail && (
           <aside aria-label={t('provenance')} className="flex w-full flex-col gap-7 border-l bg-background p-5 text-sm md:w-80 md:shrink-0 lg:w-96">
+            {tabs.length ? (
+              // An edition's tabs follow the open one, which is everything below; a tab it no longer has falls back to it.
+              <div role="tablist" className="-mx-5 -mt-5 flex shrink-0 gap-1 overflow-x-auto border-b px-3">
+                {[{ id: null, label: t('details') }, ...tabs.map((r) => ({ id: r.id, label: r.labels[locale] }))].map((r) => (
+                  <button
+                    key={r.id ?? ''}
+                    type="button"
+                    role="tab"
+                    ref={r.id === (openTab?.id ?? null) ? revealTab : undefined}
+                    aria-selected={openTab?.id === r.id || (!openTab && r.id === null)}
+                    onClick={() => setTab(r.id)}
+                    className={cn(
+                      'shrink-0 border-b-2 px-2 py-2.5 text-sm whitespace-nowrap',
+                      openTab?.id === r.id || (!openTab && r.id === null) ? 'border-brand text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {openTab ? <openTab.element teamId={team.id} artifact={artifact} version={shown} /> : <>
             {version && (
               <section className="flex flex-col gap-3">
                 <h2 className="text-xs font-medium text-muted-foreground">{t('provenance')}</h2>
                 <Provenance version={version} session={session} />
               </section>
             )}
+            {edition.details && <edition.details teamId={team.id} artifact={artifact} version={shown} />}
             <section className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-medium text-muted-foreground">{t('versions')}</h2>
@@ -240,6 +285,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
                 </Button>
               </div>
             )}
+            </>}
           </aside>
         )}
       </div>
@@ -301,17 +347,19 @@ function TitleEditor({ title, onSave }: { title: string; onSave: (title: string)
   );
 }
 
-/** One version filling the stage: bare, with no frame of its own, or framed beside another. */
-function Stage({ title, view, bare }: { title: string; view: ReturnType<typeof useArtifactView>; bare?: boolean }) {
+/** One version filling the stage: bare, with no frame of its own, or framed beside another; only the bare one opens the rail. */
+function Stage({ teamId, artifact, n, view, bare, openTab, reload }: {
+  teamId: string; artifact: Detail; n: number; view: ReturnType<typeof useArtifactView>; bare?: boolean; openTab?: (id: string) => void; reload?: () => void;
+}) {
   const t = useTranslations('team.artifacts');
   if (view.failed) return <p role="alert" className={cn('text-sm text-destructive', bare && 'p-6')}>{t('loadFailed')}</p>;
   if (!view.url) return <p className={cn('text-sm text-muted-foreground', bare && 'p-6')}>{t('loading')}</p>;
-  return <ArtifactFrame title={title} url={view.url} className={cn('min-h-[70vh] flex-1', bare ? 'rounded-none border-0' : 'shadow-sm')} />;
+  return <ArtifactFrame teamId={teamId} artifact={artifact} version={n} url={view.url} openTab={openTab} reload={reload} className={cn('min-h-[70vh] flex-1', bare ? 'rounded-none border-0' : 'shadow-sm')} />;
 }
 
 /** The version set beside the one shown, with a view address of its own. */
-function AgainstStage({ base, title, n }: { base: string; title: string; n: number }) {
-  return <Stage title={title} view={useArtifactView(base, n)} />;
+function AgainstStage({ teamId, base, artifact, n }: { teamId: string; base: string; artifact: Detail; n: number }) {
+  return <Stage teamId={teamId} artifact={artifact} n={n} view={useArtifactView(base, n)} />;
 }
 
 function Provenance({ version, session }: { version: Version; session: string | null }) {
@@ -371,3 +419,5 @@ function VersionRow({ version, current, shown, onShow, onRestore, acting }: {
     </li>
   );
 }
+
+function emptyRail(): never[] { return []; }

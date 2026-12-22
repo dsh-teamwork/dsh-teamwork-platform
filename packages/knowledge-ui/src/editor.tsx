@@ -13,9 +13,7 @@
  * written with `-`, as most hand-written Markdown is. Callouts, diagrams and
  * mentions are ./blocks.ts; typing `/` on an empty line
  * opens the block menu and `@` the members (./slash.tsx).
- * `![[artifact:{id}]]` embeds an artifact's card. While reading, comments
- * mark the words they quote (./comments.ts), and words
- * selected are offered to comment on. Milkdown loads with the knowledge page
+ * `![[artifact:{id}]]` embeds an artifact's card. Reading a version offers precise passage links. Milkdown loads with the knowledge page
  * only, never in the console's main bundle.
  */
 
@@ -52,7 +50,7 @@ import {
   type BlockWords,
   type MemberResolver,
 } from './blocks';
-import { commentsPlugin, refreshComments, selectedQuote, type CommentMark, type Quote } from './comments';
+import { passagePlugin, refreshPassage, selectedQuote, type Passage, type Quote } from './passage';
 import { BlockHandle } from './block-handle';
 import { FormatBar, findFormat, formatPlugin, type FormatOpen } from './format-bar';
 import { headingQuery, insertMention, linkItems, mentionItems, type Linkable, runSlash, slashItems, SlashMenu, slashPlugin, type Mentionable, type SlashItemId, type SlashOpen } from './slash';
@@ -262,15 +260,14 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   /** The members `@` offers to mention, and who a mention is now. */
   members?: Mentionable[];
   member?: MemberResolver;
-  /** The threads to mark while reading, and the one open beside the text. */
-  comments?: CommentMark[];
-  activeComment?: string;
-  /** Which threads' words this text holds, as it opens and whenever that changes. */
-  onCommentsPlaced?: (ids: string[]) => void;
-  /** A marked thread was clicked. */
-  onCommentClick?: (id: string) => void;
-  /** Words selected while reading, to comment on, or null once none are. */
+  /** Original Markdown offset after stripping front matter and the title. */
+  sourceOffset?: number;
+  passage?: Passage;
+  onPlaced?: (found: boolean) => void;
   onQuote?: (quote: Quote | null) => void;
+  /** For an in-place editor the stored body may advance without remounting. */
+  savedBody?: string;
+  selectionActions?: React.ComponentType<{ selection: () => Quote | null }>;
   /** Editing, the documents a `[[` may link to, and a document's headings by its title (empty for this one). */
   documents?: Linkable[];
   headings?: (title: string) => Promise<string[]>;
@@ -278,13 +275,11 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   linkFor?: (address: string) => { target: string; embed: boolean } | null;
   /** Editing, the block handle's copy of a link to a heading, by its id. */
   onCopyHeading?: (id: string) => void;
-  /** Editing, comment on the selected words from the format bar; unset, the bar offers no comment. */
-  onComment?: (quote: Quote) => void;
   /** Editing, the text changed (each keystroke, paste or command). */
   onChange?: () => void;
   className?: string;
   label?: string;
-}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, onComment, onCopyHeading, documents = [], headings, linkFor, onChange, className, label }, ref) {
+}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, sourceOffset = 0, passage, onPlaced, onQuote, savedBody = body, selectionActions, onCopyHeading, documents = [], headings, linkFor, onChange, className, label }, ref) {
   const t = useWords('editor');
   const root = useRef<HTMLDivElement>(null);
   // Read through a ref, so the editor is not rebuilt for a new callback.
@@ -297,8 +292,8 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   const views = useRef(new Set<() => void>());
   const resolvers = useRef<Resolvers>({ resolve, attachment, artifact });
   const memberOf = useRef(member);
-  const marks = useRef({ comments, active: activeComment });
-  const placed = useRef(onCommentsPlaced);
+  const mark = useRef({ passage, sourceOffset });
+  const placed = useRef(onPlaced);
   const chooseArtifact = useRef(onArtifact);
   const navigate = useRef(onNavigate);
   const ready = useRef(onReady);
@@ -321,7 +316,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   useEffect(() => {
     resolvers.current = { resolve, attachment, artifact };
     memberOf.current = member;
-    placed.current = onCommentsPlaced;
+    placed.current = onPlaced;
     chooseArtifact.current = onArtifact;
     navigate.current = onNavigate;
     ready.current = onReady;
@@ -350,11 +345,9 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     window.addEventListener('scroll', follow, true);
     return () => window.removeEventListener('scroll', follow, true);
   }, [showingFormat]);
-  const commented = useRef(onComment);
   const copiedHeading = useRef(onCopyHeading);
   const linkAddress = useRef(linkFor);
   useEffect(() => {
-    commented.current = onComment;
     copiedHeading.current = onCopyHeading;
     linkAddress.current = linkFor;
   });
@@ -454,16 +447,13 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     },
   }), [body, resolve, attachment, artifact]);
 
-  // The threads are marked again when they, or the one open, change.
-  const commentKey = `${activeComment}\n${comments.map((c) => `${c.id}\t${c.quote}`).join('\n')}`;
+  const { anchor, quote } = passage ?? {};
   useEffect(() => {
-    marks.current = { comments, active: activeComment };
-    editor.current?.action((ctx) => refreshComments(ctx.get(editorViewCtx)));
-    // commentKey says everything the marks depend on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [commentKey]);
+    mark.current = { passage: quote && anchor ? { quote, anchor } : undefined, sourceOffset };
+    editor.current?.action((ctx) => refreshPassage(ctx.get(editorViewCtx)));
+  }, [anchor, quote, sourceOffset]);
 
-  // Words selected are offered to comment on, while reading and while editing.
+  const SelectionActions = selectionActions;
   const quoted = useRef(onQuote);
   useEffect(() => {
     quoted.current = onQuote;
@@ -471,10 +461,10 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   useEffect(() => {
     const host = root.current;
     if (!host || !onQuote) return;
-    const selected = () => quoted.current?.(selectedQuote(host));
+    const selected = () => editor.current?.action(ctx => quoted.current?.(selectedQuote(ctx.get(editorViewCtx), body, sourceOffset)));
     document.addEventListener('selectionchange', selected);
     return () => document.removeEventListener('selectionchange', selected);
-  }, [onQuote]);
+  }, [onQuote, body, sourceOffset]);
 
   // One editor for one body and mode: switching between reading and editing makes a new one, so what is
   // shown is always the text as loaded.
@@ -524,7 +514,6 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     };
     const handle = readOnly ? null : document.createElement('div');
     if (handle) handle.className = 'knowledge-block-handle';
-    setHandleHost(handle);
     // An empty line says what can be typed on it while the cursor is there.
     const emptyLine = $prose(() => new Plugin({
       props: {
@@ -618,7 +607,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
       .use(remarkMention)
       .use(mentionNode)
       .use(mentionView(memberOf))
-      .use(commentsPlugin(marks, placed))
+      .use(readOnly ? passagePlugin(body, mark, placed) : [])
       .use(calloutTitleNode)
       .use(calloutNode)
       .use(calloutView(words))
@@ -639,6 +628,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
         return;
       }
       editor.current = created;
+      setHandleHost(handle);
       ready.current?.(created.action(getMarkdown()));
     });
     return () => {
@@ -670,8 +660,6 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
       });
       return;
     }
-    const mark = (event.target as Element).closest('[data-comment]');
-    if (mark && readOnly) onCommentClick?.(mark.getAttribute('data-comment') ?? '');
     const link = (event.target as Element).closest('a[href]');
     if (!link || !readOnly) {
       if (link) event.preventDefault();
@@ -708,11 +696,9 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
           run={(edit) => editor.current?.action(edit)}
           linking={linking}
           onLinking={setLinking}
-          onComment={onComment && (() => {
-            const quote = root.current ? selectedQuote(root.current) : null;
-            if (quote) commented.current?.(quote);
-          })}
-        />
+        >
+          {SelectionActions && <SelectionActions selection={() => editor.current?.action(ctx => selectedQuote(ctx.get(editorViewCtx), savedBody, sourceOffset)) ?? null} />}
+        </FormatBar>
       )}
       {slash && (
         <SlashMenu

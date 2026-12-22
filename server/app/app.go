@@ -204,7 +204,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	if cfg.ReviewEmail != "" {
 		slog.Warn("REVIEW_SIGN_IN: this address signs in with a fixed code; unset it once store review is over", "email", cfg.ReviewEmail)
 	}
-	teams := &team.Service{DB: client, Keys: keys, Network: network, Auth: authn, Passwords: cfg.Passwords(), Content: contentfence.New(conn, dialect), NpmRegistry: "https://registry.npmjs.org", McpIcons: true}
+	teams := &team.Service{DB: client, Keys: keys, Network: network, Auth: authn, Passwords: cfg.Passwords(), Content: contentfence.New(conn, dialect), NpmRegistry: "https://registry.npmjs.org"}
 	if cfg.ServiceRole != "manage" {
 		teams.Objects, err = objectstore.FromEnv(cfg.DataDir, env)
 		if err != nil {
@@ -214,11 +214,12 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	teams.ProtectedAccount = func(email string) bool { return manage.IsAdmin(email, env("ADMIN_EMAILS")) }
 	meter := &usage.Service{DB: client, AppURL: cfg.AppURL}
 	srv := &httpapi.Server{
-		Config:  cfg,
-		Auth:    authn,
-		Team:    teams,
-		Gateway: &gateway.Gateway{Team: teams, Client: network.Client(), Usage: meter},
-		Usage:   meter,
+		AttentionReaders: make(map[string]edition.AttentionCounts),
+		Config:           cfg,
+		Auth:             authn,
+		Team:             teams,
+		Gateway:          &gateway.Gateway{Team: teams, Client: network.Client(), Usage: meter},
+		Usage:            meter,
 	}
 	if cfg.ServiceRole != "manage" {
 		srv.Artifacts = &artifacts.Service{DB: client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: cfg.ContentURL}
@@ -261,6 +262,20 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		}
 		return nil
 	}
+	var artifactHandlers []struct {
+		owner  string
+		handle edition.ArtifactChangeHandler
+	}
+	teams.ArtifactChanged = func(ctx context.Context, db *ent.Client, change edition.ArtifactChange) error {
+		for _, subscriber := range artifactHandlers {
+			if err := usage.Participate(db, change.TeamID, subscriber.owner, func(tx edition.SQLExecutor) error {
+				return subscriber.handle(ctx, tx, change)
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	var push edition.SendPush
 	console := edition.AdminConsole{Base: "/manage"}
 	var webFiles fs.FS
@@ -276,8 +291,11 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		OnSignOut: func(f func(context.Context, *edition.Identity) error) {
 			srv.SignOutHandlers = append(srv.SignOutHandlers, f)
 		},
-		Bearer: srv.BearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
+		CLIRoute:       srv.CLIRoute,
+		AppGrantActive: srv.Auth.AppGrantActive,
+		Bearer:         srv.BearerIdentity, AgentBearer: srv.AgentBearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
 		MintComputerToken: srv.MintComputerToken,
+		CheckAddress:      network.Check, OutboundClient: network.Client,
 		SetPush: func(send edition.SendPush) error {
 			if send == nil || push != nil {
 				return errors.New("invalid or duplicate push sender")
@@ -322,6 +340,13 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 			teams.Content.Guard = guard
 			return nil
 		},
+		RegisterAttention: func(path string, read edition.AttentionCounts) error {
+			if path == "" || read == nil || srv.AttentionReaders[path] != nil {
+				return errors.New("invalid or duplicate attention reader")
+			}
+			srv.AttentionReaders[path] = read
+			return nil
+		},
 		RegisterAutoLeaveTeam: func(teamID string) error {
 			if teamID == "" || teams.AutoLeaveTeam != "" {
 				return errors.New("invalid or duplicate auto-leave team")
@@ -336,6 +361,14 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 			}
 			return string(m.Role), nil
 		},
+		TeamSkills: func(ctx context.Context, userID, teamID string) ([]edition.TeamSkill, error) {
+			list, err := teams.RecommendedSkills(ctx, userID, teamID)
+			out := make([]edition.TeamSkill, len(list))
+			for i, s := range list {
+				out[i] = edition.TeamSkill(s)
+			}
+			return out, err
+		},
 		CreateSystemTeam: teams.CreateSystemTeam,
 		JoinMember:       teams.JoinMember,
 		IsPlatformAdmin:  func(ctx context.Context, id string) (bool, error) { return teams.IsPlatformAdmin(ctx, client, id) },
@@ -347,6 +380,35 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		EnsureTeamBudget: func(ctx context.Context, teamID, actorID string, in edition.TeamBudgetPolicy) error {
 			return meter.EnsurePolicy(ctx, teamID, actorID, usage.PolicyInput{Scope: in.Scope, Period: in.Period, Timezone: in.Timezone, Points: &in.Points, Enabled: true, Notify: "none"})
 		},
+	}
+	if srv.Artifacts != nil {
+		host.SetArtifactRuntime = srv.Artifacts.SetRuntime
+		host.RegisterArtifactWriteGuard = func(guard func(context.Context, edition.ArtifactWrite) error) error {
+			if guard == nil || srv.Artifacts.Guard != nil {
+				return errors.New("invalid or duplicate artifact write guard")
+			}
+			srv.Artifacts.Guard = guard
+			return nil
+		}
+		host.CheckArtifactVersion = func(ctx context.Context, tx edition.SQLExecutor, id string, version int) (bool, error) {
+			return artifacts.CheckVersion(ctx, dialect, tx, id, version)
+		}
+		host.RegisterArtifactManifestGuard = func(guard edition.ArtifactManifestGuard) error {
+			if guard == nil || srv.Artifacts.ManifestGuard != nil {
+				return errors.New("invalid or duplicate artifact manifest guard")
+			}
+			srv.Artifacts.ManifestGuard = guard
+			return nil
+		}
+		host.Artifact = func(ctx context.Context, userID, teamID, artifactID string) (edition.ArtifactView, error) {
+			a, err := srv.Artifacts.Access(ctx, userID, teamID, artifactID)
+			return edition.ArtifactView{
+				ID: a.ID, TeamID: a.TeamID, OwnerID: a.OwnerID, Title: a.Title, Kind: a.Kind, Sharing: a.Sharing,
+				CurrentVersion: a.CurrentVersion, Archived: a.Archived, Standing: a.Standing,
+				Origin: edition.Origin(a.Origin),
+			}, err
+		}
+		host.ArtifactFile = srv.Artifacts.File
 	}
 	stops := []func(){}
 	if cfg.ServiceRole != "manage" {
@@ -376,6 +438,20 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 				handle edition.TeamChangeHandler
 			}{e.Name, handle})
 			return nil
+		}
+		if srv.Artifacts != nil {
+			subscribedArtifacts := false
+			host.SubscribeArtifacts = func(handle edition.ArtifactChangeHandler) error {
+				if handle == nil || subscribedArtifacts {
+					return errors.New("invalid or duplicate artifact subscription")
+				}
+				subscribedArtifacts = true
+				artifactHandlers = append(artifactHandlers, struct {
+					owner  string
+					handle edition.ArtifactChangeHandler
+				}{e.Name, handle})
+				return nil
+			}
 		}
 		s, err := e.Mount(host)
 		if err != nil {

@@ -109,7 +109,7 @@ func (g *Gateway) Models(ctx context.Context, who Caller, teamID string) ([]Mode
 
 // resolve is the model a team's model id names and what it calls (ADR 0080).
 // The caller must be a member of that team, checked first: a team the caller
-// is not in, a model id it does not have, and a preset's or plugin's id all
+// is not in, a model id it does not have, and another item's id all
 // get the same answer (ADR 0013, ADR 0079).
 func (g *Gateway) resolve(ctx context.Context, who Caller, teamID, modelID string) (target, error) {
 	if err := g.admit(ctx, who, teamID); err != nil {

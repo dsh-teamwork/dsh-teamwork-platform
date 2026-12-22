@@ -29,6 +29,8 @@ export interface KnowledgeDocumentSummary {
 export interface KnowledgeSpace {
   id: string;
   name: string;
+  description: string;
+  canManage: boolean;
   reading: 'team' | 'members';
   canEdit: boolean;
   templatesFolderId: string;
