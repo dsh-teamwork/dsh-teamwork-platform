@@ -1,5 +1,5 @@
 import { Bot, PanelRight, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { useTranslations } from 'use-intl';
@@ -14,10 +14,10 @@ import { cn, personName } from '@/lib/utils';
 import { subjectPath, useAskPersonal, type DocumentSubject } from '../page-handoff';
 
 export type Rail = 'details' | 'related' | 'ask';
-const words = () => 'team.knowledge.collaboration' as const;
+const words = 'team.knowledge.collaboration';
 
 export function Ask({ teamId, source, clear }: Omit<KnowledgeAskProps, 'note'> & { clear?: () => void }) {
-  const t = useTranslations(words());
+  const t = useTranslations(words);
   const [note, setNote] = useState('');
   const personal = useAskPersonal(teamId);
   const TeamAsk = editionKnowledgeAsk();
@@ -30,14 +30,14 @@ export function Ask({ teamId, source, clear }: Omit<KnowledgeAskProps, 'note'> &
     </div>}
     <Textarea ref={ref} rows={4} aria-label={t('question')} placeholder={t('question')} value={note} maxLength={500} onChange={e => setNote(e.target.value)} />
     <div className="flex flex-wrap items-center gap-2">
-      {TeamAsk && <TeamAsk teamId={teamId} note={note.trim()} source={source} />}
+      {TeamAsk && createElement(TeamAsk, { teamId, note: note.trim(), source })}
       <Button size="sm" variant="outline" onClick={() => personal(source, note.trim())}>{t('personal')}</Button>
     </div>
   </div>;
 }
 
 export function SpaceAsk({ teamId, id }: { teamId: string; id: string }) {
-  const t = useTranslations(words());
+  const t = useTranslations(words);
   const [open, setOpen] = useState(false);
   return <>
     <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}><Bot aria-hidden />{t('ask')}</Button>
@@ -46,7 +46,7 @@ export function SpaceAsk({ teamId, id }: { teamId: string; id: string }) {
 }
 
 export function Actions({ act, toggle, selected, compact }: { act: (type: 'ask' | 'loop') => void; toggle?: () => void; selected?: Quote; compact?: boolean }) {
-  const t = useTranslations(words());
+  const t = useTranslations(words);
   const buttons = <>
     <Button size="sm" variant={compact || selected ? 'ghost' : 'outline'} title={t('ask')} aria-label={t('ask')} onClick={() => act('ask')}><Bot aria-hidden />{!compact && <span className={selected ? '' : 'hidden @2xl:inline'}>{t('ask')}</span>}</Button>
     <Button size="sm" variant={compact || selected ? 'ghost' : 'outline'} title={t('loop')} aria-label={t('loop')} onClick={() => act('loop')}><LoopsIcon className="size-4" aria-hidden />{!compact && <span className={selected ? '' : 'hidden @2xl:inline'}>{t('loop')}</span>}</Button>
@@ -80,7 +80,7 @@ export function DocumentRail({ tab, change, close, list, source, clear, children
   tab: Rail; change: (value: Rail) => void; close: () => void; list: ReturnType<typeof useDocumentLoops>;
   source: DocumentSubject; clear: () => void; children: React.ReactNode; placed: boolean;
 }) {
-  const t = useTranslations(words());
+  const t = useTranslations(words);
   const labels = useTranslations('team.loops');
   const { teamId, selected, subject, loops, error, more, offset, setOffset, seeking } = list;
   const article = useRef<HTMLElement>(null);
@@ -88,7 +88,7 @@ export function DocumentRail({ tab, change, close, list, source, clear, children
   useEffect(() => {
     if (found && article.current?.parentElement) article.current.parentElement.scrollTop = article.current.offsetTop;
   }, [found, tab]);
-  return <aside className="min-w-0 self-start rounded-lg border text-sm xl:sticky xl:top-24">
+  return <aside className="order-first min-w-0 self-start rounded-lg border text-sm xl:sticky xl:top-24 xl:order-last">
     <div className="flex items-center justify-between gap-1 overflow-x-auto border-b px-2">
       {(['details', 'related', 'ask'] as const).map(key => <button key={key} className={cn('shrink-0 border-b-2 px-1 py-2.5', tab === key ? 'border-brand' : 'border-transparent text-muted-foreground')} aria-pressed={tab === key} onClick={() => change(key)}>{t(key)}</button>)}
       <button className="p-1" aria-label={t('close')} onClick={close}><X className="size-4" aria-hidden /></button>

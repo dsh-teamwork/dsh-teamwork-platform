@@ -791,8 +791,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
 
       {!editing && version > 0 && version !== doc.currentVersion && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm">
-          <span className="min-w-0 flex-1">{t('oldVersion', { n: version, current: doc.currentVersion })}</span>
-          <Button size="sm" variant="outline" onClick={() => viewing({ compare: String(version) })} disabled={version < 2}>{t('compare')}</Button>
+          <span className="min-w-0 flex-auto basis-56">{t('oldVersion', { n: version, current: doc.currentVersion })}</span>
+          {version >= 2 && <Button size="sm" variant="outline" onClick={() => viewing({ compare: String(version) })}>{t('compare')}</Button>}
           {doc.canEdit && <Button size="sm" variant="outline" disabled={busy} onClick={() => void restore(version)}>{t('restore')}</Button>}
           <Link to={`${page}/${doc.id}`} className="text-sm underline underline-offset-4">{t('toCurrent')}</Link>
         </div>
@@ -861,7 +861,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           passage={selected && cited?.version === doc.version && cited.anchor && cited.quote ? { anchor: cited.anchor, quote: cited.quote } : undefined}
           onPlaced={setPlaced}
           onQuote={editing ? undefined : setQuote}
-          selectionActions={ours ? get => <Actions compact act={type => collaborate(type, get())} /> : undefined}
+          selectionActions={ours ? ({ selection }) => <Actions compact act={type => collaborate(type, selection())} /> : undefined}
           onChange={editing && doc.canEdit ? changed : undefined}
           documents={documents}
           headings={headingsOfTitle}

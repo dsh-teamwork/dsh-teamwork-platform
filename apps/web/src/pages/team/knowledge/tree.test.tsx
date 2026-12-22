@@ -22,7 +22,7 @@ const deleted = [{
   deletedBy: { id: 'u2', name: 'Lee', handle: 'lee', image: null }, deletedAt: new Date().toISOString(),
 }] as Schemas['KnowledgeDeleted'][];
 
-function Harness() {
+function Harness({ canManage = true }: { canManage?: boolean }) {
   const location = useLocation();
   const deletedView = location.pathname.endsWith('/deleted');
   const spaceId = deletedView ? '' : location.pathname.match(/\/spaces\/([^/]+)/)?.[1] ?? '';
@@ -30,7 +30,7 @@ function Harness() {
     <>
       <KnowledgeTreePanel
         team={team}
-        tree={tree}
+        tree={{ ...tree, spaces: tree.spaces.map(space => ({ ...space, canManage })) }}
         reload={async () => {}}
         spaceId={spaceId}
         openId=""
@@ -74,6 +74,16 @@ describe('the knowledge tree view options', () => {
   const viewOptions = async () => click(document.querySelector('[aria-label="View options"]')!);
   const choices = () => [...document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
   const treeLabel = () => container.querySelector('span.mr-auto')?.textContent;
+
+  it.each([false, true])('separates organizing documents from managing the space (manager: %s)', async canManage => {
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}>
+        <MemoryRouter initialEntries={['/teams/team/knowledge/spaces/sp1']}><Harness canManage={canManage} /></MemoryRouter>
+      </IntlProvider>,
+    ));
+    expect(container.textContent).toContain(messages.team.knowledge.newDocument);
+    expect(!!container.querySelector(`[aria-label="${messages.team.knowledge.spaceSettings}"]`)).toBe(canManage);
+  });
 
   it('filters documents and deleted entries while retaining the current space and locating deleted cards', async () => {
     await act(async () => root.render(

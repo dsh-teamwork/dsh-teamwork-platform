@@ -98,6 +98,7 @@ func TestKnowledgeSettingsFollowTheOwnerNotEveryEditor(t *testing.T) {
 			t.Fatalf("new space: %v", created)
 		}
 		space := base + "/spaces/" + created["id"].(string)
+		refused(t, "the owner's agent changes settings", e.pluginFor(admin).send("PATCH", space, map[string]string{"description": "override"}), 403, "knowledge_not_editor")
 		policy := map[string]any{"reading": "members", "editors": []string{aID}}
 		must(t, admin.send("PUT", space+"/access", policy), 200)
 		for _, attrs := range []map[string]string{{"ownerId": aID}, {"edits": "direct"}, {"description": "grant access"}} {
@@ -119,6 +120,8 @@ func TestKnowledgeSettingsFollowTheOwnerNotEveryEditor(t *testing.T) {
 		if sp := read(); sp["canManage"] != true || sp["description"] != guide {
 			t.Fatalf("transfer lost settings: %v", sp)
 		}
+		refused(t, "owner must transfer before removing their edit grant", a.send("PUT", space+"/access", map[string]any{"reading": "members"}), 400, "knowledge_owner_not_editor")
+		must(t, a.send("PUT", space+"/access", policy), 200)
 		full := strings.Repeat("\U0001f4d6", 4000)
 		must(t, a.send("PATCH", space, map[string]string{"description": full}), 204)
 		refused(t, "overlength description", a.send("PATCH", space, map[string]string{"description": full + "x"}), 400, "invalid_request")
@@ -146,9 +149,12 @@ func TestKnowledgeReviewOnlySurvivesPolicyChange(t *testing.T) {
 		}
 		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]string{"edits": "direct"}), 204)
 		proposal := must(t, agent.post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "suggested", "reviewOnly": true}), 201)
-		if proposal["state"] != "pending" || must(t, admin.get(doc), 200)["text"] != "original" {
+		if proposal["state"] != "pending" || proposal["canDecide"] != false || must(t, admin.get(doc), 200)["text"] != "original" {
 			t.Fatal("a suggestion became a direct write after a policy change")
 		}
+		decision := base + "/proposals/" + proposal["id"].(string) + "/accept"
+		refused(t, "an agent cannot approve its own suggestion", agent.post(decision, nil), 403, "knowledge_space_reviews")
+		must(t, admin.post(decision, nil), 200)
 	})
 }
 

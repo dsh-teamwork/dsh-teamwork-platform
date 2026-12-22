@@ -1291,7 +1291,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           }}
           busy={busy || !!preview || (!id && sent !== '')}
           rows={hero ? 3 : 2}
-          draftKey={!sessionId && handoff?.subject ? `${sessionKey}:page:${team.id}:${handoff.subject.id}:${handoff.subject.version}:${handoff.subject.anchor ?? ''}` : sessionKey}
+          draftKey={!sessionId && handoff?.spaceId ? `${sessionKey}:space:${team.id}:${handoff.me}:${handoff.spaceId}`
+            : !sessionId && handoff?.subject ? `${sessionKey}:${handoff.subject.type}:${team.id}:${handoff.me}:${handoff.subject.id}:${handoff.subject.version}:${handoff.subject.anchor ?? ''}` : sessionKey}
           initialPrompt={!sessionId ? handoff?.prompt : undefined}
           placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
           files={files}
@@ -1410,7 +1411,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
                   <SessionMarkdown text={row.text} openFile={row.streaming ? undefined : openFile} />
                   {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
-                  <MessageActions text={row.text} createdAt={row.createdAt} onLoop={!row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
+                  <MessageActions text={row.text} createdAt={row.createdAt} onLoop={!handoff?.spaceId && !row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
                 </div>
               ) : row.kind === 'failed' ? (
                 <div key={row.id} role="alert" className="flex items-start gap-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive">

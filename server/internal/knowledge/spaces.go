@@ -168,11 +168,10 @@ func (s *Service) CreateSpace(ctx context.Context, c Caller, teamID, spaceName s
 	if err != nil {
 		return SpaceView{}, err
 	}
-	return SpaceView{ID: sp.ID, Name: sp.Name, Reading: string(sp.Reading), CanEdit: true, CanManage: true, OwnerID: sp.OwnerID, Edits: string(sp.Edits), Folders: []FolderView{}, Documents: []DocumentSummary{}}, nil
+	return s.spaceView(ctx, standingBy(m, sp, nil), c)
 }
 
-// SpacePatch renames a space, names the folder its templates are in (empty
-// for none), names its owner, or sets how an editor's agent's change lands.
+// SpacePatch updates reader-facing context and the space's settings.
 type SpacePatch struct {
 	Description       *string `json:"description"`
 	Name              *string `json:"name"`
@@ -184,10 +183,13 @@ type SpacePatch struct {
 // The team's existing administrators can recover a space whose owner left.
 // Being named an editor grants content access, not control over membership.
 func (a access) manager(c Caller) error {
-	if !a.admin && a.space.OwnerID != c.UserID {
+	if err := a.editor(c); err != nil {
+		return err
+	}
+	if c.Origin.IsAgent() || (!a.admin && a.space.OwnerID != c.UserID) {
 		return notEditor()
 	}
-	return a.editor(c)
+	return nil
 }
 
 func (s *Service) managing(ctx context.Context, c Caller, teamID, spaceID string) (access, error) {
@@ -363,11 +365,15 @@ func (s *Service) GetAccess(ctx context.Context, c Caller, teamID, spaceID strin
 	if err != nil {
 		return Access{}, err
 	}
-	rows, err := s.DB.KnowledgeSpaceMember.Query().Where(knowledgespacemember.SpaceID(spaceID)).All(ctx)
+	return s.accessList(ctx, a.space)
+}
+
+func (s *Service) accessList(ctx context.Context, sp *ent.KnowledgeSpace) (Access, error) {
+	rows, err := s.DB.KnowledgeSpaceMember.Query().Where(knowledgespacemember.SpaceID(sp.ID)).All(ctx)
 	if err != nil {
 		return Access{}, err
 	}
-	in, err := s.DB.Membership.Query().Where(membership.TeamID(a.space.TeamID)).Select(membership.FieldUserID).Strings(ctx)
+	in, err := s.DB.Membership.Query().Where(membership.TeamID(sp.TeamID)).Select(membership.FieldUserID).Strings(ctx)
 	if err != nil {
 		return Access{}, err
 	}
@@ -375,7 +381,7 @@ func (s *Service) GetAccess(ctx context.Context, c Caller, teamID, spaceID strin
 	for _, u := range in {
 		current[u] = true
 	}
-	out := Access{Reading: string(a.space.Reading), Readers: []string{}, Editors: []string{}}
+	out := Access{Reading: string(sp.Reading), Readers: []string{}, Editors: []string{}}
 	for _, r := range rows {
 		if !current[r.UserID] {
 			continue // a member who left the team keeps no place in it
@@ -395,7 +401,11 @@ func (s *Service) GetAccess(ctx context.Context, c Caller, teamID, spaceID strin
 // names must be in the team; readers are kept only while reading is
 // "members", and a member named both ways is an editor.
 func (s *Service) SetAccess(ctx context.Context, c Caller, teamID, spaceID string, in Access) (Access, error) {
-	before, err := s.GetAccess(ctx, c, teamID, spaceID)
+	a, err := s.managing(ctx, c, teamID, spaceID)
+	if err != nil {
+		return Access{}, err
+	}
+	before, err := s.accessList(ctx, a.space)
 	if err != nil {
 		return Access{}, err
 	}
@@ -407,6 +417,17 @@ func (s *Service) SetAccess(ctx context.Context, c Caller, teamID, spaceID strin
 	}
 	for _, u := range in.Editors {
 		roles[u] = knowledgespacemember.RoleEditor
+	}
+	// Transfer ownership before removing the owner's last grant. A former
+	// owner who left the team must not block an administrator's recovery.
+	if owner := a.space.OwnerID; owner != "" && owner != a.space.CreatedBy && roles[owner] != knowledgespacemember.RoleEditor {
+		member, err := s.DB.Membership.Query().Where(membership.TeamID(teamID), membership.UserID(owner)).Only(ctx)
+		if err != nil && !ent.IsNotFound(err) {
+			return Access{}, err
+		}
+		if member != nil && !standingBy(member, a.space, nil).edit {
+			return Access{}, wire.E(http.StatusBadRequest, "knowledge_owner_not_editor")
+		}
 	}
 	if len(roles) > 0 {
 		ids := make([]string, 0, len(roles))

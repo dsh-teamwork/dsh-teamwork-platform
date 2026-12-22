@@ -281,7 +281,7 @@ func (s *Service) Proposals(ctx context.Context, c Caller, teamID, state string)
 		if !a.read || (!a.edit && p.AuthorID != c.UserID) {
 			continue
 		}
-		out.Proposals = append(out.Proposals, proposalView(p, d, people[p.AuthorID], a.editor(c) == nil))
+		out.Proposals = append(out.Proposals, proposalView(p, d, people[p.AuthorID], a.reviewer(c, p) == nil))
 	}
 	return out, nil
 }
@@ -351,7 +351,7 @@ func (s *Service) GetProposal(ctx context.Context, c Caller, teamID, proposalID 
 	if err != nil {
 		return ProposalDetail{}, err
 	}
-	out := ProposalDetail{Proposal: proposalView(p, d, people[p.AuthorID], a.editor(c) == nil), Text: p.Text}
+	out := ProposalDetail{Proposal: proposalView(p, d, people[p.AuthorID], a.reviewer(c, p) == nil), Text: p.Text}
 	if base != nil {
 		out.BaseText = base.Text
 	}
@@ -487,12 +487,24 @@ func (s *Service) Withdraw(ctx context.Context, c Caller, teamID, proposalID str
 	return s.GetProposal(ctx, c, teamID, p.ID)
 }
 
+// An agent cannot decide its own pending work, even if the space has
+// switched to direct writes since submission. Its person can still review it.
+func (a access) reviewer(c Caller, p *ent.KnowledgeProposal) error {
+	if err := a.editor(c); err != nil {
+		return err
+	}
+	if c.Origin.IsAgent() && p.AuthorID == c.UserID && p.Actor == knowledgeproposal.ActorAgent {
+		return reviews()
+	}
+	return nil
+}
+
 func (s *Service) decidable(ctx context.Context, c Caller, teamID, proposalID string) (*ent.KnowledgeProposal, *ent.KnowledgeDocument, access, error) {
 	p, d, a, err := s.proposal(ctx, c, teamID, proposalID)
 	if err != nil {
 		return nil, nil, access{}, err
 	}
-	if err := a.editor(c); err != nil {
+	if err := a.reviewer(c, p); err != nil {
 		return nil, nil, access{}, err
 	}
 	if p.State != knowledgeproposal.StatePending {

@@ -8,7 +8,7 @@ export type DocumentSubject = Schemas['LoopSubject'] & { type: 'document'; versi
 type PageSubject = ArtifactSubject | DocumentSubject;
 
 // Only an explicit action may carry a private excerpt between composers. Never use the URL.
-type Handoff = { teamId: string; me: string; subject?: PageSubject; body?: string; prompt?: string };
+type Handoff = { teamId: string; me: string; spaceId?: string; subject?: PageSubject; body?: string; prompt?: string };
 
 export function useHandoff() {
   const { team, me } = useTeam();
@@ -47,6 +47,7 @@ export function useAskPersonal(teamId: string) {
     const subject = source.type === 'space' ? undefined : source;
     const context = subject ? artifactPrompt(t, teamId, subject) : t('spaceInstruction', { id: source.id });
     const prompt = [t('prompt.team', { name: team.name, id: teamId }), context, body ?? ''].join('\n\n');
-    navigate(`/teams/${encodeURIComponent(teamId)}/my-dsh`, { state: { teamId, me, subject, prompt } satisfies Handoff });
+    const spaceId = source.type === 'space' ? source.id : undefined;
+    navigate(`/teams/${encodeURIComponent(teamId)}/my-dsh`, { state: { teamId, me, spaceId, subject, prompt } satisfies Handoff });
   };
 }

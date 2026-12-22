@@ -176,7 +176,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
             </p>
           )}
         </div>
-        {current?.canEdit && (
+        {current?.canManage && (
           <button type="button" aria-label={t('spaceSettings')} title={t('spaceSettings')} onClick={() => void navigate(`${page}/spaces/${current.id}/settings`)} className={columnButton(false)}>
             <Settings className="size-4" aria-hidden />
           </button>

@@ -267,7 +267,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   onQuote?: (quote: Quote | null) => void;
   /** For an in-place editor the stored body may advance without remounting. */
   savedBody?: string;
-  selectionActions?: (selection: () => Quote | null) => React.ReactNode;
+  selectionActions?: React.ComponentType<{ selection: () => Quote | null }>;
   /** Editing, the documents a `[[` may link to, and a document's headings by its title (empty for this one). */
   documents?: Linkable[];
   headings?: (title: string) => Promise<string[]>;
@@ -453,6 +453,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     editor.current?.action((ctx) => refreshPassage(ctx.get(editorViewCtx)));
   }, [anchor, quote, sourceOffset]);
 
+  const SelectionActions = selectionActions;
   const quoted = useRef(onQuote);
   useEffect(() => {
     quoted.current = onQuote;
@@ -513,7 +514,6 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     };
     const handle = readOnly ? null : document.createElement('div');
     if (handle) handle.className = 'knowledge-block-handle';
-    setHandleHost(handle);
     // An empty line says what can be typed on it while the cursor is there.
     const emptyLine = $prose(() => new Plugin({
       props: {
@@ -628,6 +628,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
         return;
       }
       editor.current = created;
+      setHandleHost(handle);
       ready.current?.(created.action(getMarkdown()));
     });
     return () => {
@@ -696,7 +697,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
           linking={linking}
           onLinking={setLinking}
         >
-          {selectionActions?.(() => editor.current?.action(ctx => selectedQuote(ctx.get(editorViewCtx), savedBody, sourceOffset)) ?? null)}
+          {SelectionActions && <SelectionActions selection={() => editor.current?.action(ctx => selectedQuote(ctx.get(editorViewCtx), savedBody, sourceOffset)) ?? null} />}
         </FormatBar>
       )}
       {slash && (

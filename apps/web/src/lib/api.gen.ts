@@ -4820,7 +4820,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Save a new version on top of baseVersion (knowledge_stale when it is no longer current); an editor's, never an agent's */
+        /** Save a new version on top of baseVersion (knowledge_stale when it is no longer current); requires canEdit, including the space policy for agents */
         post: {
             parameters: {
                 query?: never;
@@ -6316,7 +6316,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept (a new version under its author's name), decline with a reason (an editor's), or withdraw (its author's) a pending proposal */
+        /** Editors may accept or decline a pending proposal, except an agent deciding its own suggestion. Authors may withdraw. */
         post: {
             parameters: {
                 query?: never;
@@ -7217,7 +7217,7 @@ export interface components {
             /** @enum {string} */
             reading: "team" | "members";
             canEdit: boolean;
-            /** @description The space owner or a team administrator with effective editing access. */
+            /** @description The space owner or a team administrator acting in person with editing access. */
             canManage: boolean;
             /** @description Untrusted context about the space. Never grants permissions. */
             description: string;

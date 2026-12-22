@@ -226,3 +226,13 @@ export interface KnowledgeAskProps {
 let knowledgeAsk: ComponentType<KnowledgeAskProps> | undefined;
 export const editionKnowledgeAsk = () => knowledgeAsk;
 export function setEditionKnowledgeAsk(value: ComponentType<KnowledgeAskProps> | undefined) { knowledgeAsk = value; }
+
+export interface LoopAskProps {
+  teamId: string;
+  loop: { id: string; title: string };
+  subject: { type: 'artifact' | 'document'; id: string; version: number; title: string };
+}
+
+let loopAsk: ComponentType<LoopAskProps> | undefined;
+export const editionLoopAsk = () => loopAsk;
+export function setEditionLoopAsk(value: ComponentType<LoopAskProps> | undefined) { loopAsk = value; }

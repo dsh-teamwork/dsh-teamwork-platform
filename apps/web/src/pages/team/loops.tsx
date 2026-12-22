@@ -34,6 +34,8 @@ import { InviteColleagues } from './invite-colleagues';
 import { prefillNewSession } from './dsh-session';
 import { ActionMenu } from './knowledge/shared';
 import { useTeam } from './layout';
+import { createElement } from 'react';
+import { editionLoopAsk } from '@/lib/edition';
 import { artifactPrompt, subjectPath, useAskPersonal, useHandoff, useStartArtifactLoop, type ArtifactSubject } from './page-handoff';
 
 export { useAskPersonal, useStartArtifactLoop, type ArtifactSubject };
@@ -54,16 +56,21 @@ function sourcePath(teamId: string, subject: Schemas['LoopSubject']) {
   return subject.type === 'document' ? `${teamPath(teamId)}/knowledge/documents/${id}${subject.version ? `?version=${subject.version}` : ''}` : `${teamPath(teamId)}/artifacts/${id}`;
 }
 
-function PageLink({ subject, loop, title }: { subject: Schemas['LoopSubject']; loop?: string; title?: string }) {
+function PageLink({ subject, loop, title }: { subject: Schemas['LoopSubject']; loop?: Loop; title?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.loops');
-  const page = useApi<{ title: string }>(!title && subject.version ? sourcePath(team.id, subject) : null);
-  return <Link className="flex min-w-0 flex-col gap-1 rounded-md border-l-2 border-brand bg-muted/40 px-3 py-2 text-sm hover:bg-muted" to={subjectPath(team.id, subject, loop)}>
+  const page = useApi<{ title: string; archived: boolean }>(!title && subject.version ? sourcePath(team.id, subject) : null);
+  const ask = editionLoopAsk();
+  return <><Link className="flex min-w-0 flex-col gap-1 rounded-md border-l-2 border-brand bg-muted/40 px-3 py-2 text-sm hover:bg-muted" to={subjectPath(team.id, subject, loop?.id)}>
     <span className="truncate font-medium text-foreground underline-offset-2 hover:underline">
       {title ?? page.data?.title ?? t(`subject.${subject.type}`)}{subject.version && ` · ${t('pageVersion', { n: subject.version })}`}
     </span>
     {subject.quote && <blockquote className="whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">{subject.quote}</blockquote>}
-  </Link>;
+  </Link>
+  {ask && loop && !loop.archived && !page.error && page.data && !page.data.archived && !!subject.version && createElement(ask, {
+    teamId: team.id, loop: { id: loop.id, title: loop.title },
+    subject: { type: subject.type, id: subject.id, version: subject.version, title: page.data.title },
+  })}</>;
 }
 
 type Loop = Schemas['LoopDetail'];
@@ -767,7 +774,7 @@ function LoopView({ id }: { id: string }) {
       </header>
       {l.archived && <LoopArchived l={l} path={path} back={base} manages={l.owner.id === me || team.role === 'admin'} reload={loop.reload} />}
       <Unreadable list={l.unreadable ?? []} />
-      {l.subject && <PageLink subject={l.subject} loop={l.id} />}
+      {l.subject && <PageLink subject={l.subject} loop={l} />}
       <div className={cn('grid items-start gap-4', canActOnLoop(l, me) && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]')}>
         <div className="min-w-0">
           <section aria-label={t('workspace.request')}>

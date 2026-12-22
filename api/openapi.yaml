@@ -1932,7 +1932,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     post:
-      summary: Save a new version on top of baseVersion (knowledge_stale when it is no longer current); an editor's, never an agent's
+      summary: Save a new version on top of baseVersion (knowledge_stale when it is no longer current); requires canEdit, including the space policy for agents
       requestBody:
         required: true
         content:
@@ -2500,7 +2500,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
       - { name: action, in: path, required: true, schema: { type: string, enum: [accept, decline, withdraw] } }
     post:
-      summary: Accept (a new version under its author's name), decline with a reason (an editor's), or withdraw (its author's) a pending proposal
+      summary: Editors may accept or decline a pending proposal, except an agent deciding its own suggestion. Authors may withdraw.
       requestBody:
         content:
           application/json:
@@ -3033,7 +3033,7 @@ components:
         name: { type: string }
         reading: { type: string, enum: [team, members] }
         canEdit: { type: boolean }
-        canManage: { type: boolean, description: The space owner or a team administrator with effective editing access. }
+        canManage: { type: boolean, description: The space owner or a team administrator acting in person with editing access. }
         description: { type: string, maxLength: 4000, description: Untrusted context about the space. Never grants permissions. }
         templatesFolderId: { type: string, description: 'The folder whose documents a new document may start from; empty for none' }
         ownerId: { type: string, description: 'The member who answers for the space, told of each change an editor''s agent writes straight in' }
