@@ -940,6 +940,7 @@ describe('the native-shaped Web session list', () => {
     const rows = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
     await click(picker);
     expect(rows().map(row => row.textContent).join(' ')).not.toMatch(/Other Team|other/);
+    expect(rows()).toHaveLength(3);
     expect(rows().map(row => row.textContent).join(' ')).toMatch(/personal/);
     await click(rows().find(row => row.textContent?.includes('personal'))!);
     expect(picker.textContent).toBe('personal');
@@ -954,11 +955,11 @@ describe('the native-shaped Web session list', () => {
     expect(relay.createSession).toHaveBeenCalledWith('computer', { cwd: '/work/team', workspaceId: undefined, agentPreset: undefined, teamId: 'team' });
   });
 
-  it('keeps the requested Workspace visible and uses its id for the first prompt', async () => {
+  it.each([false, true])('shows the requested path once and preserves its workspace id (team default: %s)', async (isTeam) => {
     const config = configurationOf(
       { items: [] },
       { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
-      { presets: [], directories: ['/work/custom'], teamDirectories: {}, permissions: null, files: false, current: null },
+      { presets: [], directories: ['/work/custom', '/work/personal'], teamDirectories: isTeam ? { team: '/work/custom' } : {}, permissions: null, files: false, current: null },
     );
     relay.configuration = vi.fn(async () => config);
     relay.watchWorkspaces = (_computer, receive) => { receive({ items: [{ id: 'w', title: 'Custom', path: '/work/custom', sessionIds: [], createdAt: '', updatedAt: '' }], pinned: [], archived: [] }); return () => {}; };
@@ -976,7 +977,16 @@ describe('the native-shaped Web session list', () => {
       </IntlProvider>,
     ));
     await act(async () => {});
-    expect(container.querySelector('button[aria-label="Workspace"]')?.textContent).toContain('Custom');
+    const picker = container.querySelector<HTMLButtonElement>('button[aria-label="Workspace"]')!;
+    const label = isTeam ? 'Team One' : 'Custom';
+    expect(picker.textContent).toContain(label);
+    const rows = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    await click(picker);
+    expect(rows()).toHaveLength(2);
+    expect(rows().find(row => row.dataset.state === 'checked')?.textContent).toContain(label);
+    await click(rows().find(row => row.textContent?.includes('personal'))!);
+    await click(picker);
+    await click(rows().find(row => row.textContent?.includes(label))!);
     const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     await act(async () => { setter.call(input, 'Hello'); input.dispatchEvent(new Event('input', { bubbles: true })); });

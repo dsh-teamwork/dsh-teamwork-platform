@@ -1613,15 +1613,16 @@ function shortWorkspacePath(path: string) {
   return parts.length > 2 ? ['…', ...parts.slice(-2)].join(separator) : path;
 }
 
-function StartSettings({ config, disabled, value, onChange, onPreset, workspace, sessions }: { onPreset: (id: string) => void; config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { id: string; title: string }; sessions?: readonly SessionSummary[] | null }) {
+function StartSettings({ config, disabled, value, onChange, onPreset, workspace, sessions }: { onPreset: (id: string) => void; config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { path: string; title: string }; sessions?: readonly SessionSummary[] | null }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh.settings');
   const word = useRelayError();
-  const requested = value.cwd ? undefined : workspace;
-  const cwd = value.cwd ?? defaultDirectory(config.directories, config.teamDirectories, team.id) ?? '';
+  const cwd = value.cwd ?? workspace?.path ?? defaultDirectory(config.directories, config.teamDirectories, team.id) ?? '';
   const teamChoices = config.directories.some(d => d.path === config.teamDirectories[team.id]) ? [team] : [];
-  const workspaceTeam = !requested && teamChoices.find(t => config.teamDirectories[t.id] === cwd);
+  const workspaceTeam = teamChoices.find(t => config.teamDirectories[t.id] === cwd);
   const listedPaths = new Set(teamChoices.map((item) => config.teamDirectories[item.id]));
+  const linked = workspace && !listedPaths.has(workspace.path) ? workspace : undefined;
+  if (linked) listedPaths.add(linked.path);
   const otherDirectories = config.directories.filter(({ path }) => {
     if (listedPaths.has(path)) return false;
     listedPaths.add(path);
@@ -1645,23 +1646,19 @@ function StartSettings({ config, disabled, value, onChange, onPreset, workspace,
   return (
     // The preset wraps under the folder when both do not fit, and a name longer than the row is cut short.
     <div className="flex flex-wrap items-center gap-0.5">
-      {(config.directories.length > 0 || requested || teamChoices.length > 0) && (
-        <Select label={t('workspace')} menuClassName="max-w-[min(22rem,calc(100vw-1rem))]" value={requested ? 'requested' : workspaceTeam ? `team:${workspaceTeam.id}` : `folder:${cwd}`} disabled={disabled} className={cn(chip, 'max-w-full font-medium', workspaceTeam && '[&_.lucide-chevron-down]:hidden')}
+      {config.directories.length > 0 && (
+        <Select label={t('workspace')} menuClassName="max-w-[min(22rem,calc(100vw-1rem))]" value={cwd} disabled={disabled} className={cn(chip, 'max-w-full font-medium', workspaceTeam && '[&_.lucide-chevron-down]:hidden')}
           options={[
             ...teamChoices.map((item) => ({
-              value: `team:${item.id}`,
+              value: config.teamDirectories[item.id],
               label: item.name,
               title: config.teamDirectories[item.id],
               icon: <TeamIcon team={item} className="size-4" />,
             })),
-            ...(workspace ? [{ value: 'requested', label: workspaceDisplayTitle(workspace.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
-            ...otherDirectories.map((item) => ({ value: `folder:${item.path}`, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), detail: shortWorkspacePath(item.path), title: item.path, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
+            ...(linked ? [{ value: linked.path, label: workspaceDisplayTitle(linked.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
+            ...otherDirectories.map((item) => ({ value: item.path, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), detail: shortWorkspacePath(item.path), title: item.path, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
           ]}
-          change={(path) => {
-            if (path === `team:${team.id}`) {
-               onChange({ ...value, cwd: config.teamDirectories[team.id] });
-             } else onChange({ ...value, cwd: path === 'requested' ? undefined : path.slice('folder:'.length) });
-          }} />
+          change={(path) => onChange({ ...value, cwd: path === workspace?.path ? undefined : path })} />
       )}
       <Select label={t('preset')} value={value.agentPreset ?? ''} options={presets} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
         change={onPreset} />
