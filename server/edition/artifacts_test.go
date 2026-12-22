@@ -205,6 +205,47 @@ func TestEditionHearsArtifactChangesInTheirTransaction(t *testing.T) {
 	})
 }
 
+func TestManifestCheckRunsInsidePublication(t *testing.T) {
+	var host edition.Host
+	ext := edition.Extension{Name: "manifest", Mount: func(h edition.Host) (func(), error) {
+		host = h
+		return nil, h.RegisterArtifactManifestGuard(func(ctx context.Context, w edition.ArtifactWrite, data []byte) (func(edition.SQLExecutor) error, error) {
+			if w.Kind == edition.ArtifactCreate && w.ArtifactID == "" && data == nil {
+				return nil, nil
+			}
+			return func(tx edition.SQLExecutor) error {
+				for _, version := range []int{1, 2} {
+					ok, err := h.CheckArtifactVersion(ctx, tx, w.ArtifactID, version)
+					if err != nil || ok != (version == 2) {
+						return &edition.FundingError{Status: 500, Code: "unexpected_head"}
+					}
+				}
+				return &edition.FundingError{Status: 409, Code: "data_conflict"}
+			}, nil
+		})
+	}}
+	editiontest.Each(t, []edition.Extension{ext}, editiontest.Options{Env: map[string]string{"ARTIFACT_LOCAL_DIR": t.TempDir()}}, func(t *testing.T, in *editiontest.Instance) {
+		owner := in.Account("owner@example.test")
+		team, token := in.Team(owner), in.Bearer(owner)
+		base := in.URL + "/api/teams/" + team + "/artifacts"
+		body, kind := upload(`{"title":"Q4","kind":"html"}`, "<!doctype html>")
+		id := request(t, "POST", base, token, kind, body)["id"].(string)
+		body, kind = upload(`{"kind":"html","baseVersion":1}`, "<!doctype html><p>new")
+		for _, suffix := range []string{"/versions", "/versions/1/restore"} {
+			if suffix != "/versions" {
+				body, kind = []byte(`{}`), "application/json"
+			}
+			status, out := send(t, "POST", base+"/"+id+suffix, token, kind, body)
+			if status != 409 || out["error"] != "data_conflict" {
+				t.Fatalf("%s: %d %v", suffix, status, out)
+			}
+			if got, err := host.Artifact(t.Context(), owner, team, id); err != nil || got.CurrentVersion != 1 {
+				t.Fatalf("%s did not roll back: %+v %v", suffix, got, err)
+			}
+		}
+	})
+}
+
 // An edition's guard has the last say over a write the open rules admit,
 // before anything is stored; the open rules still refuse first.
 func TestEditionGuardsArtifactWrites(t *testing.T) {

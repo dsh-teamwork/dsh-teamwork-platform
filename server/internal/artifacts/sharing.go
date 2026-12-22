@@ -233,6 +233,7 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 	if err != nil {
 		return Published{}, err
 	}
+	var check func(edition.SQLExecutor) error
 	if s.ManifestGuard != nil {
 		var data []byte
 		for _, f := range files {
@@ -245,7 +246,8 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 			}
 		}
 		w := edition.ArtifactWrite{Kind: edition.ArtifactRestore, TeamID: teamID, ArtifactID: p.ID, UserID: c.UserID}
-		if err := s.ManifestGuard(ctx, w, data); err != nil {
+		check, err = s.ManifestGuard(ctx, w, data)
+		if err != nil {
 			return Published{}, err
 		}
 	}
@@ -258,6 +260,11 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 		}
 		if err != nil {
 			return err
+		}
+		if check != nil {
+			if err := check(tx.Client()); err != nil {
+				return err
+			}
 		}
 		v, err := tx.ArtifactVersion.Create().SetArtifactID(p.ID).SetNumber(next).SetAuthorID(c.UserID).SetSize(old.Size).
 			SetActor(artifactversion.Actor(c.Origin.Actor)).SetClient(artifactversion.Client(c.Origin.Client)).

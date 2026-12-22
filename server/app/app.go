@@ -390,7 +390,10 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 			srv.Artifacts.Guard = guard
 			return nil
 		}
-		host.RegisterArtifactManifestGuard = func(guard func(context.Context, edition.ArtifactWrite, []byte) error) error {
+		host.CheckArtifactVersion = func(ctx context.Context, tx edition.SQLExecutor, id string, version int) (bool, error) {
+			return artifacts.CheckVersion(ctx, dialect, tx, id, version)
+		}
+		host.RegisterArtifactManifestGuard = func(guard edition.ArtifactManifestGuard) error {
 			if guard == nil || srv.Artifacts.ManifestGuard != nil {
 				return errors.New("invalid or duplicate artifact manifest guard")
 			}
