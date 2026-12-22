@@ -28,7 +28,7 @@
     },
     "@dsh-teamwork/go-server#test": {
       "dependsOn": ["embed"],
-      "env": ["TEST_POSTGRES_URL", "TEST_MYSQL_URL"],
+      "env": ["GOFLAGS", "TEST_POSTGRES_URL", "TEST_MYSQL_URL"],
       "outputs": []
     },
     // The console reads LEGAL_DIR at build: /privacy and /terms are rendered

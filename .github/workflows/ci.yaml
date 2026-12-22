@@ -29,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TURBO_RUN_SUMMARY: "true"
+      CACHE_SCOPE: client
     steps:
       - uses: actions/checkout@v4
       # The version lives in `.nvmrc` — one Node for CI and a contributor's
@@ -62,8 +63,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .turbo/cache
-          key: turbo-pruned-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
-          restore-keys: turbo-pruned-${{ github.job }}-${{ runner.os }}-
+          key: turbo-pruned-${{ env.CACHE_SCOPE }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-pruned-${{ env.CACHE_SCOPE }}-${{ runner.os }}-
 
       - name: Type check
         run: pnpm tsc --filter='!@dsh-teamwork/*-server'
@@ -106,6 +107,12 @@ jobs:
 
   integration:
     if: *enabled
+    strategy:
+      fail-fast: false
+      matrix:
+        # Only Platform runs the open Go suite. Leave fewer tests on the
+        # runner that also handles migration replay and plugin revisions.
+        suite: ${{ fromJSON(github.repository == 'dsh-teamwork/dsh-teamwork-platform' && '["first","rest"]' || '["all"]') }}
     runs-on: ubuntu-latest
 
     # Keep MySQL for the open relay integration even in a closed edition.
@@ -151,6 +158,7 @@ jobs:
       # Every turbo run writes .turbo/runs/<id>.json, naming each task's hash;
       # the last step keeps only those entries in the cache.
       TURBO_RUN_SUMMARY: "true"
+      CACHE_SCOPE: ${{ matrix.suite }}
 
     steps:
       - uses: actions/checkout@v4
@@ -164,6 +172,7 @@ jobs:
 
       # Resolve once. A missing branch is fine, a failed lookup must stop CI.
       - name: Resolve plugin revisions
+        if: matrix.suite != 'first'
         id: plugin
         run: |
           baseline=136c696afd02a75fc85816831ef3910d92296686
@@ -196,21 +205,36 @@ jobs:
       - *cache
 
       - name: Lint
+        if: matrix.suite != 'first'
         run: pnpm lint --filter='@dsh-teamwork/*-server'
 
       # Replays every migration into a scratch database of each dialect and
       # compares the result with the ent schema, so a schema change no
       # migration holds cannot land unnoticed.
       - name: Migration drift
+        if: matrix.suite != 'first'
         run: |
           PGPASSWORD=postgres_password psql -h localhost -U postgres -c 'CREATE DATABASE go_drift'
           mysql -h 127.0.0.1 -uroot -pmysql_password -e 'CREATE DATABASE go_drift'
           pnpm db:drift $OPEN_SUITES
 
       - name: Test
-        run: pnpm test --filter='@dsh-teamwork/*-server' $OPEN_SUITES
+        # A single top-level pattern and its complement cover every package,
+        # including new tests, examples and fuzz seeds. Subtests stay together.
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          pattern='^Test[A-N]'
+          case "$SUITE" in
+            first) export GOFLAGS="-run=$pattern" ;;
+            rest) export GOFLAGS="-skip=$pattern" ;;
+            all) ;;
+            *) exit 1 ;;
+          esac
+          pnpm test --filter='@dsh-teamwork/*-server' $OPEN_SUITES
 
       - name: Check out the compatible plugin
+        if: matrix.suite != 'first'
         uses: actions/checkout@v4
         with:
           repository: dsh-teamwork/dsh-teamwork
@@ -218,7 +242,7 @@ jobs:
           path: _plugin
 
       - name: Check out the current plugin
-        if: steps.plugin.outputs.main != steps.plugin.outputs.baseline
+        if: matrix.suite != 'first' && steps.plugin.outputs.main != steps.plugin.outputs.baseline
         uses: actions/checkout@v4
         with:
           repository: dsh-teamwork/dsh-teamwork
@@ -226,7 +250,7 @@ jobs:
           path: _plugin-main
 
       - name: Check out the matching plugin branch
-        if: steps.plugin.outputs.branch != ''
+        if: matrix.suite != 'first' && steps.plugin.outputs.branch != ''
         uses: actions/checkout@v4
         with:
           repository: dsh-teamwork/dsh-teamwork
@@ -234,6 +258,7 @@ jobs:
           path: _plugin-branch
 
       - name: Plugin end to end
+        if: matrix.suite != 'first'
         run: |
           [ -n "$OPEN_SUITES" ] || npm install -g opencode-ai@1.19.6
           plugins=(_plugin)
