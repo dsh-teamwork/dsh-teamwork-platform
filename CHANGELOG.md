@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Recall prompts in the session composer
+
+- **What:** Up and Down browse sent prompts from the current session and return to the unsent draft.
+- **Why:** Members can revise a prior request without scrolling back and copying it.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `packages/relay-client/src/conversation.ts`
+
 ## 2026-12-22 — Keep step outcomes off session group headers
 
 - **What:** Web and mobile show activity on the group header and keep failures, denials and stops on individual steps. Turn errors remain visible.

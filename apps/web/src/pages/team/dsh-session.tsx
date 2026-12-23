@@ -39,6 +39,7 @@ import {
   RelayError,
   bindSessionTeam,
   sessionReads,
+  recallPrompt, type PromptCursor, type PromptRows,
   rowsOf,
   queueDockState,
   archiveFilters, sessionGroupings, workspaceRows, sessionSorts, visibleSessionGroups, orderedSessionGroups, readSessionView,
@@ -1282,6 +1283,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
           key={team.id}
+          history={rows}
           references={references}
           slash={{
             relay, computerId, sessionId: id, config, running: !settingsEnabled || !!state.closed,
@@ -2151,7 +2153,8 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ references, referenceSource, busy, rows, draftKey, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+export function Composer({ history, references, referenceSource, busy, rows, draftKey, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+  history?: PromptRows;
   references?: ReferenceScope;
   referenceSource?: ReferenceSource;
   slash?: SlashOptions;
@@ -2185,6 +2188,12 @@ export function Composer({ references, referenceSource, busy, rows, draftKey, in
     return initialPrompt && !draft.endsWith(initialPrompt) ? [draft, initialPrompt].filter(Boolean).join('\n\n') : draft;
   });
   const previousDraft = useRef(draftName);
+  const recall = useRef<PromptCursor | null>(null);
+  useEffect(() => { recall.current = null; }, [draftName]);
+  useEffect(() => {
+    const current = recall.current;
+    if (current && current.prompts[current.index] !== text) recall.current = null;
+  }, [text]);
   const [delivery, setDelivery] = useState<PromptMode>('queue');
   const area = useRef<HTMLTextAreaElement>(null);
   const lastEscape = useRef(0);
@@ -2195,7 +2204,7 @@ export function Composer({ references, referenceSource, busy, rows, draftKey, in
       sessionStorage.removeItem(`${previousDraft.current}:team`);
     }
     previousDraft.current = draftName;
-    if (!draftName) return;
+    if (!draftName || recall.current) return;
     // Keep an unsent edit in this tab across reloads without clearing a sibling tab's draft.
     if (text) sessionStorage.setItem(draftName, text); else sessionStorage.removeItem(draftName);
     if (draftTeam && text !== withoutTeamReferences(text)) sessionStorage.setItem(`${draftName}:team`, draftTeam);
@@ -2285,6 +2294,18 @@ export function Composer({ references, referenceSource, busy, rows, draftKey, in
                 return;
               }
               if (refs.keyDown(event) || palette.keyDown(event)) return;
+              if (history && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && !event.currentTarget.readOnly
+                && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+                const field = event.currentTarget;
+                const next = recallPrompt(history, recall.current, text, event.key, { start: field.selectionStart, end: field.selectionEnd });
+                if (next) {
+                  event.preventDefault();
+                  recall.current = next.cursor;
+                  palette.edit(next.text);
+                  requestAnimationFrame(() => field.setSelectionRange(field.value.length, field.value.length));
+                  return;
+                }
+              }
               if (event.key === 'Escape' && stop && !event.nativeEvent.isComposing) {
                 const now = Date.now();
                 if (now - lastEscape.current < 500) {

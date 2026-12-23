@@ -8,6 +8,29 @@
 import type { ConversationItem, QueuedPrompt, TodoItem, ToolStatus } from './types';
 
 export type Tool = Extract<ConversationItem, { kind: 'tool' }>;
+export type PromptRows = readonly { kind: string; text?: string; command?: string }[];
+export type PromptCursor = { prompts: string[]; index: number; draft: string };
+
+/** Freeze the loaded transcript while browsing so incoming turns cannot shift the cursor. */
+export function recallPrompt(rows: PromptRows, current: PromptCursor | null, value: string, key: 'ArrowUp' | 'ArrowDown', selection?: { start: number; end: number }) {
+  const up = key === 'ArrowUp';
+  const active = current?.prompts[current.index] === value ? current : null;
+  if (!active && !up) return;
+  if (selection) {
+    const { start, end } = selection;
+    if (start !== end) return;
+    if (!(active && end === value.length) && (up ? value.slice(0, start) : value.slice(end)).includes('\n')) return;
+  }
+  const prompts = active?.prompts ?? rows.flatMap(row => {
+    if (row.kind !== 'user') return [];
+    const text = [row.command && `/${row.command}`, row.text].filter(Boolean).join(' ');
+    return text.trim() ? [text] : [];
+  });
+  const index = (active?.index ?? prompts.length) + (up ? -1 : 1);
+  if (index < 0) return;
+  const draft = active?.draft ?? value;
+  return { text: prompts[index] ?? draft, cursor: index === prompts.length ? null : { prompts, index, draft } };
+}
 type Deliverable = Extract<ConversationItem, { kind: 'deliverable' }>;
 type Reasoning = { kind: 'reasoning'; id: string; text: string; turn?: number; status: ToolStatus };
 type ProcessEntry = Tool | Reasoning;

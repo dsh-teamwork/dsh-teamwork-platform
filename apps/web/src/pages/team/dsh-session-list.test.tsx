@@ -1280,11 +1280,22 @@ describe('the native-shaped Web session list', () => {
     const stop = { run: vi.fn(), disabled: false };
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages}>
-        <Composer busy={false} rows={2} draftKey="computer.s1" placeholder="Message" files={files} send={send} stop={stop} />
+        <Composer busy={false} rows={2} draftKey="computer.s1" placeholder="Message" files={files} send={send} stop={stop}
+          history={[{ kind: 'user', text: 'First' }, { kind: 'user', text: 'Last' }, { kind: 'assistant', text: 'Reply' }]} />
       </IntlProvider>,
     ));
     const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
     expect(input.value).toBe('Saved draft');
+    for (const modifier of [{ shiftKey: true }, { isComposing: true }, { metaKey: true }]) {
+      await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, ...modifier })); });
+      expect(input.value).toBe('Saved draft');
+    }
+    for (const [key, expected] of [['ArrowUp', 'Last'], ['ArrowUp', 'First'], ['ArrowDown', 'Last'], ['ArrowDown', 'Saved draft']]) {
+      await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
+      expect(input.value).toBe(expected);
+      expect(sessionStorage.getItem('dsh-teamwork:composer:computer.s1')).toBe('Saved draft');
+    }
+    expect(send).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('dsh-teamwork:composer:computer.s1')).toBe('Saved draft');
     expect(container.querySelector('button[aria-label="Stop"]')).toBeNull();
     await click(container.querySelector<HTMLButtonElement>('button[aria-label="Queue message"]')!);

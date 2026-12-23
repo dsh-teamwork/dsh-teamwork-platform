@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { fileReference, isThinking, rowsOf, toolKey, touchedFiles } from '../conversation';
+import { fileReference, isThinking, recallPrompt, rowsOf, toolKey, touchedFiles } from '../conversation';
 import type { ConversationItem } from '../types';
 
 const tool = (id: string, name: string, status: 'running' | 'done' | 'failed' | 'denied' = 'done'): ConversationItem => ({ kind: 'tool', id, name, summary: '', status });
 
 describe('laying out a conversation', () => {
+  it('leaves selections and multiline navigation alone and recalls only sent text', () => {
+    const rows = [{ kind: 'user', text: 'one\ntwo' }, { kind: 'user', text: '' }, { kind: 'assistant', text: 'reply' }];
+    const up = (start: number, end = start) => recallPrompt(rows, null, 'a\nb', 'ArrowUp', { start, end });
+    expect(up(0, 1)).toBeUndefined();
+    expect(up(3)).toBeUndefined();
+    const previous = up(0)!;
+    expect(previous.text).toBe('one\ntwo');
+    expect(recallPrompt(rows, previous.cursor, previous.text, 'ArrowDown', { start: 7, end: 7 })?.text).toBe('a\nb');
+    expect(recallPrompt(rows, previous.cursor, 'edited', 'ArrowDown', { start: 6, end: 6 })).toBeUndefined();
+  });
+
   it('folds consecutive tool calls into one row of steps, and drops the question tool its card replaces', () => {
     const rows = rowsOf([
       { kind: 'user', id: 'u', text: 'fix it' },
