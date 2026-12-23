@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Lead the mobile page with the app
+
+- **What:** The mobile page opens with centered downloads, a pairing link and the session screen.
+- **Why:** Visitors see the app instead of a repeat of the home page illustration.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-22 — Keep the product page open when visiting the plugin
 
 - **What:** The plugin repository opens in a new tab. The Chinese mobile entry and page title use the same product name.

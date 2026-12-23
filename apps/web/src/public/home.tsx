@@ -1,5 +1,5 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Check, ChevronDown, ExternalLink, Github, MessagesSquare, Search, ShieldCheck, Signal, Smartphone, UserRound, Wifi } from 'lucide-react';
+import { BatteryFull, Check, ChevronDown, ExternalLink, Github, MessagesSquare, Search, ShieldCheck, Signal, UserRound, Wifi } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
@@ -139,14 +139,14 @@ function SidebarIcon() {
 
 function Stores() {
   return (
-    <div className="flex flex-wrap gap-2 sm:gap-3">
+    <div className="mobile-stores flex flex-wrap gap-2 sm:gap-3">
       {[
-        ['iOS', 'App Store', 'https://apps.apple.com/app/id6836742245'],
-        ['Android', 'Google Play', 'https://play.google.com/store/apps/details?id=com.dshteamwork.app'],
-      ].map(([platform, store, href]) => (
-        <a key={platform} href={href} className="flex w-[8.75rem] items-center justify-between rounded-xl bg-foreground px-3 py-2 text-left text-sm text-background hover:opacity-85 lg:w-44 sm:px-4 sm:text-base">
-          <span><span className="block text-xs opacity-80">{platform}</span><strong>{store}</strong></span>
-          <ExternalLink aria-hidden className="size-4" />
+        ['iOS · App Store', 'https://apps.apple.com/app/id6836742245'],
+        ['Google Play', 'https://play.google.com/store/apps/details?id=com.dshteamwork.app'],
+      ].map(([store, href]) => (
+        <a key={store} href={href} className="inline-flex min-h-12 w-[8.75rem] items-center justify-center gap-2 rounded-full bg-foreground text-sm font-semibold text-background hover:opacity-85 sm:w-44 sm:text-base">
+          {store === 'Google Play' && <svg aria-hidden width="14" height="16" viewBox="0 0 14 16"><path fill="currentColor" d="M1 1l12 7-12 7z" /></svg>}
+          {store}
         </a>
       ))}
     </div>
@@ -161,40 +161,34 @@ export function MobilePage(props: HomeProps) {
     <>
       <SiteHeader {...props} />
       <main className="tide-story" id="surface">
-        <WhalePassage />
-        <section className="tide-intro">
-          <SeaSurface />
-          <div className="tide-intro-copy mx-auto w-full max-w-7xl px-5 sm:px-6">
-            <div className="flex max-w-xl flex-col items-start gap-5">
-              <p className="flex items-center gap-2 font-medium"><Smartphone aria-hidden className="size-5" />{common.appName} · {home.nav.mobile}</p>
-              <h1 className="tide-title text-balance">{copy.title}</h1>
-              <p className="tide-intro-lede text-pretty text-lg font-medium text-muted-foreground">{copy.description}</p>
-              <Stores />
-              <a href="/docs/my-dsh" className={introLink}>{copy.guide} →</a>
+        <section className="mobile-intro flex flex-col items-center overflow-hidden px-4 pt-12 text-center sm:pt-[4.75rem]">
+          <p className="flex items-center gap-3 text-sm font-semibold sm:text-base">
+            <img src="/logo.svg" alt="" width={26} height={26} />{common.appName} {home.nav.mobile}
+          </p>
+          <h1 className="mt-5 max-w-4xl text-balance text-[clamp(2rem,4.5vw,3.5rem)] font-bold leading-tight tracking-tight">{copy.title}</h1>
+          <p className="mt-4 mb-6 max-w-xl text-balance leading-relaxed text-muted-foreground sm:text-[1.0625rem]">{copy.description}</p>
+          <Stores />
+          <a href="/docs/my-dsh" className="mt-4 text-sm font-medium text-brand hover:underline dark:text-foreground">{copy.guide} →</a>
+          <div className="mt-11 w-full max-w-[22rem] overflow-hidden rounded-[3rem] border-[7px] border-slate-950 bg-white pb-3 shadow-2xl ring-2 ring-slate-400">
+            <div aria-hidden className="grid grid-cols-3 items-center px-6 py-3 text-sm font-semibold text-black">
+              <span className="text-left">9:41</span>
+              <span className="h-6 rounded-full bg-black" />
+              <span className="flex justify-end gap-1"><Signal size={15} /><Wifi size={15} /><BatteryFull size={16} /></span>
             </div>
+            <img src={`/home/phone-${locale === 'zh-CN' ? 'zh' : 'en'}.webp`} width={560} height={953} alt={home.everywhere.phone.alt} />
           </div>
-          <a href="#shift" className="tide-link">{copy.explore} ↓</a>
         </section>
         <Zone id="shift">
           <Depth depth="−5 m" label={copy.explore} />
-          <div className="grid items-center gap-12 md:grid-cols-[1.3fr_1fr]">
-            <div>
-              <h2 className={zoneTitle}>{copy.features}</h2>
-              <div className="mt-6 divide-y">
-                {([['reply', MessagesSquare], ['approve', ShieldCheck], ['search', Search]] as const).map(([key, Icon]) => (
-                  <div key={key} className="flex gap-4 py-5">
-                    <Icon aria-hidden className="mt-1 size-5 shrink-0" />
-                    <div>
-                      <h3 className="text-lg font-bold">{copy[key].title}</h3>
-                      <p className="mt-1 max-w-lg leading-relaxed text-muted-foreground">{copy[key].body}</p>
-                    </div>
-                  </div>
-                ))}
+          <h2 className={zoneTitle}>{copy.features}</h2>
+          <div className="mt-10 grid gap-8 md:grid-cols-3">
+            {([['reply', MessagesSquare], ['approve', ShieldCheck], ['search', Search]] as const).map(([key, Icon]) => (
+              <div key={key} className="border-t pt-5">
+                <Icon aria-hidden className="size-5" />
+                <h3 className="mt-3 text-xl font-bold">{copy[key].title}</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">{copy[key].body}</p>
               </div>
-            </div>
-            <div className="mx-auto w-full max-w-[18rem] overflow-hidden rounded-[2.5rem] border-[7px] border-slate-950 bg-white py-4 shadow-2xl ring-1 ring-border">
-              <img src={`/home/phone-${locale === 'zh-CN' ? 'zh' : 'en'}.webp`} loading="lazy" width={560} height={953} alt={home.everywhere.phone.alt} />
-            </div>
+            ))}
           </div>
         </Zone>
         <Zone id="everywhere">

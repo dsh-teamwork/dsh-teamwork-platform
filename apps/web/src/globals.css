@@ -148,6 +148,12 @@ body:has(.tide-story) {
   --whale-ink: #e4e9f3;
   --whale-grain: #7485a7;
 }
+.mobile-intro {
+  padding-bottom: 4rem;
+  background: radial-gradient(ellipse 75% 45% at 50% 62%, color-mix(in srgb, var(--whale-grain) 80%, transparent), transparent),
+    linear-gradient(var(--sky), var(--shallows));
+}
+.mobile-intro .mobile-stores a { background: var(--whale-ink); color: var(--sky); }
 .tide-story { --fluke-size: min(44vw, 68vh, 42rem); position: relative; isolation: isolate; scroll-margin-top: 4rem; }
 .tide-story section > div:not([aria-hidden]) { position: relative; z-index: 2; }
 .tide-story section[id] { border-top: 0; }
