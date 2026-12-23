@@ -8,8 +8,8 @@
 import type { ConversationItem, QueuedPrompt, TodoItem, ToolStatus } from './types';
 
 export type Tool = Extract<ConversationItem, { kind: 'tool' }>;
-export type PromptRows = readonly { kind: string; text?: string; command?: string }[];
-export type PromptCursor = { prompts: string[]; index: number; draft: string };
+export type PromptRows = readonly { kind: string; text?: string; command?: string; id?: string; seq?: number }[];
+export type PromptCursor = { prompts: string[]; index: number; draft: string; first?: string | number };
 
 /** Freeze the loaded transcript while browsing so incoming turns cannot shift the cursor. */
 export function recallPrompt(rows: PromptRows, current: PromptCursor | null, value: string, key: 'ArrowUp' | 'ArrowDown', selection?: { start: number; end: number }) {
@@ -21,15 +21,22 @@ export function recallPrompt(rows: PromptRows, current: PromptCursor | null, val
     if (start !== end) return;
     if (!(active && end === value.length) && (up ? value.slice(0, start) : value.slice(end)).includes('\n')) return;
   }
-  const prompts = active?.prompts ?? rows.flatMap(row => {
+  const boundary = active?.first;
+  const before = active && up && active.index === 0 && boundary !== undefined
+    ? rows.findIndex(row => row.kind === 'user' && (row.id ?? row.seq) === boundary) : 0;
+  let first = boundary;
+  const older = (active ? rows.slice(0, Math.max(0, before)) : rows).flatMap(row => {
     if (row.kind !== 'user') return [];
     const text = [row.command && `/${row.command}`, row.text].filter(Boolean).join(' ');
-    return text.trim() ? [text] : [];
+    if (!text.trim()) return [];
+    if (first === boundary) first = row.id ?? row.seq;
+    return [text];
   });
-  const index = (active?.index ?? prompts.length) + (up ? -1 : 1);
-  if (index < 0) return;
+  const prompts = active ? older.concat(active.prompts) : older;
+  const index = (active?.index ?? 0) + older.length + (up ? -1 : 1);
+  if (index < 0) return null; // The caller can request an earlier page.
   const draft = active?.draft ?? value;
-  return { text: prompts[index] ?? draft, cursor: index === prompts.length ? null : { prompts, index, draft } };
+  return { text: prompts[index] ?? draft, cursor: index === prompts.length ? null : { prompts, index, draft, first } };
 }
 type Deliverable = Extract<ConversationItem, { kind: 'deliverable' }>;
 type Reasoning = { kind: 'reasoning'; id: string; text: string; turn?: number; status: ToolStatus };

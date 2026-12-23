@@ -5,6 +5,14 @@ import type { ConversationItem } from '../types';
 const tool = (id: string, name: string, status: 'running' | 'done' | 'failed' | 'denied' = 'done'): ConversationItem => ({ kind: 'tool', id, name, summary: '', status });
 
 describe('laying out a conversation', () => {
+  it('extends recall backwards without including new replies or newly sent prompts', () => {
+    const user = (text: string) => ({ id: text, text, kind: 'user' });
+    const up = (rows: ReturnType<typeof user>[], cursor: ReturnType<typeof recallPrompt>) => recallPrompt(rows, cursor?.cursor ?? null, cursor?.text ?? '', 'ArrowUp');
+    const latest = up([user('b')], null);
+    expect(up([user('b')], latest)).toBeNull();
+    expect(up([user('a'), user('b'), user('c')], latest)?.text).toBe('a');
+  });
+
   it('leaves selections and multiline navigation alone and recalls only sent text', () => {
     const rows = [{ kind: 'user', text: 'one\ntwo' }, { kind: 'user', text: '' }, { kind: 'assistant', text: 'reply' }];
     const up = (start: number, end = start) => recallPrompt(rows, null, 'a\nb', 'ArrowUp', { start, end });

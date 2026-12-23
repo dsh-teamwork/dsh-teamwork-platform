@@ -1284,6 +1284,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         <Composer
           key={team.id}
           history={rows}
+          earlier={state.earlier}
+          loadHistory={() => act(() => scroll.older(state.earlier, readEarlier))}
           references={references}
           slash={{
             relay, computerId, sessionId: id, config, running: !settingsEnabled || !!state.closed,
@@ -2153,8 +2155,10 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ history, references, referenceSource, busy, rows, draftKey, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+export function Composer({ history, earlier, loadHistory, references, referenceSource, busy, rows, draftKey, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
   history?: PromptRows;
+  earlier?: number | null;
+  loadHistory?: () => Promise<unknown>;
   references?: ReferenceScope;
   referenceSource?: ReferenceSource;
   slash?: SlashOptions;
@@ -2189,8 +2193,11 @@ export function Composer({ history, references, referenceSource, busy, rows, dra
   });
   const previousDraft = useRef(draftName);
   const recall = useRef<PromptCursor | null>(null);
-  useEffect(() => { recall.current = null; }, [draftName]);
+  const looking = useRef<number | null>(null);
+  const [loadedPage, setLoadedPage] = useState<number | null>(null);
+  useEffect(() => { recall.current = null; looking.current = null; }, [draftName]);
   useEffect(() => {
+    looking.current = null;
     const current = recall.current;
     if (current && current.prompts[current.index] !== text) recall.current = null;
   }, [text]);
@@ -2225,6 +2232,33 @@ export function Composer({ history, references, referenceSource, busy, rows, dra
   const sessionPalette = useSlash(commands ? undefined : slash, text, setText, area, busy || files.progress !== null, files.files.length > 0);
   const ownPalette = useCommands(commands, text, setText, area, busy || files.progress !== null);
   const palette = commands ? ownPalette : sessionPalette;
+  function browse(key: 'ArrowUp' | 'ArrowDown', field: HTMLTextAreaElement) {
+    if (!history) return false;
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const next = recallPrompt(history, recall.current, text, key, { start, end });
+    if (next === undefined) return false;
+    if (next === null) {
+      if (earlier == null || !loadHistory) return false;
+      if (looking.current !== earlier) {
+        looking.current = earlier;
+        void loadHistory().then(() => setLoadedPage(earlier));
+      }
+      return true;
+    }
+    looking.current = null;
+    recall.current = next.cursor;
+    palette.edit(next.text);
+    requestAnimationFrame(() => field.setSelectionRange(field.value.length, field.value.length));
+    return true;
+  }
+  useEffect(() => {
+    if (loadedPage === null) return;
+    setLoadedPage(null);
+    if (looking.current !== loadedPage) return;
+    looking.current = null;
+    if (loadedPage !== earlier && area.current) browse('ArrowUp', area.current);
+  });
   const body = palette.inline ? text.replace(/^\/teamwork\s?/, '') : text;
   const refs = useReferences(palette.special && !palette.inline ? undefined : references, body, (value) => {
     const prefix = text === '/teamwork' && /^[-\s/\\]/.test(value) ? '/teamwork' : '/teamwork ';
@@ -2296,15 +2330,8 @@ export function Composer({ history, references, referenceSource, busy, rows, dra
               if (refs.keyDown(event) || palette.keyDown(event)) return;
               if (history && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && !event.currentTarget.readOnly
                 && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
-                const field = event.currentTarget;
-                const next = recallPrompt(history, recall.current, text, event.key, { start: field.selectionStart, end: field.selectionEnd });
-                if (next) {
-                  event.preventDefault();
-                  recall.current = next.cursor;
-                  palette.edit(next.text);
-                  requestAnimationFrame(() => field.setSelectionRange(field.value.length, field.value.length));
-                  return;
-                }
+                if (browse(event.key, event.currentTarget)) event.preventDefault();
+                return;
               }
               if (event.key === 'Escape' && stop && !event.nativeEvent.isComposing) {
                 const now = Date.now();
