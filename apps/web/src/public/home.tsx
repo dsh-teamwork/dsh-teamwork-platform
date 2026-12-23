@@ -140,7 +140,7 @@ function SidebarIcon() {
 }
 
 function StoreLinks({ label, iconsOnly = false }: { label: string; iconsOnly?: boolean }) {
-  const link = `inline-flex items-center justify-center rounded-md font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-accent ${iconsOnly ? 'size-10 lg:size-8 [&>svg]:size-5' : 'min-h-10 gap-1.5 px-2 lg:min-h-8'}`;
+  const link = `inline-flex items-center justify-center rounded-md font-medium text-muted-foreground hover:text-foreground focus-visible:text-foreground ${iconsOnly ? 'relative z-10 size-10 lg:size-8 [&>svg]:size-5' : 'min-h-10 gap-1.5 px-2 hover:bg-accent focus-visible:bg-accent lg:min-h-8'}`;
   return (
     <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : '-mx-2 flex flex-wrap gap-x-1 text-sm'}>
       <a href="https://apps.apple.com/app/id6836742245" title="iOS · App Store" target="_blank" rel="noopener noreferrer" className={link}>
@@ -272,8 +272,8 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
               </span>
               <span className={menuHint}>{t('nav.pluginHint')}</span>
             </a>
-            <div className="grid grid-cols-[1fr_auto] items-center pr-2">
-              <a href="#everywhere" className={menuLink}>
+            <div className="relative isolate grid grid-cols-[1fr_auto] items-center rounded-lg pr-2 hover:bg-accent focus-within:bg-accent">
+              <a href="#everywhere" className="block p-2 after:absolute after:inset-0 after:rounded-lg">
                 <span className={menuTitle}>
                   <span className="grid size-5 shrink-0 place-items-center"><img src="/logo.svg" alt="" className="size-[86%]" /></span>
                   <span className={locale === 'zh-CN' ? 'ms-px' : undefined}>{t('nav.mobile')}</span>
