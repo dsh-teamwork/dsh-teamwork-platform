@@ -400,11 +400,18 @@ export function HomePage(props: HomeProps) {
   const tag = locale === 'zh-CN' ? 'zh' : 'en';
 
   const origin = SITE_ORIGIN;
+  const features = coreFeatures(locale);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'Organization', '@id': `${origin}/#org`, name: tc('appName'), url: origin, logo: `${origin}/icon.png` },
       { '@type': 'WebSite', '@id': `${origin}/#site`, name: tc('appName'), url: origin, description: t('tagline'), publisher: { '@id': `${origin}/#org` } },
+      {
+        '@type': 'SoftwareApplication', '@id': `${origin}/#software`, name: tc('appName'), url: origin,
+        description: t('tagline'), applicationCategory: 'BusinessApplication', operatingSystem: 'Web',
+        inLanguage: locale, featureList: features.map(({ title }) => title), sameAs: COMMUNITY_REPO,
+        publisher: { '@id': `${origin}/#org` }, mainEntityOfPage: { '@id': `${origin}/#site` },
+      },
     ],
   };
 
@@ -413,7 +420,7 @@ export function HomePage(props: HomeProps) {
   const faqs = ['install', 'pricing', 'selfHost', 'security'] as const;
   const comparison = messages.home.pricing.comparison;
   const pricingRows = [
-    ...coreFeatures(locale).map(({ slug, title, href }) => ({
+    ...features.map(({ slug, title, href }) => ({
       label: <a href={href} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">{title}</a>,
       ...comparison[slug],
     })),

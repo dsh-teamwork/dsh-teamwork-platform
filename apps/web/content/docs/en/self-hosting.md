@@ -1,6 +1,6 @@
 ---
-title: Run your own server
-description: Start the open-source community edition, point members' DSH at it, and keep its data.
+title: Self-hosting the community edition
+description: Deploy the open-source DSH Teamwork server with or without Docker, connect team members, back up your data and upgrade the server.
 ---
 
 The community edition is open source under Apache-2.0: teams, models,

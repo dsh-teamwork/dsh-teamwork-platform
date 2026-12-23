@@ -1,6 +1,6 @@
 ---
-title: Other coding agents
-description: Install the Teamwork CLI and its skill in Claude Code, Codex, OpenCode or another agent, or connect Claude, ChatGPT or another MCP client, so it works with the team's knowledge, artifacts and loops.
+title: Connect coding agents and chat apps
+description: Give Claude Code, Codex or OpenCode access to team knowledge with the Teamwork CLI and skill, or connect Claude or ChatGPT over MCP.
 ---
 
 A coding agent other than DSH, such as Claude Code, Codex or OpenCode, reaches

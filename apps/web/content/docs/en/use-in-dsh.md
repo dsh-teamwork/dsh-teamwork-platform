@@ -1,6 +1,6 @@
 ---
-title: Use your team in DSH
-description: Team models, sessions, plugins and skills in your DSH, and how to share your own.
+title: Use team resources in DSH
+description: Start a team session in DeepSeek Harness, choose a team model, install shared plugins and skills, and share your own with teammates.
 ---
 
 Once you are signed in, the team's models appear among your models and the

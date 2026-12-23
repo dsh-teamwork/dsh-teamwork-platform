@@ -558,10 +558,10 @@ What a crawler or a link preview reads: an instance's own `robots.txt`,
 - **A public page states its own canonical**; signed-in and sign-in screens
   are `noindex`, and the sitemap lists only the public pages
   (`server/internal/web/web_test.go` holds them together).
-- **The share card is drawn at the console's build** (satori), English on
-  purpose (its Onest files carry no CJK glyphs), from `public/logo.svg`, so it
-  follows `docs/brand/icon.svg` without being edited. The home page carries
-  `Organization` and `WebSite` JSON-LD. The locale is never in the URL, so
+- **Share cards are drawn at build time** in both languages from the brand
+  logo and product screenshots. The home page carries `Organization`,
+  `WebSite` and `SoftwareApplication` JSON-LD. Public page URLs do not
+  distinguish locales, so
   there is no hreflang.
 - **AI crawlers** (`server/internal/web/ai_crawlers.go`, the same list as every
   sibling's `ai-crawlers.ts`): crawlers that gather training data are refused

@@ -1,6 +1,6 @@
 ---
-title: Team asset management
-description: Manage models, plugins and skills in Team resources, set budgets and keep a release history.
+title: Manage team plugins and skills
+description: Pin DSH plugin versions, publish workflows as skills, recommend what members share and review version history.
 ---
 
 Admins can connect models, pin plugin versions and publish repeatable workflows as skills.

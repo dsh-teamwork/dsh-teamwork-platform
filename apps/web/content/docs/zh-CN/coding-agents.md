@@ -1,6 +1,6 @@
 ---
-title: 其他编程 Agent
-description: 在 Claude Code、Codex、OpenCode 等 Agent 里安装 Teamwork CLI 和它的技能，或连接 Claude、ChatGPT 等 MCP 客户端，让它使用团队的知识文档、共享页面和协作事项。
+title: 接入编程 Agent 和聊天应用
+description: 为 Claude Code、Codex 或 OpenCode 安装 Teamwork CLI 和技能，或通过 MCP 连接 Claude、ChatGPT，让它们查阅团队知识文档。
 ---
 
 DSH 以外的编程 Agent，比如 Claude Code、Codex 或 OpenCode，通过 **Teamwork CLI**（`teamwork` 命令）和 **Teamwork 技能** 接入团队：技能告诉 Agent 什么时候、怎样用这个命令。装好以后，Agent 可以搜索团队知识文档并注明引用的版本，把经验作为修改建议提交回去，把报告发布成共享页面，还能读取协作事项并起草回复，由你确认发送。

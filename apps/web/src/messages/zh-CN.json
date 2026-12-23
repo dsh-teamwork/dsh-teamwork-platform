@@ -148,7 +148,10 @@
       "return": "回到水面"
     },
     "title": "从超级个体，到超级团队。",
-    "tagline": "从超级个体到超级团队：DSH Teamwork 把 DeepSeek Harness 变成团队的 Agent 协作空间。",
+    "searchTitle": "DeepSeek Harness 团队协作与 AI 智能体平台",
+    "tagline": "将 DeepSeek Harness 变成团队 AI 协作空间。统一管理模型、插件和技能，共享团队知识库，让智能体自动执行任务。支持手机远程操作与私有化部署。",
+    "shareDescription": "让 DeepSeek Harness 成为全团队共享的 AI 工作空间。",
+    "imageAlt": "DSH Teamwork 团队工作台，展示待办事项、最近用量和电脑连接状态",
     "brandTagline": "团队协作空间",
     "lede": "依托 DSH 生态，探索属于个人与团队的 AI-Native 工作新范式。",
     "createTeam": "创建团队",

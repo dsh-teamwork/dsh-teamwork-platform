@@ -1,6 +1,6 @@
 ---
-title: Install and sign in
-description: Add the Teamwork plugin to DSH, sign in through the browser, and fix common install problems.
+title: Install the Teamwork plugin
+description: Install or update the Teamwork plugin in DeepSeek Harness, sign in through your browser and troubleshoot installation problems.
 ---
 
 The plugin is the npm package `@dsh-teamwork/dsh-teamwork`. Install it into the

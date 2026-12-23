@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Describe the product in search and localized link previews
+
+- **What:** The home page names DeepSeek Harness and AI collaboration in search, describes the software to crawlers and uses distinct social copy. Public pages use localized product cards and document-specific metadata.
+- **Why:** Explain the product before a visitor opens a link without changing the landing page layout.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Public page rendering and share card routes
+
 ## 2026-12-23 — Open a completed web turn in one click
 
 - **What:** Completed turns show elapsed time when recorded. Opening one reveals all actions, with individual details still folded.
