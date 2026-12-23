@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Compare versions within the document
+
+- **What:** Version comparisons replace only the document content, keeping the header, sidebar and original version in place.
+- **Why:** Readers can compare another version without reopening the history or losing their place.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/knowledge/document.tsx`
+
 ## 2026-12-22 — Document history in Details and clickable related loops
 
 - **What:** The full-height document sidebar lists versions in Details. Related loop cards open the loop on both documents and artifacts; citations still open their source versions.

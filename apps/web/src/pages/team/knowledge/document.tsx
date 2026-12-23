@@ -109,7 +109,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const version = Number(params.get('version')) || 0;
-  const compare = Number(params.get('compare')) || 0;
+  const comparison = Number(params.get('compare'));
+  const compare = Number.isSafeInteger(comparison) && comparison > 1 ? comparison : 0;
   const teamPath = `teams/${encodeURIComponent(team.id)}/knowledge`;
   const path = `${teamPath}/documents/${encodeURIComponent(documentId)}`;
   const page = `/teams/${team.id}/knowledge`;
@@ -212,7 +213,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   );
 
   const selected = params.get('loop');
-  const [rail, setRail] = useState<Rail | null>(selected ? 'related' : params.has('history') ? 'details' : null);
+  const [rail, setRail] = useState<Rail | null>(selected ? 'related' : params.has('history') || compare > 0 ? 'details' : null);
   const [placed, setPlaced] = useState(true);
   const [quote, setQuote] = useState<Quote | null>(null);
   const { ask, label: askLabel } = usePageAsk(team.id, doc?.title ?? '');
@@ -616,6 +617,12 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   const folders = space ? folderPaths(space) : [];
   const folder = folders.find((f) => f.id === doc.folderId);
   const viewing = (next: Record<string, string>) => setParams(next);
+  const compareVersion = (n?: number) => {
+    const next = new URLSearchParams(params);
+    if (n) next.set('compare', String(n));
+    else next.delete('compare');
+    setParams(next);
+  };
   // The page's icon and cover, as the text on screen has them, and what an editor changes them with.
   const top = (editing ? readProperties(editing.frontMatter) : properties) ?? NO_PROPERTIES;
   const ours = !!editing && doc.canEdit;
@@ -630,7 +637,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     if (type === 'loop') return startLoop(subject);
     ask(subject);
   };
-  const look = !compare ? coverLook(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null)) : null;
+  const look = coverLook(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null));
   const coverEdit = { cover: top.cover, onCover: (cover: string) => setProperty({ cover }), onUpload: (file: File) => void coverUpload.attach([file], false), uploading: coverUpload.busy };
 
   return (
@@ -698,13 +705,13 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                 )}
               </>
             )}
-            {!doc.archived && !editing && current && !compare && (
+            {!doc.archived && !editing && current && (
               <Button size="sm" className="mr-1" onClick={() => edit(doc)} title={t('editKey')} aria-keyshortcuts="E">
                 <Pencil className="size-4" aria-hidden />
                 {t('edit')}
               </Button>
             )}
-            {!compare && <Actions label={askLabel} archived={doc.archived} act={collaborate} open={!!rail} toggle={() => setRail(rail ? null : 'details')} />}
+            <Actions label={askLabel} archived={doc.archived} act={collaborate} open={!!rail} toggle={() => setRail(rail ? null : 'details')} />
             <ActionMenu
               label={t('more')}
               items={[
@@ -728,8 +735,18 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
 
       <div className="flex min-w-0 flex-1 flex-col @3xl:flex-row">
       <div className="@container min-w-0 flex-1">
+      {/* Keep the editor and its undo stack mounted; only the content column changes. */}
       <div className={cn(PAGE_COLUMN, 'gap-4')}>
-      {!compare && (
+      {compare > 0 && (
+        <div className="flex flex-col gap-4">
+          <button type="button" onClick={() => compareVersion()} className="flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-4" aria-hidden />
+            {t('backToDocument')}
+          </button>
+          <CompareView path={path} n={compare} />
+        </div>
+      )}
+      <div className={compare ? 'hidden' : 'contents'}>
         <PageTop
           icon={top.icon}
           editable={ours}
@@ -739,14 +756,13 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
         >
           <TitleField title={doc.title} editable={ours} onRename={(title) => void rename(title)} />
         </PageTop>
-      )}
       {/* PageTop's cover extends into the column's top padding; keep notices below it. */}
       {doc.archived && <ArchivedNotice busy={busy}
         onRestore={doc.canRestore ? () => void restoreArchived() : undefined}
         onDelete={doc.canRestore ? () => void deleteArchived() : undefined} />}
-      {!compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
-      {!compare && mention && <MentionNotice mention={mention} />}
-      {!editing && !compare && properties && <PropertiesRow members={team.members} properties={properties} />}
+      {pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
+      {mention && <MentionNotice mention={mention} />}
+      {!editing && properties && <PropertiesRow members={team.members} properties={properties} />}
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}
       {editing && (
         <PropertiesForm
@@ -777,21 +793,12 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       {!editing && version > 0 && version !== doc.currentVersion && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm">
           <span className="min-w-0 flex-auto basis-56">{t('oldVersion', { n: version, current: doc.currentVersion })}</span>
-          {version >= 2 && <Button size="sm" variant="outline" onClick={() => viewing({ compare: String(version) })}>{t('compare')}</Button>}
+          {version >= 2 && <Button size="sm" variant="outline" onClick={() => compareVersion(version)}>{t('compare')}</Button>}
           {doc.canEdit && <Button size="sm" variant="outline" disabled={busy} onClick={() => void restore(version)}>{t('restore')}</Button>}
           <Link to={`${page}/${doc.id}`} className="text-sm underline underline-offset-4">{t('toCurrent')}</Link>
         </div>
       )}
 
-      {!editing && compare > 0 ? (
-        <div className="flex flex-col gap-4">
-          <button type="button" onClick={() => viewing({ history: '' })} className="flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-4" aria-hidden />
-            {t('backToHistory')}
-          </button>
-          <CompareView path={path} n={compare} />
-        </div>
-      ) : (
         <DocumentBody rail={rail} headings={outline} version={doc.version}>
         {/* Reading, a heading offers a link to itself; editing, the block handle's menu does instead. */}
         <div
@@ -858,8 +865,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
         />
         </div>
         </DocumentBody>
-      )}
-      {quote && !editing && !doc.archived && <Actions label={askLabel} selected={quote} act={type => collaborate(type, quote)} />}
+      {!compare && quote && !editing && !doc.archived && <Actions label={askLabel} selected={quote} act={type => collaborate(type, quote)} />}
       {pickingArtifact && (
         <ArtifactPicker
           teamId={team.id}
@@ -870,8 +876,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           }}
         />
       )}
-      {!compare && <DocumentAttachments teamId={team.id} documentId={documentId} files={files} linked={linked} editing={!!editing} />}
-      {!editing && !compare && <Backlinks tree={tree} page={page} links={doc.backlinks} />}
+      <DocumentAttachments teamId={team.id} documentId={documentId} files={files} linked={linked} editing={!!editing} />
+      {!editing && <Backlinks tree={tree} page={page} links={doc.backlinks} />}
+      </div>
       {attachDialog}
       {coverUpload.dialog}
 
@@ -891,7 +898,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       )}
       </div>
       </div>
-      {rail && !compare && <DocumentRail tab={rail} change={setRail} close={() => setRail(null)} list={list} placed={placed}
+      {rail && <DocumentRail tab={rail} change={setRail} close={() => setRail(null)} list={list} placed={placed}
         source={source} onStart={() => collaborate('loop')} archived={doc.archived}>
         <h2 className="font-medium">{doc.title}</h2>
         {space && <Link className="hover:underline" to={`${page}/spaces/${space.id}`}>{[space.name, ...(folder?.path ?? [])].join(' / ')}</Link>}
@@ -902,7 +909,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
         {doc.versions.filter(v => v.number === 1).map(v => <span key={v.number}>{collaboration('createdBy', { name: personName(v.author) })}</span>)}
         <HistoryList doc={doc} busy={busy || !!editing && status !== 'saved'}
           onView={n => viewing(n === doc.currentVersion ? { history: '' } : { version: String(n), history: '' })}
-          onCompare={n => viewing({ compare: String(n) })} onRestore={n => void restore(n)} />
+          onCompare={compareVersion} onRestore={n => void restore(n)} />
       </DocumentRail>}
       </div>
     </article>

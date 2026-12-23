@@ -89,7 +89,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
         // A document lays out its own page: a pinned header, then its text.
         <section className="flex min-w-0 flex-1 flex-col">
           <DocumentView
-            key={JSON.stringify([documentId, params.get('loop'), params.get('version'), params.get('compare')])}
+            key={JSON.stringify([documentId, params.get('loop'), params.get('version')])}
             team={team}
             me={me}
             tree={tree.data!}

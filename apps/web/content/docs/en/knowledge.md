@@ -87,7 +87,7 @@ version or select up to 500 characters of saved text first.
 
 ## Version history
 
-- Open **Details** in the sidebar. **History** lists every version with its author and note, compares each with
+- Open **Details** in the sidebar. **Compare** shows differences in the document area without changing the toolbar or sidebar. Choose **Back to document** to return. **History** lists every version with its author and note, compares each with
   the one before, and lets an editor restore one as a new version.
 - **Archive** takes a document out of the tree and search; its link still opens
   read only, and an editor can restore it.

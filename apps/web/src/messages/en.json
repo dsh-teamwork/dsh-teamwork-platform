@@ -2218,7 +2218,7 @@
         "restoreConfirm": "Restore version {n}? It is copied as a new version; nothing is lost.",
         "restored": "Version {n} restored",
         "toCurrent": "Read the current version",
-        "backToHistory": "Back to history",
+        "backToDocument": "Back to document",
         "backlinks": "Linked from {n, plural, one {# document} other {# documents}}",
         "pendingToDecide": "{n, plural, one {A suggested change to this document waits for you} other {# suggested changes to this document wait for you}}",
         "pendingMine": "{n, plural, one {Your suggested change is waiting for an editor} other {Your # suggested changes are waiting for an editor}}",
