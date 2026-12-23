@@ -1,6 +1,7 @@
 /** Shared UTF-16 draft offsets, native DSH discovery and Teamwork mentions (docs/tech/composer-references.md). */
 import { activeAtToken, formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
-import { encodeSessionReferenceUri, SESSION_REFERENCE_SCHEME } from '@deepseek-ai/dsh-session-reference/grammar';
+import { encodeSessionReferenceUri, formatSessionReferenceMention, SESSION_REFERENCE_SCHEME } from '@deepseek-ai/dsh-session-reference/grammar';
+import type { SessionSummary } from './types';
 import { z } from 'zod';
 import type { SkillContext } from './slash';
 import { editorForReferences } from './reference-editor';
@@ -127,6 +128,44 @@ export function sessionReferenceCandidates(value: unknown): ReferenceCandidate[]
     if (ref?.kind !== 'session' || ref.id !== sessionId || ref.token !== mention) return [];
     return [{ kind: ref.kind, id: ref.id, label: ref.label, token: mention, ...(cwd && { detail: cwd }) }];
   });
+}
+
+/** Only the caller's visible list may seed the picker; never copy a host-wide index. */
+export function recentSessionReferences(rows: readonly Pick<SessionSummary, 'id' | 'title' | 'directory' | 'updatedAt'>[], current: string, query: string): ReferenceCandidate[] {
+  const term = query.toLowerCase();
+  return rows.filter(row => row.id !== current && row.title && row.title.toLowerCase().includes(term))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 10)
+    .map(({ id, title, directory }) => {
+      const label = title.replace(/[\r\n]+/gu, ' ');
+      const token = formatSessionReferenceMention({ sessionId: id as Parameters<typeof encodeSessionReferenceUri>[0], label });
+      return { kind: 'session', id, label, token, detail: directory };
+    });
+}
+
+/** Local previews must not turn a directory drill-down into a recursive search. */
+export function referenceMatches(items: readonly ReferenceCandidate[], query: string): ReferenceCandidate[] {
+  const path = query.replaceAll('\\', '/');
+  const folder = path.slice(0, path.lastIndexOf('/') + 1);
+  const term = path.slice(folder.length).toLowerCase();
+  return items.filter(item => {
+    if (item.kind !== 'file' && item.kind !== 'directory') return item.label.toLowerCase().includes(query.toLowerCase());
+    const id = item.id.replaceAll('\\', '/');
+    if (folder || !query) return id.slice(0, id.lastIndexOf('/') + 1) === folder && item.label.toLowerCase().startsWith(term);
+    return id.toLowerCase().includes(term);
+  });
+}
+
+/** Start a fixed team's read alongside revalidation; publish only under the matching live binding. */
+export async function teamReferenceResults(previous: string | undefined, binding: Promise<string | undefined>,
+  signal: AbortSignal, read: (teamId: string) => Promise<ReferenceCandidate[]>): Promise<ReferenceCandidate[]> {
+  const early = previous ? read(previous).then(items => ({ items }), error => ({ error })) : undefined;
+  const team = await binding;
+  signal.throwIfAborted();
+  if (!team) return [];
+  if (!early || previous !== team) return read(team);
+  const result = await early;
+  if ('error' in result) throw result.error;
+  return result.items;
 }
 
 /** A missing or expired binding must not expose suggestions from a different team. */

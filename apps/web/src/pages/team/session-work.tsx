@@ -2,7 +2,7 @@ import { Atom, ChevronDown, ChevronRight, ChevronUp, FilePenLine, FilePlus2, Fil
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
-import { toolKey, type ConversationItem, type FileDiff, type FileTarget, type Row, type ToolStatus, type TurnChanges } from '@dsh-teamwork/relay-client';
+import { stepLabel, toolKey, type ConversationItem, type FileDiff, type FileTarget, type Row, type ToolStatus, type TurnChanges } from '@dsh-teamwork/relay-client';
 import { baseName, fileExtension, FileTypeIcon } from '@/components/file-type-icon';
 import { cn } from '@/lib/utils';
 import { SessionMarkdown } from './session-markdown';
@@ -261,12 +261,14 @@ export function DiffLines({ diff }: { diff: FileDiff }) {
   );
 }
 
-export function WorkToggle({ count, open, onToggle }: { count: number; open: boolean; onToggle(): void }) {
+export function WorkToggle({ seconds, open, onToggle }: { seconds?: number; open: boolean; onToggle(): void }) {
   const t = useTranslations('team.dsh');
   return (
     <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
       <ChevronRight aria-hidden className={cn('size-4', open && 'rotate-90')} />
-      {count ? t('workDetails', { count }) : t('thinkingWorkDetails')}
+      {seconds === undefined ? t('workCompleted') : t('workDuration', {
+        hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60,
+      })}
     </button>
   );
 }
@@ -288,23 +290,15 @@ function firstLine(text: string): string {
 }
 
 /**
- * A turn's steps as DSH lays them out: folded under one line saying how many ran, and open, one quiet line per action
+ * The turn owns the disclosure. Show one quiet line per action
  * (its icon, what it did, and the agent's own line saying why, else what it acted on). A step opens to its command,
  * its file and its output. A step that settled well says nothing more; one running or that went wrong says so.
  */
 export function SessionSteps({ row, openFile }: { row: Extract<Row, { kind: 'steps' }>; openFile?: (file: FileTarget) => void }) {
-  const t = useTranslations('team.dsh');
   return (
-    <details className="group/steps min-w-0 text-sm text-muted-foreground">
-      <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 hover:text-foreground [&::-webkit-details-marker]:hidden">
-        <ChevronRight aria-hidden className="size-4 transition-transform group-open/steps:rotate-90" />
-        {row.count ? t('steps', { count: row.count }) : t('reasoningLabel')}
-        {row.status !== 'done' && <StepStatus status={row.status} />}
-      </summary>
-      <ul className="mt-1 flex flex-col">
-        {row.entries.map((entry) => <StepRow key={entry.id} entry={entry} openFile={openFile} />)}
-      </ul>
-    </details>
+    <ul className="flex min-w-0 flex-col text-sm text-muted-foreground">
+      {row.entries.map((entry) => <StepRow key={entry.id} entry={entry} openFile={openFile} />)}
+    </ul>
   );
 }
 
@@ -346,7 +340,7 @@ function StepRow({ entry, openFile }: { entry: Extract<Row, { kind: 'steps' }>['
   const head = (
     <>
       {entry.status === 'running' ? <Loader className="size-4 shrink-0 animate-spin" aria-hidden /> : <Icon className="size-4 shrink-0" aria-hidden />}
-      <span className="shrink-0">{key ? t(`step.${key.slice('tools.'.length)}`) : entry.name}</span>
+      <span className="max-w-[50%] truncate">{stepLabel(entry.name, label => t(`step.${label}`))}</span>
       {said && <><span aria-hidden>·</span><span className="min-w-0 truncate">{said}</span></>}
       {entry.status !== 'done' && entry.status !== 'running' && <StepStatus status={entry.status} exitCode={detail?.exitCode} />}
     </>

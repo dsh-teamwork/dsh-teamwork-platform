@@ -181,8 +181,8 @@ func (s *Server) knowledgeRoutes(get, post func(string, handler), write func(str
 	})(s))
 
 	get("/api/teams/{teamId}/knowledge/search", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
-		found, err := k.Search(r.Context(), c, team(r), r.URL.Query().Get("q"))
-		return map[string]any{"results": found}, err
+		query := r.URL.Query()
+		return k.Search(r.Context(), c, team(r), query.Get("q"), query.Get("before"))
 	})(s))
 	get("/api/teams/{teamId}/knowledge/mentions", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
 		found, err := k.Mentions(r.Context(), c, team(r))

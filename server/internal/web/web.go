@@ -282,7 +282,7 @@ func (b *built) missing() string {
 // directly: those still hold the placeholder.
 func (b *built) file(w http.ResponseWriter, r *http.Request) bool {
 	name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
-	if name == "opengraph-image.png" {
+	if name == "opengraph-image.png" || name == "opengraph-image.zh-CN.png" {
 		if _, err := fs.Stat(b.root, "public/"+name); err != nil {
 			return false
 		}

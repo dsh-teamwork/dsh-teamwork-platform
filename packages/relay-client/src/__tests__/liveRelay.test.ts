@@ -142,6 +142,28 @@ function setup() {
 }
 
 describe('the live relay client', () => {
+  it('drops obsolete reference queries before sending and ignores late replies without closing the shared channel', async () => {
+    const { relay, socket, timings } = setup();
+    const old = new AbortController();
+    const early = relay.fileReferences('p1', 's', 'old', old.signal);
+    old.abort();
+    await expect(early).rejects.toBe(old.signal.reason);
+    await expect(relay.sessionReferences('p1', 's', 'old', old.signal)).rejects.toBe(old.signal.reason);
+    const current = new AbortController();
+    const sessions = relay.sessionReferences('p1', 's', 'new', current.signal);
+    const files = relay.fileReferences('p1', 's', 'new');
+    const s = await socket();
+    const calls = () => s.sent.filter(f => f.t === 'call');
+    await until(() => calls().length >= 2);
+    expect(calls().map(f => f.body.args.query)).toEqual(['new', 'new']);
+    current.abort();
+    await expect(sessions).rejects.toBe(current.signal.reason);
+    for (const { id } of calls()) s.push({ t: 'result', pairingId: 'p1', id, status: 200, body: { result: { ok: true, value: [] } } });
+    await expect(files).resolves.toEqual([]);
+    expect(timings.filter(name => name === 'call')).toHaveLength(1);
+    s.close();
+  });
+
   it('tells a watcher when a computer comes or goes, and after the socket comes back, keeping the socket open', async () => {
     vi.useFakeTimers();
     try {

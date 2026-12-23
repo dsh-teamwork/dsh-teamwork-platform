@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -86,6 +88,36 @@ func (s *Server) createConfig(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+type teamAccess struct {
+	Edition      string          `json:"edition"`
+	Access       string          `json:"access"`
+	Capabilities map[string]bool `json:"capabilities"`
+}
+
+// Only called after membership and grant filtering. Keep resource permissions
+// separate: an enabled feature does not make every resource writable.
+func (s *Server) teamAccess(r *http.Request, c *caller, id string) (teamAccess, error) {
+	a := teamAccess{Edition: "community", Access: auth.AccessWrite, Capabilities: map[string]bool{"knowledge": true, "artifacts": true, "loops": true}}
+	if c.cli {
+		a.Access = c.scope.Access
+	}
+	features := s.Capabilities
+	if features.Premium {
+		a.Edition = "premium"
+	}
+	for name, check := range map[string]func(context.Context, string, string) (bool, error){"cloudDsh": features.CloudDSH, "assistant": features.Assistant, "artifactState": features.ArtifactState, "webSearch": features.WebSearch} {
+		a.Capabilities[name] = false
+		if check != nil && !(name == "webSearch" && c.team != "") {
+			enabled, err := check(r.Context(), c.user.ID, id)
+			if err != nil {
+				return teamAccess{}, err
+			}
+			a.Capabilities[name] = enabled
+		}
+	}
+	return a, nil
+}
+
 func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requirePlugin(r)
 	if err != nil {
@@ -114,7 +146,19 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 		snap.Teams = scoped
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, snap)
+	type entry struct {
+		team.TeamSnapshot
+		teamAccess
+	}
+	entries := make([]entry, 0, len(snap.Teams))
+	for _, t := range snap.Teams {
+		a, err := s.teamAccess(r, c, t.TeamID)
+		if err != nil {
+			return err
+		}
+		entries = append(entries, entry{t, a})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"teams": entries})
 	return nil
 }
 

@@ -1,6 +1,6 @@
 ---
-title: Other coding agents
-description: Install the Teamwork CLI and its skill in Claude Code, Codex, OpenCode or another agent, or connect Claude, ChatGPT or another MCP client, so it works with the team's knowledge, artifacts and loops.
+title: Connect coding agents and chat apps
+description: Give Claude Code, Codex or OpenCode access to team knowledge with the Teamwork CLI and skill, or connect Claude or ChatGPT over MCP.
 ---
 
 A coding agent other than DSH, such as Claude Code, Codex or OpenCode, reaches
@@ -108,6 +108,7 @@ teams you chose, the CLI can:
   which a space that reviews its agents' changes holds for an editor;
 - publish artifacts and add versions to them, private to you until you share
   them in the console;
+- query shared page data and, where permitted, create or replace one record;
 - read loops and keep drafts, which you send yourself in the console or DSH;
 - list, publish and install team skills;
 - list the team's members with `teamwork members`, so a document can name one
@@ -146,6 +147,88 @@ It reaches what the CLI does, within what you chose, and nothing else.
 Skills and MCP servers stay with the CLI, which installs them on your
 computer. The app appears on **Account** → **Devices** as an **MCP client**,
 where you can sign it out.
+
+## Open a result on the web
+
+MCP and CLI content reads and writes include web links. The CLI prints the address. In MCP or with `--json`, use `url` on the result or on each search hit. Try asking: “Give me the title and link for each document you found.”
+
+- Saved changes link to the document. Pending changes link to the proposal. Reading a specific historical version links to that version.
+- Publishing or updating a page and reading or writing its records link to the page. Use the outer `url`, not an address inside a record.
+- Loops and drafts link to their respective details. Forwarding a link neither grants access nor sends a draft.
+
+## Which access method fits the task?
+
+This table covers agent actions. On the web, in the mobile app or in the Teamwork panel, you can review and send a saved draft yourself. An agent cannot send it. The same team and document permissions apply when you search from any of these interfaces.
+
+| Action | DSH | `/teamwork` | CLI | MCP |
+| --- | --- | --- | --- | --- |
+| Check the selected team’s features and your access | ✓ | ✓ | ✓ | ✓ |
+| List authorized teams or saved drafts | — | — | ✓ | ✓ |
+| Look up member handles | — | ✓ | ✓ | ✓ |
+| Browse, search, read and propose document changes | ✓ | ✓ | ✓ | ✓ |
+| Manage folders, restore documents or review proposals | ✓ | — | — | — |
+| List, inspect and publish pages and new versions | ✓ | ✓ | ✓ | ✓ |
+| Open an editable copy or patch page files | ✓ | ✓ | — | — |
+| Rename, restore, share or delete a page | ✓ | — | — | — |
+| Query or update shared records | ✓ | ✓ | ✓ | ✓ |
+| Read loops and draft requests or replies | ✓ | ✓ | ✓ | ✓ |
+| Manage team skills for OpenCode | — | — | ✓ | — |
+| Use task guides or run administrator actions | — | ✓ | — | — |
+
+DSH means native tools in a team session. A `/teamwork` task uses page guides for file edits and the live page guide for shared data. Team settings, your role and individual resource permissions still apply. Only you send drafts.
+
+## Check team capabilities and find more results
+
+Use `teamwork status --json` or MCP `get_team` for the edition, your role, the connection’s read or write access, and the team's enabled features. `assistant` and `cloudDsh` describe the team, not permission to operate the assistant or a running computer. Shared data needs `artifactState` and page permissions, not a running computer.
+
+- Knowledge search returns up to 30 matches per team per page. The web console, mobile app and Teamwork panel can show matches beyond the first page. For the next page use `teamwork knowledge search "release" --team TEAM --before CURSOR` or pass `before` to `knowledge_search` with the same team and query.
+- Run `teamwork artifact list --team TEAM` for your own pages and add `--list shared` for pages shared with you. Use `--before` with the same list. `teamwork artifact read PAGE --team TEAM` shows metadata and versions, not file contents. MCP uses `artifact_list` with `list` and `before`, then `artifact_read`.
+- Knowledge and shared record searches return `total` and `next`. For records, copy `next` into `before` in the query object, keeping the collection, filters and sort order. Stop when `next` is empty.
+
+For archived loops, run `teamwork loop list --box archived` or use `loop_list` with `box: "archived"`. To draft a request in MCP, give `loop_save_draft` the member’s handle from `get_team`, with or without `@`.
+
+## Update shared page data
+
+To change an order amount without changing the layout, update a record rather than republishing. The page must define shared data. After upgrading the CLI, export the Teamwork skill again and start a new session. For MCP, refresh the tool list.
+
+Try asking: “Read this page’s field definitions. Show the ten largest orders with an amount of at least 10, highest first. Do not change anything.”
+
+### Read the fields and the record
+
+Use the IDs from `/teams/TEAM/artifacts/PAGE` in place of `TEAM` and `PAGE`. Run `teamwork artifact state --help` for CLI examples. In MCP, find them with `list_teams` and `artifact_list`. Call `artifact_state_get` with just `teamId` and `artifactId` for the page `version`, fields, units and update modes. Add `path: "orders/1"` for the record and its revision `rev`. The equivalent CLI commands are:
+
+```sh
+teamwork artifact state get PAGE --team TEAM --json
+teamwork artifact state get PAGE --team TEAM --path orders/1 --json
+```
+
+### Filter a collection
+
+Save this as `query.json`. For MCP, pass these fields plus `teamId` and `artifactId` to `artifact_state_query`. The `docs` array contains only readable direct children. All filters must match (up to eight). Sort by up to two fields, ascending unless you set `dir` to `desc`. The default limit is 100, maximum 500.
+
+```json
+{"collection":"orders","where":[{"field":"amount","op":">=","value":10}],"orderBy":[{"field":"amount","dir":"desc"}],"limit":10}
+```
+
+```sh
+teamwork artifact state query PAGE --team TEAM --file query.json --json
+```
+
+### Create or replace one record
+
+Both write access and page permission are required. Suppose the page version is 2, the record revision is 3 and amount is the only field. To change it to 20, pass this to `artifact_state_put`:
+
+```json
+{"teamId":"TEAM","artifactId":"PAGE","path":"orders/1","version":2,"rev":3,"data":{"amount":20}}
+```
+
+For the CLI, `record.json` contains **only the complete record**, here `{"amount":20}`, without a `data` wrapper. Preserve any other fields. Use the actual version and revision you just read.
+
+```sh
+teamwork artifact state put PAGE --team TEAM --path orders/1 --base-version 2 --rev 3 --file record.json --json
+```
+
+`create` allows new records only, `replace` existing ones only, and `upsert` either. Use `rev: 0` only for a missing record when creation is allowed. Verify the returned amount and new revision. Never guess missing field definitions. On conflict, stop and compare fresh reads rather than overwriting changes.
 
 ## Common questions
 

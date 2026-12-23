@@ -281,6 +281,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	var webFiles fs.FS
 	var adminRoutes []edition.AdminRoute
 	host := edition.Host{
+		Capabilities:              &srv.Capabilities,
 		SendAccountSecurityNotice: sendSecurityNotice,
 		AuthenticateMember:        srv.AuthenticateMember,
 		ServiceRole:               cfg.ServiceRole,
@@ -291,9 +292,10 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		OnSignOut: func(f func(context.Context, *edition.Identity) error) {
 			srv.SignOutHandlers = append(srv.SignOutHandlers, f)
 		},
-		CLIRoute:       srv.CLIRoute,
-		AppGrantActive: srv.Auth.AppGrantActive,
-		Bearer:         srv.BearerIdentity, AgentBearer: srv.AgentBearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
+		CLIRoute:           srv.CLIRoute,
+		ArtifactStateRoute: srv.ArtifactStateRoute,
+		AppGrantActive:     srv.Auth.AppGrantActive,
+		Bearer:             srv.BearerIdentity, AgentBearer: srv.AgentBearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
 		MintComputerToken: srv.MintComputerToken,
 		CheckAddress:      network.Check, OutboundClient: network.Client,
 		SetPush: func(send edition.SendPush) error {

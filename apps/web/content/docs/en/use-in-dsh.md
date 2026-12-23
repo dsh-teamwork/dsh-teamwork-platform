@@ -1,6 +1,6 @@
 ---
-title: Use your team in DSH
-description: Team models, sessions, plugins and skills in your DSH, and how to share your own.
+title: Use team resources in DSH
+description: Start a team session in DeepSeek Harness, choose a team model, install shared plugins and skills, and share your own with teammates.
 ---
 
 Once you are signed in, the team's models appear among your models and the
@@ -37,8 +37,6 @@ here**, **Follow latest** and **Uninstall** for this computer alone.
 
 - **Plugins** are pinned to an exact version, so everyone runs the same build.
   DSH shows the exact version and asks before it runs plugin code.
-  `/teamwork-cli plugins` and `/teamwork-cli install <id>` do the same from the
-  command input.
 - **Skills** are folders an agent reads when their description fits the task.
   Once installed, every session on that computer that works for the team can
   use one.

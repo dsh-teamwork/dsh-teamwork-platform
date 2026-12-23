@@ -1,6 +1,6 @@
 ---
-title: 安装与登录
-description: 把 Teamwork 插件装进 DSH，在浏览器里确认登录，以及常见安装问题。
+title: 安装 Teamwork 插件并登录
+description: 在 DeepSeek Harness 中安装或更新 Teamwork 插件，通过浏览器确认登录，排查常见安装问题。
 ---
 
 插件是 npm 包 `@dsh-teamwork/dsh-teamwork`。把它装进你实际使用的 DSH，然后在 **Teamwork** 面板里登录，大约一分钟。

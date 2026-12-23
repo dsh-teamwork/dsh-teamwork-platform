@@ -25,6 +25,7 @@ func build(legal bool) fstest.MapFS {
 		"public/home.zh-CN.html":           page("home.zh-CN"),
 		"public/home.zh-CN.signed-in.html": page("home.zh-CN.signed-in"),
 		"public/opengraph-image.png":       {Data: []byte("\x89PNG")},
+		"public/opengraph-image.zh-CN.png": {Data: []byte("\x89PNGzh")},
 		"public/docs.index.en.html":        page("docs.index.en"),
 		"public/docs.index.zh-CN.html":     page("docs.index.zh-CN"),
 		"public/docs.install.en.html":      page("docs.install.en"),
@@ -182,9 +183,11 @@ func TestDocsPickTheViewersLanguage(t *testing.T) {
 }
 
 func TestTheShareCard(t *testing.T) {
-	res := serve(t, handler(build(false), nil), "/opengraph-image.png", nil)
-	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/png" || body(t, res) != "\x89PNG" {
-		t.Fatalf("%d %v", res.StatusCode, res.Header)
+	for path, want := range map[string]string{"/opengraph-image.png": "\x89PNG", "/opengraph-image.zh-CN.png": "\x89PNGzh"} {
+		res := serve(t, handler(build(false), nil), path, nil)
+		if res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/png" || body(t, res) != want {
+			t.Fatalf("%s: %d %v", path, res.StatusCode, res.Header)
+		}
 	}
 }
 

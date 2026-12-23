@@ -1,6 +1,6 @@
 ---
-title: 其他编程 Agent
-description: 在 Claude Code、Codex、OpenCode 等 Agent 里安装 Teamwork CLI 和它的技能，或连接 Claude、ChatGPT 等 MCP 客户端，让它使用团队的知识文档、共享页面和协作事项。
+title: 接入编程 Agent 和聊天应用
+description: 为 Claude Code、Codex 或 OpenCode 安装 Teamwork CLI 和技能，或通过 MCP 连接 Claude、ChatGPT，让它们查阅团队知识文档。
 ---
 
 DSH 以外的编程 Agent，比如 Claude Code、Codex 或 OpenCode，通过 **Teamwork CLI**（`teamwork` 命令）和 **Teamwork 技能** 接入团队：技能告诉 Agent 什么时候、怎样用这个命令。装好以后，Agent 可以搜索团队知识文档并注明引用的版本，把经验作为修改建议提交回去，把报告发布成共享页面，还能读取协作事项并起草回复，由你确认发送。
@@ -88,6 +88,7 @@ CLI 以你的身份通过浏览器登录，和 DSH 插件一样。
 
 - 读取团队知识文档，对文档提交修改建议，或新增文档；如果知识空间要求审核 Agent 的修改，会先交给编辑审核；
 - 发布共享页面并追加版本，在你于控制台分享之前只有你能看到；
+- 在支持共享数据的页面上查询记录，有权限时可新增或替换单条记录；
 - 读取协作事项并保存草稿，由你自己在控制台或 DSH 里发送；
 - 列出、发布和安装团队技能；
 - 用 `teamwork members` 列出团队成员，在文档里把某人设为负责人或提及他们（`@[名字](id)`）。
@@ -110,6 +111,88 @@ CLI 以你的身份通过浏览器登录，和 DSH 插件一样。
 3. 直接向它询问团队的事：它可以列出你的团队、搜索和阅读知识文档；有写权限时，还能提交修改建议、发布共享页面，以及起草协作事项由你发送。
 
 它能做的与 CLI 相同，并且限于你选择的范围。技能和 MCP 服务器仍由 CLI 负责，因为它们要安装到你的电脑上。这个应用会以 **MCP 客户端** 出现在 **账户** → **已授权设备** 中，可以在那里让它退出登录。
+
+## 怎样选入口？
+
+下表只比较 Agent 能执行的操作。你可以在网页、手机或 Teamwork 面板上检查并发送已保存的草稿，Agent 不能代发。无论从哪个入口搜索，都只能看到你有权阅读的文档。
+
+| 操作 | DSH | `/teamwork` | CLI | MCP |
+| --- | --- | --- | --- | --- |
+| 查看当前团队功能和授权 | ✓ | ✓ | ✓ | ✓ |
+| 列出已授权团队或已有草稿 | — | — | ✓ | ✓ |
+| 查找成员用户名 | — | ✓ | ✓ | ✓ |
+| 浏览、搜索、读取文档，提交新增或修改建议 | ✓ | ✓ | ✓ | ✓ |
+| 管理文件夹、恢复文档或审核建议 | ✓ | — | — | — |
+| 列出、查看和发布页面及新版本 | ✓ | ✓ | ✓ | ✓ |
+| 打开可编辑的副本或局部修改页面文件 | ✓ | ✓ | — | — |
+| 重命名、恢复、分享或删除页面 | ✓ | — | — | — |
+| 查询或更新页面共享数据 | ✓ | ✓ | ✓ | ✓ |
+| 查看协作事项，起草请求或回复 | ✓ | ✓ | ✓ | ✓ |
+| 管理 OpenCode 的团队技能 | — | — | ✓ | — |
+| 使用任务指南或执行管理员操作 | — | ✓ | — | — |
+
+DSH 指团队会话中的原生工具。`/teamwork` 任务会先加载对应指南再编辑页面文件，读写共享数据需要动态页面指南。实际权限取决于团队设置、你的角色和资源授权。草稿只能由你发送。
+
+## 确认团队能力和查看后续结果
+
+用 `teamwork status --json` 或 MCP 的 `get_team` 查看服务版本、成员角色、当前连接的读写权限和团队已开通的功能。`assistant` 表示团队助手可用，`cloudDsh` 表示团队已开通云端 DSH，不代表当前连接能操作助手或已有云电脑在运行。共享数据需要团队启用 `artifactState` 并具备相应的页面权限，无需启动云电脑。
+
+- 知识搜索每个团队每页最多 30 条。网页、手机和 Teamwork 面板都能查看第一页之后的结果。查看下一页可用 `teamwork knowledge search "发布" --team TEAM --before CURSOR`，或在 `knowledge_search` 里传入 `before`，保持团队和关键词不变。
+- 用 `teamwork artifact list --team TEAM` 查自己的页面，加 `--list shared` 查别人分享的页面。翻页时保留原列表并加 `--before`。`teamwork artifact read PAGE --team TEAM` 查看页面信息和版本，不返回文件正文。MCP 对应 `artifact_list` 的 `list`、`before` 参数和 `artifact_read`。
+- 知识搜索和共享记录查询都会返回总数 `total` 和下一页标记 `next`。查询记录时，将 `next` 填入查询对象的 `before`，保持集合、筛选和排序不变。`next` 为空时已到最后一页。
+
+## 从结果打开网页
+
+MCP 和 CLI 的内容查询和写入结果会带上网页链接。CLI 直接显示地址；使用 `--json` 或 MCP 时，读取结果的 `url`，搜索时每条命中都有自己的链接。可以告诉 Agent：“把查到的文档标题和链接一起给我。”
+
+- 已保存的文档打开正文，待审核的修改打开建议页。指定历史版本读取时，链接指向那个版本。
+- 发布、更新共享页面或读写共享数据时，链接打开对应页面。查询记录时用外层的 `url`，不要把记录内容里的网址当成页面地址。
+- 协作事项和草稿分别打开对应详情。转发链接不会改变谁能查看，也不会发送草稿。
+
+要查已归档的协作事项，运行 `teamwork loop list --box archived`，或给 `loop_list` 传入 `box: "archived"`。在 MCP 中起草请求时，把 `get_team` 返回的成员用户名传给 `loop_save_draft`，带不带 `@` 都可以。
+
+## 更新共享页面里的数据
+
+只改订单金额，不改页面布局时，用共享数据，不要重新发布页面。页面要先定义共享数据。更新 CLI 后，重新导出 Teamwork 技能并新开会话；使用 MCP 时刷新工具列表。
+
+可以直接告诉 Agent：“读取这个页面的字段说明，查出金额至少为 10 的订单，按金额从高到低列出前 10 条。先不要修改。”
+
+### 先读字段，再读记录
+
+从页面地址 `/teams/TEAM/artifacts/PAGE` 取出团队和页面编号，替换示例中的 `TEAM` 和 `PAGE`。可用 `teamwork artifact state --help` 查看命令示例。MCP 先用 `list_teams` 和 `artifact_list` 查编号。调用 `artifact_state_get` 时先只传 `teamId` 和 `artifactId`，查看页面版本 `version`、字段、单位和允许的操作；再加 `path: "orders/1"` 读取这条记录的内容和修订号 `rev`。对应的 CLI 命令是：
+
+```sh
+teamwork artifact state get PAGE --team TEAM --json
+teamwork artifact state get PAGE --team TEAM --path orders/1 --json
+```
+
+### 按条件查一组记录
+
+将下面的内容保存为 `query.json`。用 MCP 时，把相同字段连同 `teamId` 和 `artifactId` 传给 `artifact_state_query`。`docs` 只包含你能读取的下一级记录。最多 8 个筛选条件，须全部满足；最多按 2 个字段排序，默认升序，降序用 `dir: "desc"`。默认返回 100 条，最多 500 条。
+
+```json
+{"collection":"orders","where":[{"field":"amount","op":">=","value":10}],"orderBy":[{"field":"amount","dir":"desc"}],"limit":10}
+```
+
+```sh
+teamwork artifact state query PAGE --team TEAM --file query.json --json
+```
+
+### 新增或替换一条记录
+
+需要读写授权和页面写入权限。假设页面版本是 2，订单修订号是 3，完整记录只有金额一个字段。把金额改为 20 时，`artifact_state_put` 的参数是：
+
+```json
+{"teamId":"TEAM","artifactId":"PAGE","path":"orders/1","version":2,"rev":3,"data":{"amount":20}}
+```
+
+CLI 的 `record.json` **只放完整记录**，本例为 `{"amount":20}`，不加 `data` 外层。若还有其他字段，要保留原值。版本和修订号请使用刚才读到的值。
+
+```sh
+teamwork artifact state put PAGE --team TEAM --path orders/1 --base-version 2 --rev 3 --file record.json --json
+```
+
+`create` 只允许新增，`replace` 只允许替换，`upsert` 两者都允许。仅当记录不存在且允许新增时用 `rev: 0`。写入后核对返回的金额和新修订号。字段说明不全时不要猜；遇到冲突就停下，重新读取并核对差异，不要直接覆盖。
 
 ## 常见问题
 

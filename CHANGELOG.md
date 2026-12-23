@@ -5,6 +5,118 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Knowledge search beyond the first page
+
+- **What:** The web console, mobile app and plugin panel now surface matches beyond the first 30. Shared client checks cover all three interfaces as well as agent actions.
+- **Why:** A document could appear to be missing when it was on a later page.
+- **Breaking:** None.
+- **Upgrade:** Update the affected clients. No database migration is required.
+- **Refs:** `api/agent-operations.json`, `docs/tech/harness-access.md`.
+
+## 2026-12-23 — Consistent agent actions and draft recipients
+
+- **What:** MCP resolves draft recipients by team handle before saving. The four agent interfaces now agree on archived loops, default record ordering and folder name limits. Both guides compare available actions.
+- **Why:** A draft addressed by handle could fail to save, and changing interfaces could change which results an agent could request.
+- **Breaking:** None. Use a member handle, not an internal ID, for MCP draft recipients.
+- **Upgrade:** Update the server and plugin together. No migration is needed.
+- **Refs:** `api/agent-operations.json`, `server/e2e/parity.mjs`.
+
+## 2026-12-23 — Group pricing features and add row icons
+
+- **What:** The comparison follows the product menu's three groups, includes member roles and shows icons for features, operations and payment.
+- **Why:** Make each capability easy to find across editions.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
+## 2026-12-23 — Report team capabilities and simplify Teamwork in sessions
+
+- **What:** Team details and configuration show the edition, grant access and enabled features, including `assistant`. Knowledge search returns a total and a next cursor. MCP can browse shared pages separately and follow cursors. The session picker offers `/teamwork` for tasks, not a second command shell.
+- **Why:** Agents can choose an available method and distinguish partial lists from complete results without inferring permissions from the server address.
+- **Breaking:** Describe tasks after `/teamwork`; run standalone CLI commands in a terminal. Old commands are not forwarded as chat messages by the console.
+- **Upgrade:** Update the plugin and CLI with the server, re-export the CLI skill and refresh MCP tools.
+- **Refs:** `api/openapi.yaml`, `apps/web/content/docs/en/commands.md`
+
+## 2026-12-23 — Group core features in the product menu
+
+- **What:** Each product menu heading pairs “Core features” with its group on one line. Links cover roles, budgets and remote access to local DSH.
+- **Why:** Help visitors find features by task on desktop and mobile.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
+## 2026-12-23 — Open MCP and CLI results in the web console
+
+- **What:** Content reads and writes return web links, including individual search hits, pending proposals and the page behind a shared record.
+- **Why:** Members can open the right result without looking up identifiers or guessing whether a change was approved.
+- **Breaking:** None. Links do not change access.
+- **Upgrade:** Update the server and CLI and re-export the Teamwork skill.
+- **Refs:** [Harness access](docs/tech/harness-access.md).
+
+## 2026-12-23 — Read and update shared page data from MCP and CLI
+
+- **What:** On servers with shared page data, agents can inspect fields, query records and create or replace one record with write permission.
+- **Why:** Refresh a report without publishing a new page version.
+- **Breaking:** None. Existing grants still require the selected team, access level and page permissions.
+- **Upgrade:** Update the server and CLI together. Export the Teamwork skill again and start a new session, or refresh the MCP tool list.
+- **Refs:** ADR 0127.
+
+## 2026-12-23 — Rename the landing page product menu
+
+- **What:** The header now says “Product” in English and uses the Chinese term for “Product overview”.
+- **Why:** Shorten the English label and clarify what the Chinese menu offers.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
+## 2026-12-23 — Keep command and team previews ready on reopen
+
+- **What:** Slash menus share unfinished preview reads and retain command names and the confirmed team label within a composer. A refreshed list keeps the keyboard choice by command name. A quick send waits for team verification and leaves the draft intact if its destination changed.
+- **Why:** Reopening a menu on a slow computer should not restart the same lookup or grant permission to execute from stale data.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Session composer and command catalog
+
+## 2026-12-23 — Show local reference matches while the computer searches
+
+- **What:** The session picker offers visible recent sessions and scoped previews immediately, refreshes groups independently and retires superseded searches.
+- **Why:** Slow computers should not hold up choosing an already visible reference or move a keyboard selection when files arrive.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [Composer references](docs/tech/composer-references.md)
+
+## 2026-12-23 — Use consistent Chinese labels for Loops
+
+- **What:** Chinese page actions, knowledge guidance and help use the same wording as the Loops list.
+- **Why:** Readers should recognize the same collaboration feature across entry points.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Web console and knowledge UI
+
+## 2026-12-23 — Name session actions in the reader's language
+
+- **What:** Session steps now name goal changes, subagents, jobs, schedules, terminals and other built-in actions in English and Chinese. External tools retain their provider identity.
+- **Why:** Tool identifiers made it hard to follow what an agent did.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Shared step names and web session history
+
+## 2026-12-23 — Describe the product in search and localized link previews
+
+- **What:** The home page names DeepSeek Harness and AI collaboration in search, describes the software to crawlers and uses distinct social copy. Public pages use localized product cards and document-specific metadata.
+- **Why:** Explain the product before a visitor opens a link without changing the landing page layout.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Public page rendering and share card routes
+
+## 2026-12-23 — Open a completed web turn in one click
+
+- **What:** Completed turns show elapsed time when recorded. Opening one reveals all actions, with individual details still folded.
+- **Why:** Avoid two consecutive summaries of the same steps.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Web session view and relay conversation rows
+
 ## 2026-12-22 — Switch languages from the docs header
 
 - **What:** The shared public header places the language menu beside the theme control.

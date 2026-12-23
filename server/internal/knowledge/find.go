@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -33,33 +34,58 @@ type Found struct {
 	MentionSeen bool   `json:"mentionSeen,omitempty"`
 }
 
-// maxFound is the most documents one search answers with.
+// maxFound is the most documents on one page of search results.
 const maxFound = 30
 
+type SearchPage struct {
+	Results []Found `json:"results"`
+	Total   int     `json:"total"`
+	Next    *string `json:"next"`
+}
+
+func searchPage(matches []Found, before string) (SearchPage, error) {
+	page := SearchPage{Total: len(matches)}
+	if before != "" {
+		i := slices.IndexFunc(matches, func(d Found) bool { return d.ID == before })
+		if i < 0 {
+			return SearchPage{}, invalid("Use the previous search page's next cursor or restart the search", "before")
+		}
+		matches = matches[i+1:]
+	}
+	if len(matches) > maxFound {
+		matches = matches[:maxFound]
+		page.Next = &matches[maxFound-1].ID
+	}
+	page.Results = matches
+	return page, nil
+}
+
 // Search finds the documents the caller reads whose title or current text
-// holds q, ignoring case, for a person in the console
+// holds q, ignoring case, for a member or their agent
 // (docs/tech/knowledge.md, "Search"). A title match ranks first, then the
 // documents that hold q most often. It reads every matching text as it is,
-// with no index, which serves a team up to a few thousand documents; agents
-// search their synced copy instead.
-func (s *Service) Search(ctx context.Context, c Caller, teamID, q string) ([]Found, error) {
+// with no index, which serves a team up to a few thousand documents.
+func (s *Service) Search(ctx context.Context, c Caller, teamID, q, before string) (SearchPage, error) {
 	q = strings.TrimSpace(q)
 	if q == "" || utf8.RuneCountInString(q) > 100 {
-		return nil, invalid("A query of 1 to 100 characters", "q")
+		return SearchPage{}, invalid("A query of 1 to 100 characters", "q")
+	}
+	if len(before) > 64 {
+		return SearchPage{}, invalid("A cursor of at most 64 characters", "before")
 	}
 	tree, err := s.Tree(ctx, c, teamID)
 	if err != nil {
-		return nil, err
+		return SearchPage{}, err
 	}
 	ids, docs := treeDocuments(tree)
 	out := []Found{}
 	if len(ids) == 0 {
-		return out, nil
+		return searchPage(out, before)
 	}
 	rows, err := s.DB.KnowledgeVersion.Query().Where(currentIn(ids), knowledgeversion.TextContainsFold(q)).
 		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldText).All(ctx)
 	if err != nil {
-		return nil, err
+		return SearchPage{}, err
 	}
 	texts := map[string]string{}
 	for _, r := range rows {
@@ -85,12 +111,12 @@ func (s *Service) Search(ctx context.Context, c Caller, teamID, q string) ([]Fou
 		if counts[a.ID] != counts[b.ID] {
 			return counts[a.ID] > counts[b.ID]
 		}
+		if a.Title == b.Title {
+			return a.ID < b.ID
+		}
 		return a.Title < b.Title
 	})
-	if len(out) > maxFound {
-		out = out[:maxFound]
-	}
-	return out, nil
+	return searchPage(out, before)
 }
 
 // ReadMention acknowledges only the continuous mention the client displayed.

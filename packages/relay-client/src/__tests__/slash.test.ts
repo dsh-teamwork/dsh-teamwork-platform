@@ -16,20 +16,24 @@ describe('slash drafts', () => {
   });
 
   it.each(['members', 'install foo confirm', 'knowledge search words', 'session retry', 'loop\nlist',
-    'continue private instructions', 'cancel', 'retry', 'retry confirm'])('offers migration for %j without running it', body => {
-    expect(parseSlashInput(`/teamwork  ${body}`)).toEqual({ kind: 'legacy', replacement: `/teamwork-cli  ${body}` });
+    'continue private instructions', 'cancel', 'retry', 'retry confirm'])('offers editing %j without running it', body => {
+    expect(parseSlashInput(`/teamwork  ${body}`)).toEqual({ kind: 'legacy', draft: `/teamwork ${body}` });
     expect(parseSlashInput(body, { selectedSkill: 'teamwork' })).toEqual({ kind: 'skill', name: 'teamwork', prompt: body });
   });
 
   it.each(['status', 'login', 'authorize secret', 'sync', 'logout', 'PIN 1234'])('keeps retired %j out of model input and migration text', body => {
-    expect(parseSlashInput(`/teamwork ${body}`)).toEqual({ kind: 'legacy', replacement: '/teamwork-cli help' });
-    expect(parseSlashInput(body, { selectedSkill: 'teamwork' })).toEqual({ kind: 'legacy', replacement: '/teamwork-cli help' });
+    expect(parseSlashInput(`/teamwork ${body}`)).toEqual({ kind: 'legacy', draft: '/teamwork ' });
+    expect(parseSlashInput(body, { selectedSkill: 'teamwork' })).toEqual({ kind: 'legacy', draft: '/teamwork ' });
+  });
+
+  it.each(['/teamwork-cli', ' /teamwork-cli login', '/teamwork-cli\ninstall foo confirm'])('blocks %j even in the skill picker', text => {
+    expect(parseSlashInput(text)).toEqual({ kind: 'legacy', draft: '/teamwork ' });
+    expect(parseSlashInput(text, { selectedSkill: 'teamwork' })).toEqual({ kind: 'legacy', draft: '/teamwork ' });
   });
 
   it('never interprets a selected skill body as another command', () => {
     expect(parseSlashInput('/stop', { selectedSkill: 'teamwork' })).toEqual({ kind: 'skill', name: 'teamwork', prompt: '/stop' });
     expect(parseSlashInput('/teamwork membership')).toMatchObject({ kind: 'skill', prompt: 'membership' });
-    expect(parseSlashInput('/teamwork-cli members')).toEqual({ kind: 'native', name: 'teamwork-cli', rawInput: ' members' });
   });
 
   it('matches exact names before aliases and preserves all command input whitespace', () => {

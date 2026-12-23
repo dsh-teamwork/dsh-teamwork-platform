@@ -247,7 +247,8 @@ export type ConversationItem =
       added?: number; removed?: number }
   /** A result whose call was outside the loaded history window. */
   | { kind: 'tool-result'; id: string; callId: string; result: ToolResult }
-  | { kind: 'turn-end'; id: string; turn: number; completed: boolean }
+  | { kind: 'turn-start'; id: string; turn: number; time: number }
+  | { kind: 'turn-end'; id: string; turn: number; completed: boolean; time?: number }
   /** An artifact the agent published with `teamwork_artifact` (the platform's docs/tech/artifacts.md), after the tool that did. */
   | { kind: 'artifact'; id: string; artifact: PublishedArtifact }
   /**
@@ -486,8 +487,8 @@ export interface RelayClient extends SlashPort {
   ): Promise<Omit<import('./uploads').UploadedFile, 'uploadId'>>;
   cancelUpload(computerId: string, sessionId: string, uploadId: string): Promise<void>;
   /** Paths and other sessions offered by the computer's native @ picker, without their contents. */
-  fileReferences(computerId: string, sessionId: string, query: string): Promise<import('./references').ReferenceCandidate[]>;
-  sessionReferences(computerId: string, sessionId: string, query: string): Promise<import('./references').ReferenceCandidate[]>;
+  fileReferences(computerId: string, sessionId: string, query: string, signal?: AbortSignal): Promise<import('./references').ReferenceCandidate[]>;
+  sessionReferences(computerId: string, sessionId: string, query: string, signal?: AbortSignal): Promise<import('./references').ReferenceCandidate[]>;
   /** One folder of a session's working directory ("" is the directory itself), folders first; read only. */
   listFiles(computerId: string, sessionId: string, path: string): Promise<FolderListing>;
   /** Files under a session's working directory whose name holds `query`, nearest first. */

@@ -267,6 +267,11 @@ jobs:
           for plugin in "${plugins[@]}"; do
             export DSH_TEAMWORK_PLUGIN="$GITHUB_WORKSPACE/$plugin"
             (cd "$plugin" && pnpm install --frozen-lockfile --ignore-scripts && node cli/build.mjs)
+            # Run the new contract against the matching branch, otherwise main.
+            # Older builds below still exercise their original compatibility suite.
+            if [ "$plugin" = "${plugins[-1]}" ]; then
+              (cd server && go test -count=1 -tags e2e,parity -run '^TestAgent' ./e2e)
+            fi
             for dir in $(git ls-files '*e2e/*_test.go' | xargs -n1 dirname | sort -u); do
               [ -z "$OPEN_SUITES" ] || [ "$dir" != server/e2e ] || continue
               (cd "$dir/.." && go test -count=1 -tags e2e ./e2e)

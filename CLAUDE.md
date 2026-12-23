@@ -298,6 +298,8 @@ cli/build.mjs`); the same suite runs OpenCode through that CLI with a
 gateway key, the version `opencode_test.go` pins on `PATH`
 (`npm i -g opencode-ai@<version>`) or at `OPENCODE`.
 
+**Shared operations:** `TestAgentContract`, `TestAgentEntrypoints` and `TestAgentParity` check `api/agent-operations.json` against OpenAPI, the four agent interfaces, the plugin panel, the web console and, in the closed edition, mobile services. After `pnpm install` here and `pnpm build` in the plugin, run `go test -count=1 -tags e2e,parity -run '^TestAgent' ./internal/httpapi ./e2e` in `server/`. Use matching branch names for coordinated changes; historical builds keep their original compatibility suite.
+
 **CI runs on a push to `main`** — a merge — **and on every pull request**, plus
 by hand from the Actions tab: the gate above, the plugin's end-to-end test in
 every applicable Go module against the pinned plugin, its current `main`
@@ -308,7 +310,7 @@ minutes are billed, also runs on a same-repository PR with `[full ci]` in its
 title. Other private PRs rely on the pre-push gate, which there refuses to
 push unless `TEST_POSTGRES_URL` and `MIGRATE_DEV_POSTGRES` are set and the
 plugin's checkout is built, so nothing in it can skip. An edition's gate leaves
-out the open server's own Go tests, drift check and end-to-end test: its open
+out the open server's own Go tests, drift check and end-to-end test except for the shared client checks: its open
 files equal the community edition's, whose CI ran them on all three databases. The checks job runs client checks and builds all packages. The integration job runs Go checks and plugin tests in parallel with it. Platform splits the Go tests by top-level name with complementary run and skip filters. The build job requires both and the applicable distribution jobs. All jobs use Linux, and a newer run cancels an
 older run for the same pull request or branch. The Platform repository also
 packs the release and runs it with `npx` in the same job, and has a `self-host`
@@ -494,10 +496,10 @@ no member's, and opens that team's chat completions route and model list
 alone (`completions` and `models` in `internal/httpapi/team_routes.go`). The **Teamwork CLI's** token (ADR 0097)
 is a plugin grant with `client` `cli`, for that agent: it opens `cliRoutes`
 in `internal/httpapi/identity.go` and an edition's routes mounted with
-`Host.CLIRoute` (ADR 0110), nothing else, never the gateway. An
+`Host.CLIRoute` (ADR 0110), never the gateway. An
 **MCP client** (ADR 0108) signs in to the instance's own OAuth server and
 calls `/mcp`, whose tools are `cliRoutes` routes run with its token; its
-grant has `client` `mcp`. An agent's grant (the CLI's or an MCP client's)
+grant has `client` `mcp`. Both also reach shared page data where the edition mounts `Host.ArtifactStateRoute` (ADR 0127). An agent's grant (the CLI's or an MCP client's)
 reaches what its person chose: read only or read and write, every team or
 the teams listed.
 
@@ -558,10 +560,10 @@ What a crawler or a link preview reads: an instance's own `robots.txt`,
 - **A public page states its own canonical**; signed-in and sign-in screens
   are `noindex`, and the sitemap lists only the public pages
   (`server/internal/web/web_test.go` holds them together).
-- **The share card is drawn at the console's build** (satori), English on
-  purpose (its Onest files carry no CJK glyphs), from `public/logo.svg`, so it
-  follows `docs/brand/icon.svg` without being edited. The home page carries
-  `Organization` and `WebSite` JSON-LD. The locale is never in the URL, so
+- **Share cards are drawn at build time** in both languages from the brand
+  logo and product screenshots. The home page carries `Organization`,
+  `WebSite` and `SoftwareApplication` JSON-LD. Public page URLs do not
+  distinguish locales, so
   there is no hreflang.
 - **AI crawlers** (`server/internal/web/ai_crawlers.go`, the same list as every
   sibling's `ai-crawlers.ts`): crawlers that gather training data are refused

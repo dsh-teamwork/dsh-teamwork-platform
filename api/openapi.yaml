@@ -1994,9 +1994,10 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: The documents the caller reads whose title or current text holds q, ignoring case; title matches first, at most 30
+      summary: Search readable documents, title matches first, up to 30 per page
       parameters:
         - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+        - { name: before, in: query, schema: { type: string, minLength: 1, maxLength: 64 }, description: Previous next for the same query and team }
       responses:
         '200':
           description: What was found
@@ -2004,9 +2005,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [results]
+                required: [results, total, next]
                 additionalProperties: false
                 properties:
+                  total: { type: integer, minimum: 0 }
+                  next: { type: string, nullable: true }
                   results: { type: array, items: { $ref: '#/components/schemas/KnowledgeFound' } }
         default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/knowledge/mentions:
@@ -2453,7 +2456,7 @@ paths:
               required: [spaceId, title, text]
               properties:
                 spaceId: { type: string }
-                folders: { type: array, items: { type: string }, maxItems: 32, description: The folder's path of names from the space's root; empty or absent for the root }
+                folders: { type: array, items: { type: string, minLength: 1, maxLength: 80 }, maxItems: 32, description: The folder's path of names from the space's root; empty or absent for the root }
                 reviewOnly: { type: boolean, description: When true the proposal stays pending even if the agent can create documents directly. False or omitted follows normal space and member permissions. }
                 title: { type: string, minLength: 1, maxLength: 120 }
                 text: { type: string }
@@ -3255,9 +3258,10 @@ components:
         baseVersion: { type: integer, minimum: 0 }
     ArtifactPublished:
       type: object
-      required: [id, teamId, version, title, kind]
+      required: [id, teamId, version, title, kind, sharing]
       additionalProperties: false
       properties:
+        sharing: { type: string, enum: [private, members, team] }
         id: { type: string }
         teamId: { type: string }
         version: { type: integer }
@@ -3921,16 +3925,35 @@ components:
           type: array
           items:
             type: object
-            required: [teamId, teamName, role, configs]
+            required: [teamId, teamName, role, configs, edition, access, capabilities]
             properties:
+              edition: { type: string, enum: [community, premium] }
+              access: { type: string, enum: [read, write] }
+              capabilities: { $ref: '#/components/schemas/TeamCapabilities' }
               teamId: { type: string }
               teamName: { type: string }
               role: { type: string, enum: [admin, member] }
               configs: { type: array, items: { $ref: '#/components/schemas/Config' } }
+    TeamCapabilities:
+      type: object
+      description: Team feature availability, not an authorization to call any route. Check the grant and the individual resource separately.
+      additionalProperties: false
+      required: [knowledge, artifacts, loops, artifactState, cloudDsh, assistant, webSearch]
+      properties:
+        knowledge: { type: boolean }
+        artifacts: { type: boolean }
+        loops: { type: boolean }
+        artifactState: { type: boolean }
+        cloudDsh: { type: boolean }
+        assistant: { type: boolean }
+        webSearch: { type: boolean }
     Team:
       type: object
-      required: [id, name, icon, role, members]
+      required: [id, name, icon, role, members, edition, access, capabilities]
       properties:
+        edition: { type: string, enum: [community, premium] }
+        access: { type: string, enum: [read, write] }
+        capabilities: { $ref: '#/components/schemas/TeamCapabilities' }
         id: { type: string }
         name: { type: string }
         icon: { type: string, nullable: true, description: "The team's icon (ADR 0086): `tw:{id}`, a background the clients draw under its initials; an uploaded picture's address; or null, the background its id picks" }

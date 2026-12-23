@@ -1,6 +1,6 @@
 ---
-title: Overview
-description: What DSH Teamwork is, how its parts fit together, and which page to read first.
+title: Getting started
+description: Set up DeepSeek Harness for your team. Learn how to join or create a team and share models, plugins, skills and knowledge.
 ---
 
 DSH Teamwork is the team collaboration space for DeepSeek Harness (DSH). An admin connects

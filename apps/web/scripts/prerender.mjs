@@ -2,7 +2,7 @@
 // and before the server embeds the result (server/scripts/embed.mjs): every
 // page src/public/render.tsx returns (home in each locale and sign-in state,
 // the documentation, privacy and terms when LEGAL_DIR is set), and the share
-// card. The Go server embeds them and picks one per request
+// cards. The Go server embeds them and picks one per request
 // (server/internal/web).
 //
 // Run directly, it renders this app. An edition's web app that composes this
@@ -66,39 +66,36 @@ export async function prerender({ app = web, src = join(web, 'src') } = {}) {
   for (const [name, html] of Object.entries(renderPages(assets, legal))) writeFileSync(join(out, name), html);
   rmSync(ssr, { recursive: true, force: true });
 
-  // The share card, 1200×630: the logo as `pnpm assets:icons` exports it
-  // (docs/design.md, "Exports"), and Onest from assets/fonts (latin subset, from
-  // @fontsource/onest 5.3.1; OFL, licence beside the files): bold for the name,
-  // regular for the tagline. `.woff`, because satori reads no `.woff2`. English
-  // on purpose: Onest's latin files carry no CJK glyphs, and a share card is
-  // fetched by a crawler with no language of its own. The brand's hexes,
-  // because this renders outside the stylesheet (docs/design.md, "Component
-  // rules"): white ground, the logo on its navy plate, near-black ink.
-  const en = JSON.parse(readFileSync(join(web, 'src', 'messages', 'en.json'), 'utf8'));
-  const logo = `data:image/svg+xml;base64,${readFileSync(join(web, 'public', 'logo.svg')).toString('base64')}`;
-  const onest = (weight) => readFileSync(join(web, 'assets', 'fonts', `onest-latin-${weight}-normal.woff`));
-  const div = (style, ...children) => ({ type: 'div', props: { style, children: children.length === 1 ? children[0] : children } });
-  const card = div(
-    { width: '100%', height: '100%', display: 'flex', alignItems: 'center', gap: 64, padding: 96, background: '#ffffff', color: '#0a0a0b', fontFamily: 'Onest' },
-    { type: 'img', props: { src: logo, width: 240, height: 240, alt: '' } },
-    div(
-      { display: 'flex', flexDirection: 'column', flex: 1 },
-      div({ fontWeight: 700, fontSize: 84, letterSpacing: -2 }, en.common.appName),
-      div({ fontWeight: 400, marginTop: 24, fontSize: 36, lineHeight: 1.35, color: '#5c5c66' }, en.home.tagline),
-    ),
-  );
-  const svg = await satori(card, {
-    width: 1200,
-    height: 630,
-    fonts: [
-      { name: 'Onest', data: onest(400), weight: 400, style: 'normal' },
-      { name: 'Onest', data: onest(700), weight: 700, style: 'normal' },
-    ],
-  });
-  await sharp(Buffer.from(svg)).png().toFile(join(out, 'opengraph-image.png'));
+  await shareCards(out);
 
   const pages = readdirSync(out).filter((name) => name.endsWith('.html'));
   console.log(`public pages prerendered into ${out}${pages.some((name) => name === 'privacy.html') ? '' : ' (no legal pages)'}`);
+}
+
+// Both editions share the brand and the localized workspace screenshots. The
+// Noto Sans SC 700 subset is Google Fonts' text=home.title export (OFL beside
+// the font); refresh it when the Chinese headline gains characters.
+async function shareCards(out) {
+  const logo = `data:image/svg+xml;base64,${readFileSync(join(web, 'public', 'logo.svg')).toString('base64')}`;
+  const font = (name, file) => ({ name, data: readFileSync(join(web, 'assets', 'fonts', file)), weight: 700 });
+  const fonts = [font('Onest', 'onest-latin-700-normal.woff'), font('Noto Sans SC', 'noto-sans-sc-title-700.ttf')];
+  const div = (style, ...children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children: children.length === 1 ? children[0] : children } });
+  for (const locale of ['en', 'zh-CN']) {
+    const chinese = locale === 'zh-CN';
+    const { common, home } = JSON.parse(readFileSync(join(web, 'src', 'messages', `${locale}.json`), 'utf8'));
+    const shot = await sharp(join(web, 'public', 'docs-media', locale, 'home.webp')).resize(1040, 366, { position: 'top' }).png().toBuffer();
+    const card = div(
+      { width: '100%', height: '100%', flexDirection: 'column', alignItems: 'center', paddingTop: 54, fontWeight: 700,
+        backgroundImage: 'linear-gradient(165deg, #ffffff 10%, #eef0fd 56%, #a9b0e1 100%)' },
+      div({ alignItems: 'center', gap: 16, fontSize: 42, letterSpacing: -1, color: '#23265c' },
+        { type: 'img', props: { src: logo, width: 62, height: 62 } }, common.appName),
+      div({ marginTop: chinese ? 12 : 28, paddingLeft: chinese ? 44 : 0, fontSize: chinese ? 76 : 62, letterSpacing: chinese ? 0 : -2, color: '#101124' }, home.title),
+      div({ position: 'absolute', top: 264, borderTopLeftRadius: 18, borderTopRightRadius: 18, overflow: 'hidden', boxShadow: '0 14px 58px #242a6a35' },
+        { type: 'img', props: { src: `data:image/png;base64,${shot.toString('base64')}`, width: 1040, height: 366 } }),
+    );
+    const svg = await satori(card, { width: 1200, height: 630, fonts });
+    await sharp(Buffer.from(svg)).png().toFile(join(out, chinese ? 'opengraph-image.zh-CN.png' : 'opengraph-image.png'));
+  }
 }
 
 if (import.meta.main) await prerender();

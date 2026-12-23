@@ -25,6 +25,8 @@ import (
 
 // Server holds what the handlers need.
 type Server struct {
+	stateRoutes      int
+	Capabilities     edition.Capabilities
 	AttentionReaders map[string]edition.AttentionCounts
 	SignOutHandlers  []func(context.Context, *edition.Identity) error
 	ManageRoot       bool

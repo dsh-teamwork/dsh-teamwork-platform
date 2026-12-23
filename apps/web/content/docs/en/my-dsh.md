@@ -1,6 +1,6 @@
 ---
 title: My DSH and the phone app
-description: Pair a browser or your phone with the DSH on your computer, then start and follow its sessions from anywhere.
+description: Pair your phone or browser with your computer to start, monitor and reply to DeepSeek Harness sessions remotely. Tasks run on your computer.
 ---
 
 In a team’s console, **My DSH** lists your signed-in computers that have this team turned on. Computers with an older plugin that does not report this setting also appear. Turning the team off on a computer hides it from this console, including bookmarked sessions. To show it again, turn the team on in **Teamwork settings → My teams** on that computer. The phone app still lists it, and other enabled teams’ consoles can still use its permitted ordinary workspaces.

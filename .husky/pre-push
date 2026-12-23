@@ -111,6 +111,7 @@ if [ -f "$plugin/lib/client.js" ]; then
   # Absolute, since the test resolves it from server/e2e.
   DSH_TEAMWORK_PLUGIN=$(cd "$plugin" && pwd)
   export DSH_TEAMWORK_PLUGIN
+  run 'Client contract' sh -c 'cd server && go test -count=1 -tags e2e,parity -run "^TestAgent" ./e2e'
   # Every Go module with an e2e directory: the open server's, or the closed
   # one's where this tree has it.
   for dir in $(git ls-files '*e2e/*_test.go' | xargs -n1 dirname | sort -u); do

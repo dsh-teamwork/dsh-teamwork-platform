@@ -48,6 +48,7 @@ type env struct {
 }
 
 type options struct {
+	mount         func(*httpapi.Server)
 	allowPrivate  bool
 	smtp          string
 	mailer        auth.Mailer
@@ -110,6 +111,10 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	srv.SignOutHandlers = o.signOuts
 	if o.web != nil {
 		srv.Web = web.New(o.web, web.Options{AppURL: appURL, Viewer: srv.Viewer})
+	}
+	if o.mount != nil {
+		srv.Mux = http.NewServeMux()
+		o.mount(srv)
 	}
 	ts.Config.Handler = srv.Handler()
 	ts.Start()

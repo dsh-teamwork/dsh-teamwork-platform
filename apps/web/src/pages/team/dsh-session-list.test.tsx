@@ -1060,6 +1060,20 @@ describe('the native-shaped Web session list', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it.each([['/teamwork members', 'members'], ['/teamwork-cli authorize secret', '']])('only edits the retired draft %s on request', async (line, expected) => {
+    const invokeSkill = vi.fn(), executeCommand = vi.fn();
+    const { input, type, submit, send } = await slashComposer({ config: { ...scopedConfig(true), teamworkSkillV1: true, nativeCommandsV1: true },
+      relay: { skillContext: vi.fn(async () => ({ revision: 'r', teams: [], fixed: false, modelLabel: 'model', requiresDisclosure: false })), selectSkillTeam: vi.fn(), invokeSkill, commandCatalog: vi.fn(), executeCommand } });
+    await type(line);
+    await submit();
+    expect(container.textContent).not.toContain('Keep as plain text');
+    await click(Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Edit as a Teamwork task')!);
+    expect(input.value).toBe(expected);
+    expect(send).not.toHaveBeenCalled();
+    expect(invokeSkill).not.toHaveBeenCalled();
+    expect(executeCommand).not.toHaveBeenCalled();
+  });
+
   it('keeps unknown, legacy and unavailable submissions out of ordinary chat on an older host', async () => {
     const { input, type, submit, send } = await slashComposer();
     for (const line of ['/unknown', '/teamwork members', '/teamwork-cli list', '/teamwork find a document', '/compact']) {
@@ -1224,6 +1238,66 @@ describe('the native-shaped Web session list', () => {
     expect(invokeSkill).toHaveBeenCalledOnce();
     expect(send).not.toHaveBeenCalled();
     expect(input.value).toBe('');
+  });
+
+  it('shares pending menu reads, previews names on reopen and isolates a different session', async () => {
+    const catalog = { version: 1 as const, ticket: 'preview', commands: ['compact' as const] };
+    let finish!: (result: typeof catalog) => void;
+    const commandCatalog = vi.fn(() => new Promise<typeof catalog>(resolve => { finish = resolve; }));
+    const options = { config: { ...scopedConfig(true), nativeCommandsV1: true as const }, relay: { commandCatalog, executeCommand: vi.fn() } };
+    const { type } = await slashComposer(options);
+    await type('/'); await type(''); await type('/co');
+    expect(commandCatalog).toHaveBeenCalledOnce();
+    await act(async () => finish(catalog));
+    await type(''); await type('/');
+    expect(commandCatalog).toHaveBeenCalledTimes(2);
+    expect(container.querySelector('[role=listbox]')?.textContent).toContain('/compact');
+    await slashComposer({ ...options, sessionId: 's2' });
+    expect(container.textContent).not.toContain('/compact');
+  });
+
+  it('does not revive a withdrawn command from a pending preview after a live submission check', async () => {
+    const catalog = { version: 1 as const, ticket: 'preview', commands: ['compact' as const] };
+    const old = Promise.withResolvers<typeof catalog>();
+    const commandCatalog = vi.fn(async () => catalog).mockReturnValueOnce(old.promise)
+      .mockResolvedValueOnce({ ...catalog, commands: [] }).mockReturnValueOnce(new Promise(() => {}));
+    const executeCommand = vi.fn();
+    const { type, submit } = await slashComposer({ config: { ...scopedConfig(true), nativeCommandsV1: true }, relay: { commandCatalog, executeCommand } });
+    await type('/'); await type('/compact '); await submit(); await type('/');
+    await act(async () => old.resolve(catalog));
+    expect(container.querySelector('[role=listbox]')?.textContent).not.toContain('/compact');
+    expect(executeCommand).not.toHaveBeenCalled();
+  });
+
+  it('previews a confirmed skill team while reopening but clears it when revalidation fails', async () => {
+    const context = { revision: 'r', teams: [{ id: 'a', name: 'Demo' }], teamId: 'a', modelLabel: 'Local', fixed: true, requiresDisclosure: false };
+    let deny!: () => void;
+    const skillContext = vi.fn(async () => context).mockResolvedValueOnce(context)
+      .mockImplementationOnce(() => new Promise<never>((_, reject) => { deny = reject; }));
+    const invokeSkill = vi.fn();
+    const { type, key } = await slashComposer({ config: { ...scopedConfig(true), teamworkSkillV1: true },
+      relay: { skillContext, selectSkillTeam: vi.fn(), invokeSkill } });
+    await type('/teamwork '); await key('Backspace'); await type('/teamwork ');
+    expect(skillContext).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain('Demo');
+    await act(async () => deny());
+    expect(container.textContent).not.toContain('Demo');
+    expect(invokeSkill).not.toHaveBeenCalled();
+  });
+
+  it.each(['a', 'b'])('checks a reopened team before acting on a fast submit (live team %s)', async teamId => {
+    const context = { revision: 'r1', teams: [{ id: 'a', name: 'Demo' }], teamId: 'a', modelLabel: 'Local', fixed: true, requiresDisclosure: false };
+    const check = Promise.withResolvers<typeof context>();
+    const skillContext = vi.fn(async () => context).mockResolvedValueOnce(context).mockReturnValueOnce(check.promise);
+    const invokeSkill = vi.fn(async () => ({ invocationId: 'i', state: 'accepted' }));
+    const { type, key, submit, input } = await slashComposer({ config: { ...scopedConfig(true), teamworkSkillV1: true },
+      relay: { skillContext, selectSkillTeam: vi.fn(), invokeSkill } });
+    await type('/teamwork '); await key('Backspace'); await type('/teamwork find docs');
+    await submit();
+    expect(invokeSkill).not.toHaveBeenCalled();
+    await act(async () => check.resolve({ ...context, revision: 'r2', teamId, teams: [{ id: teamId, name: 'Demo' }] }));
+    if (teamId === 'a') expect(invokeSkill).toHaveBeenCalledWith('computer', 's1', expect.objectContaining({ bindingRevision: 'r2' }));
+    else { expect(invokeSkill).not.toHaveBeenCalled(); expect(input.value).toBe('find docs'); }
   });
 
   it('uses a fresh catalog ticket for native commands, preserving the exact input separator', async () => {

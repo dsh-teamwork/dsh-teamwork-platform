@@ -1,6 +1,6 @@
 ---
 title: Artifacts
-description: Pages your agent publishes, such as reports, decks and dashboards; their versions, and who can read them.
+description: Ask your agent to publish reports, presentations and dashboards as artifacts. Compare versions and choose who can view each page.
 ---
 
 Ask the agent in a session for a report, a deck, a dashboard or a diagram, and to

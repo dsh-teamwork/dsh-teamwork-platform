@@ -2,9 +2,10 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { AtSign, BookOpen, FileText, Folder, MessagesSquare, PanelsTopLeft } from 'lucide-react';
 import { useTranslations } from 'use-intl';
-import { artifactReferenceCandidates, bindSessionTeam, insertReference, parseReferences, referenceTrigger, RelayError, teamReference, referenceTeam, referenceEditor, sessionReferenceLimitExceeded, MAX_SESSION_REFERENCES,
-  type ReferenceCandidate, type ReferenceTrigger, type SessionSummary } from '@dsh-teamwork/relay-client';
+import { artifactReferenceCandidates, bindSessionTeam, insertReference, parseReferences, recentSessionReferences, referenceMatches, referenceTrigger, RelayError, teamReference, referenceTeam, referenceEditor, sessionReferenceLimitExceeded, MAX_SESSION_REFERENCES,
+  teamReferenceResults, type ReferenceCandidate, type ReferenceTrigger, type SessionSummary } from '@dsh-teamwork/relay-client';
 import { api, type Schemas } from '@/lib/api';
+import { searchKnowledge } from '@/lib/knowledge-search';
 import { cn } from '@/lib/utils';
 import type { SessionClient } from './dsh-session';
 
@@ -48,49 +49,91 @@ function useCandidates(scope: ReferenceScope | undefined, trigger: ReferenceTrig
   const target = useRef(scope?.target);
   useLayoutEffect(() => { target.current = scope?.target; });
   const query = trigger?.query;
-  const key = useMemo(() => ({ computerId, sessionId, teamId, workspace, query }), [computerId, sessionId, teamId, workspace, query]);
-  const [state, set] = useState<{ key: typeof key; results: Results; team?: string; fixed?: boolean }>();
+  const open = query !== undefined;
+  const visible = scope?.sessions?.some(row => row.id === sessionId);
+  const location = useMemo(() => ({ relay, computerId, sessionId, teamId, workspace, visible }), [relay, computerId, sessionId, teamId, workspace, visible]);
+  // Recheck membership on every opening, not on every character. Never cache a draft's target across openings.
+  const picker = useMemo(() => ({ location, open, requests: {} as { id?: Promise<string>; binding?: ReturnType<typeof readReferenceTeam> } }), [location, open]);
+  const key = useMemo(() => ({ picker, query }), [picker, query]);
+  const [state, set] = useState<{ key: typeof key; results: Results }>();
+  const [cache, save] = useState<{ location: typeof location; files?: ReferenceCandidate[]; root?: ReferenceCandidate[]; team?: string; fixed?: boolean; knowledge?: ReferenceCandidate[]; artifacts?: ReferenceCandidate[] }>();
+  const recent = cache?.location === location ? cache : undefined;
+  const knownTeam = recent?.fixed && sessionId ? recent.team : undefined;
+  const known = useRef(knownTeam);
+  useLayoutEffect(() => { known.current = knownTeam; });
   useEffect(() => {
     if (!relay || !computerId || !teamId || query === undefined) return;
     const controller = new AbortController();
     const { signal } = controller;
     const timer = setTimeout(() => {
-      set({ key, results: {} });
       const write = (group: Group, value: Result) => {
-        if (!signal.aborted) set(prev => prev?.key === key ? { ...prev, results: { ...prev.results, [group]: value } } : prev);
+        if (signal.aborted) return;
+        set(prev => ({ key, results: { ...(prev?.key === key && prev.results), [group]: value } }));
+        if (group !== 'sessions') save(prev => {
+          const items = Array.isArray(value) ? value : undefined;
+          return { ...(prev?.location === location && prev), location, [group]: items,
+            ...(group === 'files' && (!query || !items) && { root: items }) };
+        });
       };
       const run = (group: Group, load: Promise<ReferenceCandidate[]>) => void load.then(
         items => write(group, items),
         error => write(group, error instanceof RelayError && error.code === 'configuration_unsupported' ? 'unsupported' : 'failed'),
       );
-      const id = target.current!();
-      run('files', id.then(s => relay.fileReferences(computerId, s, query)));
-      run('sessions', id.then(s => relay.sessionReferences(computerId, s, query)));
-      const base = id.then(s => readReferenceTeam({ relay, computerId, teamId }, s)).then(binding => {
-        if (signal.aborted) throw signal.reason;
-        set(prev => prev?.key === key ? { ...prev, ...binding } : prev);
-        return `teams/${encodeURIComponent(binding.team)}`;
+      const { requests } = picker;
+      const id = requests.id ??= target.current!();
+      run('files', id.then(s => relay.fileReferences(computerId, s, query, signal)));
+      run('sessions', id.then(s => relay.sessionReferences(computerId, s, query, signal)));
+      const binding = requests.binding ??= id.then(s => readReferenceTeam({ relay, computerId, teamId }, s));
+      const previous = known.current;
+      void binding.then(value => {
+        if (!signal.aborted) save(prev => ({ ...(prev?.location === location && prev), location, ...value,
+          ...(prev?.team !== value.team && { knowledge: undefined, artifacts: undefined }) }));
+      }, () => {
+        if (signal.aborted) return;
+        requests.binding = undefined; requests.id = undefined;
+        save(prev => prev?.location === location ? { location, files: prev.files, root: prev.root } : prev);
       });
-      run('knowledge', base.then(async path => {
+      const source = binding.then(value => value.team);
+      const loadAssets = (load: (path: string) => Promise<ReferenceCandidate[]>) =>
+        teamReferenceResults(previous, source, signal, team => load(`teams/${encodeURIComponent(team)}`));
+      run('knowledge', loadAssets(async path => {
         if (!query.trim()) {
           const { changes } = await api<{ changes: Schemas['KnowledgeChange'][] }>(`${path}/knowledge/changes`, { signal });
           return [...new Map(changes.map(d => [d.documentId, teamReference('knowledge', d.documentId, d.title)])).values()];
         }
-        const { results } = await api<{ results: Schemas['KnowledgeFound'][] }>(`${path}/knowledge/search?q=${encodeURIComponent(query)}`, { signal });
-        return [...new Map(results.map(d => [d.id, teamReference('knowledge', d.id, d.title)])).values()];
+        const results = await searchKnowledge(`${path}/knowledge`, query, signal);
+        return results.map(d => teamReference('knowledge', d.id, d.title));
       }));
-      run('artifacts', base.then(path => artifactReferenceCandidates(query,
+      run('artifacts', loadAssets(path => artifactReferenceCandidates(query,
         (list, before) => api<Schemas['ArtifactList']>(`${path}/artifacts?list=${list}${before ? `&before=${encodeURIComponent(before)}` : ''}`, { signal }),
         () => !signal.aborted)));
-    }, 160);
+    }, query ? 160 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [relay, computerId, sessionId, teamId, query, key]);
+  }, [relay, computerId, sessionId, teamId, query, key, picker, location]);
   const results: Results = { ...(state?.key === key ? state.results : {}) };
+  if (query !== undefined && scope) {
+    const files = query ? recent?.files : recent?.root;
+    if (!results.files && files && sessionId) {
+      const matches = referenceMatches(files, query);
+      if (matches.length) results.files = matches;
+    }
+    if (!results.sessions) {
+      const matches = recentSessionReferences(scope.sessions ?? [], scope.sessionId, query);
+      if (matches.length) results.sessions = matches;
+    }
+    if (knownTeam) for (const group of ['knowledge', 'artifacts'] as const) {
+      const items = recent?.[group];
+      if (!results[group] && items) {
+        const matches = referenceMatches(items, query);
+        if (matches.length) results[group] = matches;
+      }
+    }
+  }
   if (Array.isArray(results.sessions)) {
     const visible = new Set(scope?.sessions?.map(s => s.id));
     results.sessions = results.sessions.filter(s => visible.has(s.id) && s.id !== sessionId);
   }
-  return { results, binding: state?.key === key ? state : undefined };
+  return { results, binding: recent };
 }
 
 export function useReferences(scope: ReferenceScope | undefined, body: string, edit: (value: string) => void,
@@ -98,7 +141,7 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
   const t = useTranslations('team.dsh.references');
   const id = useId();
   const [cursor, setCursor] = useState<number | null>(null);
-  const [index, setIndex] = useState(0);
+  const [highlight, setHighlight] = useState<ReferenceCandidate>();
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState(false);
   const locate = useRef<number | null>(null);
@@ -111,7 +154,8 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
   const trigger = !disabled && !dismissed && !over ? editing : null;
   const { results, binding } = useCandidates(scope, trigger);
   const matches = groups.flatMap(g => Array.isArray(results[g]) ? results[g] : []);
-  const selected = Math.min(index, matches.length - 1);
+  // A late file group can shift every session's index while the user is choosing one.
+  const selected = matches.length ? Math.max(0, matches.findIndex(item => item.kind === highlight?.kind && item.id === highlight.id)) : -1;
   const view = useMemo(() => source ? source.editor(body, editing?.start) : enabled ? referenceEditor(body, editing?.start, '\uFF20') : null, [source, enabled, body, editing?.start]);
   const scroll = () => {
     if (mirror.current && area.current) {
@@ -135,7 +179,7 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
   const current = useRef<string | null>(revision);
   useLayoutEffect(() => { current.current = revision; return () => { current.current = null; }; }, [revision]);
   function update(value: { text: string; cursor: number }, complete = false) {
-    setNotice(''); setDismissed(false); setIndex(0); setCursor(complete ? null : value.cursor);
+    setNotice(''); setDismissed(false); setHighlight(undefined); setCursor(complete ? null : value.cursor);
     locate.current = value.cursor;
     edit(value.text);
   }
@@ -168,7 +212,7 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
       else if (source) keys.current?.(event.key);
       else if (matches.length && !pending) {
         if (event.key === 'Tab' || event.key === 'Enter') void pick(matches[selected]);
-        else setIndex((selected + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
+        else setHighlight(matches[(selected + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length]);
       }
       return true;
     }

@@ -4966,11 +4966,13 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The documents the caller reads whose title or current text holds q, ignoring case; title matches first, at most 30 */
+        /** Search readable documents, title matches first, up to 30 per page */
         get: {
             parameters: {
                 query: {
                     q: string;
+                    /** @description Previous next for the same query and team */
+                    before?: string;
                 };
                 header?: never;
                 path: {
@@ -4987,6 +4989,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            total: number;
+                            next: string | null;
                             results: components["schemas"]["KnowledgeFound"][];
                         };
                     };
@@ -7463,6 +7467,8 @@ export interface components {
             baseVersion?: number;
         };
         ArtifactPublished: {
+            /** @enum {string} */
+            sharing: "private" | "members" | "team";
             id: string;
             teamId: string;
             version: number;
@@ -8109,6 +8115,11 @@ export interface components {
         };
         Snapshot: {
             teams: {
+                /** @enum {string} */
+                edition: "community" | "premium";
+                /** @enum {string} */
+                access: "read" | "write";
+                capabilities: components["schemas"]["TeamCapabilities"];
                 teamId: string;
                 teamName: string;
                 /** @enum {string} */
@@ -8116,7 +8127,22 @@ export interface components {
                 configs: components["schemas"]["Config"][];
             }[];
         };
+        /** @description Team feature availability, not an authorization to call any route. Check the grant and the individual resource separately. */
+        TeamCapabilities: {
+            knowledge: boolean;
+            artifacts: boolean;
+            loops: boolean;
+            artifactState: boolean;
+            cloudDsh: boolean;
+            assistant: boolean;
+            webSearch: boolean;
+        };
         Team: {
+            /** @enum {string} */
+            edition: "community" | "premium";
+            /** @enum {string} */
+            access: "read" | "write";
+            capabilities: components["schemas"]["TeamCapabilities"];
             id: string;
             name: string;
             /** @description The team's icon (ADR 0086): `tw:{id}`, a background the clients draw under its initials; an uploaded picture's address; or null, the background its id picks */

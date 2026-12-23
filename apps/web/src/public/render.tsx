@@ -48,7 +48,10 @@ interface DocumentProps {
 
 function Document({ locale, title, description, path, assets, children }: DocumentProps) {
   const url = `${SITE_ORIGIN}${path}`;
-  const image = `${SITE_ORIGIN}/opengraph-image.png`;
+  const home = (locale === 'zh-CN' ? zhCN : en).home;
+  const image = `${SITE_ORIGIN}/opengraph-image${locale === 'zh-CN' ? '.zh-CN' : ''}.png`;
+  const shareTitle = path === '/' ? `${APP_NAME} · ${home.title}` : title;
+  const shareDescription = path === '/' ? home.shareDescription : description;
   return (
     <html lang={locale}>
       <head>
@@ -61,17 +64,20 @@ function Document({ locale, title, description, path, assets, children }: Docume
         <link rel="apple-touch-icon" href="/apple-icon.png" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={APP_NAME} />
-        <meta property="og:title" content={title} />
-        <meta property="og:description" content={description} />
+        <meta property="og:locale" content={locale === 'zh-CN' ? 'zh_CN' : 'en_US'} />
+        <meta property="og:title" content={shareTitle} />
+        <meta property="og:description" content={shareDescription} />
         <meta property="og:url" content={url} />
         <meta property="og:image" content={image} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={APP_NAME} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:alt" content={home.imageAlt} />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={title} />
-        <meta name="twitter:description" content={description} />
+        <meta name="twitter:title" content={shareTitle} />
+        <meta name="twitter:description" content={shareDescription} />
         <meta name="twitter:image" content={image} />
+        <meta name="twitter:image:alt" content={home.imageAlt} />
         {/* The theme before the first paint, as the console's index.html does it. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {assets.css.map((href) => (
@@ -99,10 +105,10 @@ export function renderPages(
   const pages: Record<string, string> = {};
   for (const locale of LOCALES) {
     const workspace = homeWorkspace?.(locale);
-    const tagline = (locale === 'zh-CN' ? zhCN : en).home.tagline;
+    const home = (locale === 'zh-CN' ? zhCN : en).home;
     for (const signedIn of [false, true]) {
       pages[`home.${locale}${signedIn ? '.signed-in' : ''}.html`] = page(
-        <Document locale={locale} title={APP_NAME} description={tagline} path="/" assets={assets}>
+        <Document locale={locale} title={`${APP_NAME} - ${home.searchTitle}`} description={home.tagline} path="/" assets={assets}>
           <HomePage locale={locale} signedIn={signedIn} legal={legal !== null} workspace={workspace} />
         </Document>,
       );

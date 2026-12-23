@@ -2,24 +2,60 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'use-intl';
 import { describe, expect, it, vi } from 'vitest';
 
-import { rowsOf, snapshotOf } from '@dsh-teamwork/relay-client';
+import { rowsOf, snapshotOf, STEP_NAMES, stepLabel } from '@dsh-teamwork/relay-client';
 import fixture from '../../../../../packages/relay-client/src/__tests__/fixtures/execution-records.json';
 import messages from '@/messages/en.json';
+import chinese from '@/messages/zh-CN.json';
 import thinkingFixture from '../../../../../packages/relay-client/src/__tests__/fixtures/thinking-deliverables.json';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle } from './session-work';
 
 describe('session execution records', () => {
-  it('renders the shared fixture with collapsed groups, file links, exit status and bounded output', () => {
+  it('names every known action in both languages without changing provider labels', () => {
+    for (const words of [messages, chinese]) {
+      const translate = (key: keyof typeof words.team.dsh.step) => words.team.dsh.step[key];
+      for (const name of Object.keys(STEP_NAMES)) expect(stepLabel(name, translate), name).toBeTruthy();
+      expect(stepLabel('create_goal', translate)).toBe(words.team.dsh.step.createGoal);
+      expect(stepLabel('subagent', translate)).toBe(words.team.dsh.step.subagent);
+      expect(stepLabel('Team notes', translate)).toBe('Team notes');
+      expect(stepLabel('mcp__calendar__list_events', translate)).toBe('calendar · list events');
+    }
+  });
+
+  it.each([
+    [500, 'Completed in 1s'],
+    [62999, 'Completed in 1m 2s'],
+    [3600000, 'Completed in 1h 0m 0s'],
+  ] as const)('uses recorded turn boundaries for %i ms', (elapsed, en) => {
+    const records = fixture.records.map(({ event }) => ({ event: { ...event, time: event.type === 'turn/start' ? 1000 : 1000 + elapsed } }));
+    const work = rowsOf(snapshotOf({ records }).items).find((row) => row.kind === 'work')!;
+    for (const [locale, words] of [['en', messages], ['zh-CN', chinese]] as const) {
+      const html = renderToStaticMarkup(
+        <IntlProvider locale={locale} timeZone="UTC" messages={words}>
+          <WorkToggle seconds={work.durationSeconds} open={false} onToggle={vi.fn()} />
+        </IntlProvider>,
+      );
+      const label = html.replace(/<[^>]+>/g, '');
+      if (locale === 'en') expect(label).toBe(en);
+      else {
+        expect(label).toContain(chinese.team.dsh.workCompleted);
+        expect(label.match(/\d+/g)).toEqual(en.match(/\d+/g));
+      }
+    }
+  });
+
+  it('shows actions directly under the turn with individual details collapsed', () => {
     const rows = rowsOf(snapshotOf(fixture).items);
     const work = rows.find((row) => row.kind === 'work')!;
     const groups = rows.filter((row) => row.kind === 'steps');
     const html = renderToStaticMarkup(
       <IntlProvider locale="en" timeZone="UTC" messages={messages}>
-        <WorkToggle count={work.count} open={false} onToggle={vi.fn()} />
+        <WorkToggle seconds={work.durationSeconds} open onToggle={vi.fn()} />
         {groups.map((row) => <SessionSteps key={row.id} row={row} openFile={vi.fn()} />)}
       </IntlProvider>,
     );
-    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('Completed');
+    expect(html).toContain('</button><ul');
     expect(html).not.toMatch(/<details[^>]* open/);
     expect(html).toContain('src/check notes.ts:120</button>');
     expect(html).toContain('report.md</button>');

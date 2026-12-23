@@ -6,6 +6,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -616,6 +617,29 @@ func TestKnowledgeTemplatesAreAFolderOfTheSpace(t *testing.T) {
 	})
 }
 
+func TestKnowledgeSearchPages(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, _, _, _ := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, admin.post(base+"/spaces", map[string]string{"name": "Handbook"}), 201)["id"].(string)
+		for i := 0; i < 31; i++ {
+			must(t, admin.post(base+"/documents", map[string]string{"spaceId": space, "title": "Match " + strconv.Itoa(i), "text": "Match"}), 201)
+		}
+		path := base + "/search?q=match"
+		first := must(t, a.get(path), 200)
+		rows := first["results"].([]any)
+		if len(rows) != 30 || first["total"] != float64(31) || first["next"] != rows[29].(map[string]any)["id"] {
+			t.Fatalf("first page: %v", first)
+		}
+		last := must(t, a.get(path+"&before="+first["next"].(string)), 200)
+		if len(last["results"].([]any)) != 1 || last["total"] != float64(31) || last["next"] != nil {
+			t.Fatalf("last page: %v", last)
+		}
+		refused(t, "invalid cursor", a.get(path+"&before=missing"), 400, "invalid_request")
+	})
+}
+
 func TestKnowledgeSearchMentionsAndRows(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
@@ -644,7 +668,8 @@ func TestKnowledgeSearchMentionsAndRows(t *testing.T) {
 		if first["title"] != "Thirty-day trial" || first["titleMatch"] != true || second["id"] != refunds || second["heading"] != "Window" || second["snippet"] != "A refund within THIRTY days; thirty is firm." {
 			t.Fatalf("a's search ranks %v", got)
 		}
-		if got := search(b, "thirty"); len(got) != 2 {
+		visible := must(t, b.get(base+"/search?q=thirty"), 200)
+		if got := visible["results"].([]any); len(got) != 2 || visible["total"] != float64(2) || visible["next"] != nil {
 			t.Fatalf("b's search reaches the private space: %v", got)
 		}
 		refused(t, "an empty search", a.get(base+"/search?q=%20"), 400, "invalid_request")

@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped, loops in the CLI, and MCP over OAuth; OpenCode is the first harness; team presets since removed · **Updated:** 2026-12-21
+> **Status:** Current — M1 to M7 of the execution plan shipped, loops in the CLI, and MCP over OAuth; OpenCode is the first harness; team presets since removed · **Updated:** 2026-12-23
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -99,6 +99,9 @@ teamwork knowledge propose <document> --team <id> --base-version <n> --file <pat
 teamwork knowledge add --team <id> --space <id> --title <t> --file <path> --note <why>
 teamwork artifact create --team <id> --title <t> --directory <dir>
 teamwork artifact update <id> --team <id> --base-version <n> --directory <dir>
+teamwork artifact state get <page> --team <id> [--path <record>]
+teamwork artifact state query <page> --team <id> --file <query.json>
+teamwork artifact state put <page> --team <id> --path <record> --base-version <version> --rev <rev> --file <record.json>
 teamwork connect --target opencode [--team <id>] [--yes]   the Teamwork skill and the team's models
 teamwork disconnect --target opencode [--team <id>] [--yes]
 ```
@@ -148,8 +151,8 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
   that installs the CLI and the skill and leaves signing in to the member.
 - **The Teamwork skill** tells the agent when to search knowledge and how to
   cite a version; to put progress in a report artifact, lessons in a
-  knowledge proposal and raw sessions nowhere; to use `--json`; to reread and
-  reapply on a version conflict; and never to read the token file. It is
+  knowledge proposal and raw sessions nowhere; to use `--json`; to read the dictionary and record before
+  updating shared data and stop on a conflict; and never to read the token file. It is
   guidance; the credential's allow-list is the boundary.
 
 ### MCP clients
@@ -167,8 +170,20 @@ lists the client, with what it reaches, until it is revoked or lapses.
 | `knowledge_propose_change`, `knowledge_propose_document` | the two proposal routes (ADR 0092) | ✓ |
 | `artifact_list`, `artifact_read` | the member's artifacts | |
 | `artifact_publish` | a new artifact or version, its files inline | ✓ |
+| `artifact_state_get`, `artifact_state_query` | dictionary or single record; filtered collection (ADR 0127) | |
+| `artifact_state_put` | create or replace one complete record without publishing a version | ✓ |
 | `loop_list`, `loop_read`, `loop_drafts` | the member's loops and drafts | |
 | `loop_save_draft` | keeping or changing a draft, never sending it | ✓ |
+
+MCP and CLI content results expose `url` for the web console, per item in lists.
+The target is the saved document or the pending proposal, the selected historical
+version on an explicit version read, and the parent page for record operations.
+The MCP server uses its configured application address, not the request host.
+
+Only editions mounting the shared data routes advertise `artifact_state_*`.
+The collection query is a read despite using POST. A put requires both the
+current dictionary version and record revision (zero for creation). See
+`teamwork artifact state --help` for matching examples.
 
 A read-only sign-in lists no write tool. Skills and MCP templates stay with
 the CLI, which writes the files they install.
@@ -507,6 +522,19 @@ runs in these tests, so the read-only session itself is confirmed in a live
 DSH.
 
 ## How done is verified
+
+`api/agent-operations.json` relates the four agent interfaces to the console,
+mobile services and plugin panel. A negative entry names an exclusion, not
+a permission check. The server still authorizes every request. Saving a draft
+is distinct from sending it, as is proposing a document from writing it directly.
+The agent guide describes only agent actions. OpenAPI supplies the public wire
+definitions; host-local calls and edition-specific routes are not public paths.
+
+`TestAgentParity` uses one scratch team and separate grants to compare search
+results across a page boundary, historical versions, pages and unsent drafts.
+Platform runs the web components, the plugin runs its panel transport and the
+closed edition also runs mobile services. This checks shared operations, not
+native rendering or every possible interaction.
 
 The whole path, end to end, on OpenCode: an admin issues a gateway key, a member signs
 the CLI in, connects OpenCode, installs a team skill,

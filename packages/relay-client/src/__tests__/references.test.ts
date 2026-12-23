@@ -2,12 +2,26 @@ import { describe, expect, it, vi } from 'vitest';
 import { bridgeValue, createDshSessions } from '../dsh-sessions';
 import {
   artifactReferenceCandidates, deleteReference, fileReferenceCandidates, insertReference, parseReferences, referenceTrigger, teamReference,
-  referenceEditor, referenceTeam, sessionReferenceLimitExceeded, withoutTeamReferences,
+  referenceEditor, referenceTeam, sessionReferenceLimitExceeded, withoutTeamReferences, recentSessionReferences, referenceMatches, teamReferenceResults,
 } from '../references';
 
 const mention = '@[Plan \\]](dsh-session:InMyIg)'; // DSH's canonical mention for session s2.
 
 describe('composer references', () => {
+  it('discards speculative results for a previous team when the binding has changed or disappeared', async () => {
+    const read = async (team: string) => [teamReference('knowledge', team, team)];
+    const signal = new AbortController().signal;
+    expect(await teamReferenceResults('old', Promise.resolve('new'), signal, read)).toEqual(await read('new'));
+    expect(await teamReferenceResults('old', Promise.resolve(undefined), signal, read)).toEqual([]);
+  });
+  it('makes canonical local mentions and never reuses files from a different folder', () => {
+    const rows = [{ id: 's2', title: 'Plan ]', directory: 'src', updatedAt: '2026' }];
+    expect(recentSessionReferences(rows, 's1', 'plan')[0].token).toBe(mention);
+    expect(recentSessionReferences(rows, 's2', '')).toEqual([]);
+    const files = fileReferenceCandidates([{ path: 'src/App.ts', kind: 'file' }, { path: 'src/sub/App.ts', kind: 'file' }]);
+    expect(referenceMatches(files, 'src/a')).toEqual([files[0]]);
+    expect(referenceMatches(files, 'src/App.ts/')).toEqual([]);
+  });
   it('only triggers at a text boundary, on the current line and before the caret', () => {
     expect(referenceTrigger('@', 1)).toEqual({ start: 0, end: 1, query: '' });
     expect(referenceTrigger('a@b', 3)).toBeNull();

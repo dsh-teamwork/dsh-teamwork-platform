@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 const commands = ['compact', 'plan', 'goal'] as const;
-export const nativeSlashNames = [...commands, 'permission', 'teamwork-cli'] as const;
+export const nativeSlashNames = [...commands, 'permission'] as const;
 export const slashActionNames = ['help', 'model', 'new', 'stop', 'rename', 'files', 'changes'] as const;
 export type NativeSlashName = typeof nativeSlashNames[number];
 export type SlashActionName = typeof slashActionNames[number];
@@ -16,7 +16,7 @@ export type SlashInput =
   | { kind: 'message'; text: string }
   | { kind: 'menu' }
   | { kind: 'skill'; name: 'teamwork'; prompt: string }
-  | { kind: 'legacy'; replacement: string }
+  | { kind: 'legacy'; draft: string }
   | { kind: 'native'; name: NativeSlashName; rawInput: string }
   | { kind: 'action'; name: SlashActionName; rawInput: string }
   | { kind: 'unknown'; token: string };
@@ -31,6 +31,8 @@ export interface SlashOptions {
 /** Parse the original, untrimmed draft before uploading or sending. Only `message` falls through to chat.
  * An empty skill prompt opens the examples. Keep unknown and legacy input for an explicit user decision. */
 export function parseSlashInput(text: string, options: SlashOptions = {}): SlashInput {
+  // Never offer a literal send or copy a retired command's arguments into a task.
+  if (/^\s*\/teamwork-cli(?:\s|$)/i.test(text)) return { kind: 'legacy', draft: '/teamwork ' };
   if (options.selectedSkill === 'teamwork') return teamworkInput(text, true);
   if (text === '/') return { kind: 'menu' };
   const token = /^\/(\S+)/.exec(text)?.[1];
@@ -48,8 +50,8 @@ function teamworkInput(rawInput: string, selected: boolean): SlashInput {
   const prompt = rawInput.trim();
   const first = prompt.split(/\s+/, 1)[0].toLowerCase();
   // Picker selection can disambiguate a business term, never a retired sign-in code.
-  if (['status', 'login', 'authorize', 'sync', 'logout', 'pin'].includes(first)) return { kind: 'legacy', replacement: '/teamwork-cli help' };
-  if (!selected && oldSubcommands.has(first)) return { kind: 'legacy', replacement: `/teamwork-cli${rawInput}` };
+  if (['status', 'login', 'authorize', 'sync', 'logout', 'pin'].includes(first)) return { kind: 'legacy', draft: '/teamwork ' };
+  if (!selected && oldSubcommands.has(first)) return { kind: 'legacy', draft: `/teamwork ${prompt}` };
   return { kind: 'skill', name: 'teamwork', prompt };
 }
 
@@ -109,6 +111,18 @@ export const CommandRequestSchema = z.strictObject({
 export const CommandResultSchema = z.object({ name: z.enum(commands), kind: z.enum(['success', 'error']), noHistory: z.literal(true).optional() });
 export type CommandCatalog = z.infer<typeof CommandCatalogSchema>;
 export type CommandResult = z.infer<typeof CommandResultSchema>;
+
+/** One concurrent menu read per composer scope. Execution never borrows a preview ticket. */
+export function createPreviewRead<T>() {
+  let pending: Promise<T> | undefined;
+  function preview(read: () => Promise<T>) {
+    if (pending) return pending;
+    const current = read().finally(() => { if (pending === current) pending = undefined; });
+    return pending = current;
+  }
+  preview.clear = () => { pending = undefined; };
+  return preview;
+}
 
 export interface SlashPort {
   skillContext(computerId: string, sessionId: string): Promise<SkillContext>;

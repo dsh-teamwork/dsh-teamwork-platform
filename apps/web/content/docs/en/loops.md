@@ -1,6 +1,6 @@
 ---
 title: Loops
-description: Ask a teammate for an answer, a review or a handover, follow it through, and close it.
+description: Use loops to request a review, ask a question or hand off a task. Track replies and close the request when the work is done.
 ---
 
 A **loop** asks one teammate, several or the whole team for something that
