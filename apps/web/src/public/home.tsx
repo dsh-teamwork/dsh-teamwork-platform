@@ -261,7 +261,7 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
       <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 hover:text-foreground group-open/products:text-foreground lg:p-0 [&::-webkit-details-marker]:hidden">
         {t('nav.products')}<ChevronDown aria-hidden className="size-4 group-open/products:rotate-180" />
       </summary>
-      <div className="lg:absolute lg:left-1/2 lg:w-[42rem] lg:-translate-x-1/2 lg:pt-3">
+      <div className="lg:absolute lg:left-1/2 lg:w-[42rem] lg:-translate-x-1/2 lg:pt-3 lg:[&:lang(en)]:w-[44rem]">
         <div className="grid divide-y whitespace-normal border-y p-1 lg:grid-cols-[18rem_1fr] lg:divide-x lg:divide-y-0 lg:rounded-xl lg:border lg:bg-background lg:p-3 lg:shadow-xl">
           <div className="py-2 lg:px-2">
             <p className={menuHeading}>{t('nav.clients')}</p>
@@ -296,8 +296,11 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
           <div className="py-2 lg:px-2">
             <p className={menuHeading}>{t('nav.features')}</p>
             {features.map(([slug, Icon, hint]) => (
-              <a key={slug} href={docPath(slug)} className="grid items-center gap-x-2 rounded-lg p-2 hover:bg-accent focus-visible:bg-accent lg:grid-cols-[7.25rem_1fr] lg:py-[7px]">
-                <span className={menuTitle}><Icon aria-hidden className="size-4 shrink-0" />{slug === 'my-dsh' ? t('nav.remote') : loadDoc(locale, slug).title}</span>
+              <a key={slug} href={docPath(slug)} className="grid items-center gap-x-2 rounded-lg p-2 hover:bg-accent focus-visible:bg-accent lg:grid-cols-[7.25rem_1fr] lg:py-[7px] lg:[&:lang(en)]:grid-cols-[8.25rem_1fr]">
+                <span className={menuTitle}>
+                  <Icon aria-hidden className="size-4 shrink-0" />
+                  {slug === 'my-dsh' ? t('nav.remote') : slug === 'team-resources' && locale === 'en' ? t('nav.assets') : loadDoc(locale, slug).title}
+                </span>
                 <span className="text-xs leading-5 text-muted-foreground max-lg:pl-[1.375rem]">{t(`nav.${hint}`)}</span>
               </a>
             ))}
