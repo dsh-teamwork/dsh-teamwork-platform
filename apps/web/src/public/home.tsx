@@ -1,5 +1,5 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Check, ExternalLink, Github, MessagesSquare, Signal, UserRound, Wifi } from 'lucide-react';
+import { BatteryFull, Check, ChevronDown, ExternalLink, Github, MessagesSquare, Signal, UserRound, Wifi } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
@@ -225,6 +225,34 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
     ...(workspace?.cloudLink ? [{ href: workspace.cloudLink.href, label: workspace.cloudLink.nav }] : []),
     { href: '/docs', label: t('nav.docs') },
   ];
+  const groups = [
+    { title: 'clients', links: [['plugin', '/docs/install'], ['mobile', '/docs/my-dsh']] },
+    { title: 'openSource', links: [['community', COMMUNITY_REPO], ['hosting', '/docs/self-hosting']] },
+  ] as const;
+  const products = (
+    <details data-menu="" data-products="" className="group/products relative text-sm">
+      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 hover:text-foreground group-open/products:text-foreground lg:p-0 [&::-webkit-details-marker]:hidden">
+        {t('nav.products')}<ChevronDown aria-hidden className="size-4 group-open/products:rotate-180" />
+      </summary>
+      <div className="lg:absolute lg:left-1/2 lg:w-[38rem] lg:-translate-x-1/2 lg:pt-3">
+        <div className="grid divide-y whitespace-normal border-y p-1 lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:rounded-xl lg:border lg:bg-background lg:p-3 lg:shadow-xl">
+          {groups.map(({ title, links }) => (
+            <div key={title} className="py-2 lg:px-2">
+              <p className="mb-1 px-2 text-xs font-medium text-muted-foreground">{t(`nav.${title}`)}</p>
+              {links.map(([key, href]) => (
+                <a key={key} href={href} className="block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent">
+                  <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                    {t(`nav.${key}`)}{href === COMMUNITY_REPO && <ExternalLink aria-hidden className="size-3.5" />}
+                  </span>
+                  <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(`nav.${key}Hint`)}</span>
+                </a>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </details>
+  );
   const faqs = ['install', 'pricing', 'selfHost', 'security'] as const;
   const pricingRows = ['access', 'sharing', 'models', 'cloudDsh', 'operations', 'payment'] as const;
 
@@ -245,6 +273,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
         {/* Everything else sits at the right: where a visitor goes besides the story (the open edition marked by GitHub's), then the controls. */}
         <div className="ml-auto flex items-center min-[22.5rem]:gap-2">
           <nav aria-label={t('nav.label')} className="mr-2 hidden gap-6 whitespace-nowrap text-sm text-muted-foreground lg:flex">
+            {products}
             {nav.map(({ href, label, mark }) => (
               <a key={href} href={href} className="inline-flex items-center gap-1.5 hover:text-foreground">
                 {mark && <Github aria-hidden className="size-4" />}
@@ -269,7 +298,8 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
                 <span className="h-px bg-foreground" />
               </span>
             </summary>
-            <div className="absolute right-0 z-10 mt-2 flex w-56 flex-col rounded-lg border bg-background p-1 shadow-lg">
+            <div className="absolute right-0 z-10 mt-2 flex max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto rounded-lg border bg-background p-1 shadow-lg">
+              {products}
               {nav.map(({ href, label, mark }) => (
                 <a key={href} href={href} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent">
                   {mark && <Github aria-hidden className="size-4" />}

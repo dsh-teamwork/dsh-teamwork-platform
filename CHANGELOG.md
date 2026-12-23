@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Products menu on the home page
+
+- **What:** Desktop and mobile navigation now link to the DSH plugin, mobile app, open-source community and self-hosting guide.
+- **Why:** Visitors can find installation and pairing instructions directly from the header.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-22 — Check plugin compatibility and isolate database tests
 
 - **What:** CI checks the plugin at 136c696a, current main and any matching branch. Database tests copy an empty migrated SQLite file and the HTTP suite clones a Postgres template. Migration tests still start from scratch.
