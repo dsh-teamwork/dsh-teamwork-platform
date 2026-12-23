@@ -5,7 +5,7 @@
  * a space over whichever knowledge page is open.
  */
 
-import { AtSign, BookText, Bot, ChevronRight, FilePlus, FileText, Folder, FolderPlus, GitPullRequestArrow, Lock, Plus, Search, Settings, Trash2, Undo2, UsersRound } from 'lucide-react';
+import { AtSign, Bot, ChevronRight, FilePlus, FileText, FolderPlus, LibraryBig, GitPullRequestArrow, Lock, Plus, Search, Settings, Trash2, Undo2, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -58,56 +58,56 @@ export function SpacesOverview({ team, me, pending, attention, tree, onNewSpace 
   const page = `/teams/${team.id}/knowledge`;
   const waiting = pending.filter(p => p.canDecide && p.author.id !== me).length;
   const recent = tree.spaces.flatMap(s => s.documents.map(d => ({ ...d, space: s.name }))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20);
-  if (tree.spaces.length) return <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 text-sm">
-    <div className="flex items-center justify-between gap-2">
-      <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
-      {tree.canCreateSpace && <Button size="sm" onClick={onNewSpace}><Plus aria-hidden />{t('newSpace')}</Button>}
-    </div>
-    <div className="space-y-2.5">
-      <label className="flex h-10 items-center gap-2 rounded-lg border px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
-        <Search className="size-4" aria-hidden />
-        <input type="search" className="min-w-0 flex-1 bg-transparent text-foreground outline-none" value={query} placeholder={t('home.search')} aria-label={t('home.search')} onChange={e => setQuery(e.target.value)} />
-      </label>
-      {waiting > 0 && <Link className="flex items-center gap-2 rounded-lg border px-3 py-2.5 hover:bg-accent" to={`${page}/proposals?list=review`}>
-        <span className="size-1.5 rounded-full bg-signal" />{t('proposals.lists.review')}<strong className="ml-auto">{waiting}</strong><ChevronRight className="size-4" aria-hidden />
-      </Link>}
-    </div>
-    {query.trim() ? <SearchResults team={team} tree={tree} query={query.trim()} /> : <>
-      <NewAgentEdits tree={tree} />
-      <section>
-        <h2 className="mb-1.5 font-semibold">{t('home.spaces')}</h2>
-        {tree.spaces.map(s => <Link key={s.id} to={`${page}/spaces/${s.id}`} className="flex items-center gap-2 rounded-md py-2 hover:bg-accent">
-          <Folder className="size-4 shrink-0 text-brand" aria-hidden /><span className="truncate">{s.name}</span>
+  const hasSpaces = tree.spaces.length > 0;
+  const tabStyle = 'flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2.5 text-muted-foreground hover:text-foreground';
+  return <div className="flex min-w-0 flex-col gap-6 text-sm">
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('home.lead')}</p>
+      </div>
+      <div className="flex w-full items-center gap-2 sm:w-auto">
+        {hasSpaces && <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-ring sm:w-64">
+          <Search className="size-4 shrink-0" aria-hidden />
+          <input type="search" className="min-w-0 flex-1 bg-transparent text-foreground outline-none" value={query} placeholder={t('home.search')} aria-label={t('home.search')} onChange={e => setQuery(e.target.value)} />
+        </label>}
+        {tree.canCreateSpace && <Button onClick={onNewSpace}><Plus aria-hidden />{t('newSpace')}</Button>}
+      </div>
+    </header>
+    {!hasSpaces ? <p className="border-t py-6 text-muted-foreground">{t(tree.canCreateSpace ? 'noSpacesAdmin' : 'noSpaces')}</p>
+      : query.trim() ? <SearchResults team={team} tree={tree} query={query.trim()} /> : <>
+      <section aria-label={t('home.spaces')} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
+        {tree.spaces.map(s => <Link key={s.id} to={`${page}/spaces/${s.id}`} className="flex min-w-0 items-center gap-2 rounded-lg border p-4 hover:bg-accent focus-visible:bg-accent">
+          <LibraryBig className="size-5 shrink-0 text-brand dark:text-foreground" aria-hidden />
+          <span className="truncate font-medium" title={s.name}>{s.name}</span>
           <DocumentSignal level={s.documents.map(d => attention.get(d.id)).find(level => level && level !== 'action')} />
-          <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="ml-auto shrink-0 text-xs text-muted-foreground">{t('home.docCount', { n: s.documents.length })}</span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </Link>)}
       </section>
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center gap-x-4 border-b">
-          {(['recent', 'mentions'] as const).map(key => <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)} className={cn('border-b-2 py-2', tab === key ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted-foreground')}>{t(key === 'recent' ? 'overview.recent' : 'mentions.title')}</button>)}
-          <Link to={`${page}/proposals?list=mine`} className="ml-auto text-xs text-muted-foreground hover:underline">{t('proposals.lists.mine')}</Link>
+      <NewAgentEdits tree={tree} />
+      <section>
+        <div className="scrollbar-quiet flex items-center gap-2.5 overflow-x-auto border-b text-[13px] sm:gap-5 sm:text-sm">
+          {(['recent', 'mentions'] as const).map(key => <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)} className={cn(tabStyle, tab === key && 'border-foreground font-medium text-foreground')}>{t(key === 'recent' ? 'overview.recent' : 'mentions.title')}</button>)}
+          <Link to={`${page}/proposals?list=mine`} className={tabStyle}>{t('proposals.lists.mine')}</Link>
+          {waiting > 0 && <Link to={`${page}/proposals?list=review`} className={tabStyle}>
+            <span className="size-1.5 rounded-full bg-signal" />{t('proposals.lists.review')}<span className="text-xs tabular-nums">{waiting}</span>
+          </Link>}
+          <Link to={`${page}/deleted`} className={cn(tabStyle, 'ml-auto')}>{t('deleted.title')}</Link>
         </div>
-        {tab === 'mentions' ? <MentionsView team={team} tree={tree} embedded /> : recent.length === 0 ? <p className="text-muted-foreground">{t('home.noChanges')}</p> : <ul>{recent.map(d => <li key={d.id}>
-          <Link className="flex items-center gap-2 rounded-md py-2 hover:bg-accent" title={d.space} to={`${page}/${d.id}`}>
-            <PageIcon small icon={d.icon} fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} /><span className="truncate">{d.title}</span>
-            <DocumentSignal level={attention.get(d.id)} />
-            <time className="ml-auto shrink-0 text-xs text-muted-foreground" dateTime={d.updatedAt}>{format.relativeTime(new Date(d.updatedAt), new Date())}</time>
+        {tab === 'mentions' ? <div className="pt-4"><MentionsView team={team} tree={tree} embedded /></div> : recent.length === 0 ? <p className="py-6 text-muted-foreground">{t('home.noChanges')}</p> : <ul className="divide-y">{recent.map(d => <li key={d.id}>
+          <Link className="flex items-center gap-2 py-3 hover:bg-accent focus-visible:bg-accent" to={`${page}/${d.id}`}>
+            <PageIcon small icon={d.icon} fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} />
+            <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+              <span className="flex min-w-0 items-center gap-2"><span className="truncate">{d.title}</span><DocumentSignal level={attention.get(d.id)} /></span>
+              <span className="truncate text-xs text-muted-foreground sm:ml-auto sm:max-w-[35%] sm:shrink-0">{d.space}</span>
+            </span>
+            <time className="shrink-0 text-right text-xs text-muted-foreground sm:w-24" dateTime={d.updatedAt}>{format.relativeTime(new Date(d.updatedAt), new Date())}</time>
           </Link>
         </li>)}</ul>}
       </section>
     </>}
   </div>;
-  return (
-    <div className="flex max-w-prose flex-col items-start gap-4 py-8">
-      <BookText className="size-6 text-muted-foreground" aria-hidden />
-      <h1 className="text-2xl font-semibold tracking-tight">{t('emptyTitle')}</h1>
-      <p className="text-sm text-muted-foreground">{t('emptyHow')}</p>
-      <p className="text-sm text-muted-foreground">{t(tree.canCreateSpace ? 'noSpacesAdmin' : 'noSpaces')}</p>
-      {tree.canCreateSpace && <Button size="sm" onClick={onNewSpace}>
-        <Plus className="size-4" aria-hidden />{t('newSpace')}
-      </Button>}
-    </div>
-  );
 }
 
 /** The documents a search finds, title matches first, each with the line it found. */

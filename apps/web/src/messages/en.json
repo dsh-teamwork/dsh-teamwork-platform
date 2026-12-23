@@ -2078,8 +2078,6 @@
       "documentTitle": "Title",
       "agent": "Agent",
       "agentOn": "Agent on {computer}",
-      "emptyTitle": "What your team knows, kept in one place",
-      "emptyHow": "Knowledge holds documents in spaces and folders: a glossary, the product's rules, a runbook. Choose one on the left, or find it by title. Link one document to another by writing [[its title]].",
       "emptyAgents": "Every member's agent reads a synced copy of the spaces that member may read, and cites the document it answers from. In a space that saves changes directly, an editor's agent saves its change at once and the space's owner is told; elsewhere an agent suggests a change for an editor to accept or decline.",
       "attachments": {
         "title": "Attachments",
@@ -2318,6 +2316,8 @@
         "recent": "Recently changed"
       },
       "home": {
+        "lead": "Write, organize and find documents with your team.",
+        "docCount": "{n, plural, one {# document} other {# documents}}",
         "search": "Search knowledge documents…",
         "searchSpace": "Search in {space}",
         "searching": "Searching…",

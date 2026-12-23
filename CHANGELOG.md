@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Space cards on the Knowledge home
+
+- **What:** Knowledge now shows space cards with document counts above recent updates, with search, mentions, proposals, reviews and archived documents in reach.
+- **Why:** Members can open a space directly and tell which space a recently edited document belongs to.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/knowledge/spaces.tsx`
+
 ## 2026-12-22 — Name the feature MCP connectors
 
 - **What:** Use MCP connectors consistently in feature names and page references.
