@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Switch languages from the docs header
+
+- **What:** The shared public header places the language menu beside the theme control.
+- **Why:** Readers can switch language without scrolling to the footer.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/controls.tsx`
+
 ## 2026-12-22 — Simplify landing page navigation
 
 - **What:** Removed the standalone Cloud hosting link from desktop and mobile navigation.

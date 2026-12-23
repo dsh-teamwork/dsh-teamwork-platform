@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
-import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
+import { LocaleMenu, PublicHeader, ThemeButton } from './controls';
 
 export const CORE_FEATURES = ['loops', 'artifacts', 'knowledge', 'team-resources', 'cloud-dsh', 'team-agent', 'connectors'] as const;
 
@@ -163,19 +163,7 @@ export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; 
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-6">
-          <a href="/" className="flex shrink-0 items-center gap-2.5 font-bold tracking-tight">
-            <img src="/logo.svg" alt="" width={26} height={26} />
-            {tc('appName')}
-          </a>
-          <a href="/docs" className="text-sm text-muted-foreground hover:text-foreground">
-            {t('title')}
-          </a>
-          <ThemeButton label={tc('theme.toggle')} className="ml-auto" />
-          <HeaderAction href="/teams" label={t('console')} />
-        </div>
-      </header>
+      <PublicHeader locale={locale} />
 
       <div className="mx-auto grid max-w-6xl gap-8 px-6 lg:grid-cols-[13rem_minmax(0,1fr)_11rem] md:grid-cols-[13rem_minmax(0,1fr)]">
         <aside className="hidden py-10 md:block">

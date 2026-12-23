@@ -10,6 +10,28 @@ import { Check, ChevronDown, Languages, Moon, Sun } from 'lucide-react';
 
 import { LOCALES, type Locale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
+import en from '@/messages/en.json';
+import zhCN from '@/messages/zh-CN.json';
+
+export function PublicHeader({ locale }: { locale: Locale }) {
+  const { common, docs } = locale === 'zh-CN' ? zhCN : en;
+  return (
+    <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-3 min-[480px]:gap-3 sm:px-6">
+        <a href="/" aria-label={common.appName} className="flex shrink-0 items-center gap-2.5 font-bold tracking-tight">
+          <img src="/logo.svg" alt="" width={26} height={26} />
+          <span className="hidden min-[480px]:inline">{common.appName}</span>
+        </a>
+        <a href="/docs" className="px-2 text-sm text-muted-foreground hover:text-foreground min-[480px]:px-0">{docs.title}</a>
+        <div className="ml-auto flex items-center gap-1 sm:gap-3">
+          <LocaleMenu locale={locale} label={common.language} names={(l) => common.localeNames[l]} placement="header" />
+          <ThemeButton label={common.theme.toggle} />
+          <HeaderAction href="/teams" label={docs.console} className="whitespace-nowrap" />
+        </div>
+      </div>
+    </header>
+  );
+}
 
 export function HeaderAction({ href, label, className }: { href: string; label: string; className?: string }) {
   return <a href={href} className={cn('rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90', className)}>{label}</a>;
