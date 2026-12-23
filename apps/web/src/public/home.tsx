@@ -1,5 +1,5 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Bot, Boxes, ChevronDown, Cloud, ExternalLink, Github, LibraryBig, MessagesSquare, Plug, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
+import { BatteryFull, Bot, Boxes, ChevronDown, Cloud, ExternalLink, Github, LibraryBig, MessagesSquare, Plug, ChartColumn, MonitorSmartphone, ShieldCheck, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
@@ -12,7 +12,7 @@ import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
-import { CORE_FEATURES, docPath, loadDoc } from './docs';
+import { CORE_FEATURES, docPath, loadDoc, type Slug } from './docs';
 import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
 import { Topology } from './topology';
@@ -231,21 +231,32 @@ export interface HomeProps {
   workspace?: HomeWorkspace;
 }
 
+function featureTitle(locale: Locale, slug: Slug) {
+  return slug === 'team-resources' && locale === 'en' ? en.home.nav.assets : loadDoc(locale, slug).title;
+}
+
 function coreFeatures(locale: Locale) {
   const { nav } = (locale === 'zh-CN' ? zhCN : en).home;
-  const features = {
-    loops: { Icon: LoopsIcon, hint: nav.loopsHint },
-    artifacts: { Icon: Shapes, hint: nav.artifactsHint },
-    knowledge: { Icon: LibraryBig, hint: nav.knowledgeHint },
-    'team-resources': { Icon: Boxes, hint: nav.resourcesHint },
-    'cloud-dsh': { Icon: Cloud, hint: nav.cloudDshHint },
-    'team-agent': { Icon: Bot, hint: nav.agentHint },
-    connectors: { Icon: Plug, hint: nav.connectorsHint },
-  };
-  return CORE_FEATURES.map((slug) => ({
-    slug, ...features[slug], href: docPath(slug),
-    title: slug === 'team-resources' && locale === 'en' ? nav.assets : loadDoc(locale, slug).title,
-  }));
+  const feature = (slug: Slug, Icon: typeof Bot | typeof LoopsIcon, hint: string, title = featureTitle(locale, slug)) =>
+    ({ slug, Icon, hint, title, href: docPath(slug) });
+  return [
+    { label: nav.collaboration, items: [
+      feature('loops', LoopsIcon, nav.loopsHint),
+      feature('artifacts', Shapes, nav.artifactsHint),
+      feature('knowledge', LibraryBig, nav.knowledgeHint),
+      feature('team-agent', Bot, nav.agentHint),
+    ] },
+    { label: nav.governance, items: [
+      feature('team-resources', Boxes, nav.resourcesHint),
+      feature('members', ShieldCheck, nav.membersHint, nav.members),
+      feature('models', ChartColumn, nav.costsHint, nav.costs),
+    ] },
+    { label: nav.crossDevice, items: [
+      feature('my-dsh', MonitorSmartphone, nav.remoteHint, nav.remote),
+      feature('cloud-dsh', Cloud, nav.cloudDshHint),
+      feature('connectors', Plug, nav.connectorsHint),
+    ] },
+  ];
 }
 
 function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
@@ -268,8 +279,8 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
       <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 hover:text-foreground group-open/products:text-foreground lg:p-0 [&::-webkit-details-marker]:hidden">
         {t('nav.products')}<ChevronDown aria-hidden className="size-4 group-open/products:rotate-180" />
       </summary>
-      <div className="lg:absolute lg:left-1/2 lg:w-[42rem] lg:-translate-x-1/2 lg:pt-3 lg:[&:lang(en)]:w-[45.5rem]">
-        <div className="grid divide-y whitespace-normal border-y p-1 lg:grid-cols-[18rem_1fr] lg:divide-x lg:divide-y-0 lg:rounded-xl lg:border lg:bg-background lg:p-3 lg:shadow-xl">
+      <div className="lg:absolute lg:left-1/2 lg:w-[45rem] lg:-translate-x-1/2 lg:pt-3 lg:[&:lang(en)]:w-[47rem]">
+        <div className="grid divide-y whitespace-normal border-y p-1 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:grid-cols-[18rem_1fr] lg:divide-x lg:divide-y-0 lg:rounded-xl lg:border lg:bg-background lg:p-3 lg:shadow-xl">
           <div className="py-2 lg:px-2">
             <p className={menuHeading}>{t('nav.clients')}</p>
             <a href="https://github.com/dsh-teamwork/dsh-teamwork" target="_blank" rel="noopener noreferrer" className={menuLink}>
@@ -302,14 +313,19 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
           </div>
           <div className="py-2 lg:px-2">
             <p className={menuHeading}>{t('nav.features')}</p>
-            {coreFeatures(locale).map(({ slug, Icon, title, href, hint }) => (
-              <a key={slug} href={href} className="grid items-center gap-x-2 rounded-lg p-2 hover:bg-accent focus-visible:bg-accent lg:grid-cols-[7.25rem_1fr] lg:py-[7px] lg:[&:lang(en)]:grid-cols-[9.75rem_1fr]">
-                <span className={menuTitle}>
-                  <Icon aria-hidden className="size-4 shrink-0" />
-                  {title}
-                </span>
-                <span className="text-xs leading-5 text-muted-foreground max-lg:pl-[1.375rem]">{hint}</span>
-              </a>
+            {coreFeatures(locale).map(({ label, items }) => (
+              <div key={label} className="mt-3 first-of-type:mt-2">
+                <p className="mb-1 px-2 text-xs font-semibold text-primary">{label}</p>
+                {items.map(({ slug, Icon, title, href, hint }) => (
+                  <a key={slug} href={href} className="grid items-center gap-x-2 rounded-lg p-2 hover:bg-accent focus-visible:bg-accent lg:grid-cols-[9.5rem_1fr] lg:py-1.5 lg:[&:lang(en)]:grid-cols-[10rem_1fr]">
+                    <span className={menuTitle}>
+                      <Icon aria-hidden className="size-4 shrink-0" />
+                      {title}
+                    </span>
+                    <span className="text-xs leading-5 text-muted-foreground max-lg:pl-[1.375rem]">{hint}</span>
+                  </a>
+                ))}
+              </div>
             ))}
           </div>
         </div>
@@ -400,7 +416,7 @@ export function HomePage(props: HomeProps) {
   const tag = locale === 'zh-CN' ? 'zh' : 'en';
 
   const origin = SITE_ORIGIN;
-  const features = coreFeatures(locale);
+  const features = coreFeatures(locale).flatMap(({ items }) => items);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -420,8 +436,8 @@ export function HomePage(props: HomeProps) {
   const faqs = ['install', 'pricing', 'selfHost', 'security'] as const;
   const comparison = messages.home.pricing.comparison;
   const pricingRows = [
-    ...features.map(({ slug, title, href }) => ({
-      label: <a href={href} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">{title}</a>,
+    ...CORE_FEATURES.map((slug) => ({
+      label: <a href={docPath(slug)} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">{featureTitle(locale, slug)}</a>,
       ...comparison[slug],
     })),
     comparison.access, comparison.models,

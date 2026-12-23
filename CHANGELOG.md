@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Group core features in the product menu
+
+- **What:** The landing page groups features by collaboration, security and governance, and cross-device work, with direct links to roles, budgets and remote access.
+- **Why:** Help visitors find features by task on desktop and mobile.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-23 — Open MCP and CLI results in the web console
 
 - **What:** Content reads and writes return web links, including individual search hits, pending proposals and the page behind a shared record.
