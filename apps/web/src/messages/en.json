@@ -152,7 +152,6 @@
     "brandTagline": "",
     "lede": "With the DSH ecosystem, explore a new paradigm for AI-native work for individuals and teams alike.",
     "createTeam": "Create a team",
-    "openConsole": "Enter console",
     "install": {
       "copy": "Copy plugin name",
       "hint": "Works with the latest DSH, {version}. Paste it into <menu>Plugins → Add plugin</menu>.",

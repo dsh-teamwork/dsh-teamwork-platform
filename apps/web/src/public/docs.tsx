@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
-import { LocaleMenu, ThemeButton } from './controls';
+import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
 
 export const CORE_FEATURES = ['loops', 'artifacts', 'knowledge', 'team-resources', 'cloud-dsh', 'team-agent', 'connectors'] as const;
 
@@ -173,9 +173,7 @@ export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; 
             {t('title')}
           </a>
           <ThemeButton label={tc('theme.toggle')} className="ml-auto" />
-          <a href="/teams" className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-            {t('console')}
-          </a>
+          <HeaderAction href="/teams" label={t('console')} />
         </div>
       </header>
 

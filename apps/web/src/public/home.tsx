@@ -11,7 +11,7 @@ import type { Locale } from '@/lib/locale';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
-import { LocaleMenu, ThemeButton } from './controls';
+import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
 import { CORE_FEATURES, docPath, loadDoc } from './docs';
 import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
@@ -254,7 +254,7 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
   const tc = createTranslator({ locale, messages, namespace: 'common' });
   const brandTagline = t('brandTagline');
   // Signed out, the way in is creating a team: sign-in returns to /teams, where that happens.
-  const start = signedIn ? { href: '/teams', label: t('openConsole') } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
+  const start = signedIn ? { href: '/teams', label: messages.docs.console } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
   const nav = [
     { href: '/docs', label: t('nav.docs') },
     { href: '/#self-host', label: t('pricing.title') },
@@ -335,9 +335,7 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
         </nav>
         <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} placement="header" />
         <ThemeButton label={tc('theme.toggle')} />
-        <Button asChild variant={signedIn ? 'outline' : 'default'} className="hidden sm:inline-flex">
-          <a href={start.href}>{start.label}</a>
-        </Button>
+        <HeaderAction {...start} className="hidden sm:inline-flex" />
         {signedIn && <a href="/account" data-account-avatar="" aria-label={messages.account.title} title={messages.account.title} className="ml-1 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring">
           <UserRound className="size-4 text-muted-foreground" aria-hidden />
         </a>}
@@ -357,9 +355,7 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
                 {label}
               </a>
             ))}
-            <a href={start.href} className="mt-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground sm:hidden">
-              {start.label}
-            </a>
+            <HeaderAction {...start} className="mt-1 sm:hidden" />
           </div>
         </details>
       </div>
@@ -414,7 +410,7 @@ export function HomePage(props: HomeProps) {
   };
 
   // Signed out, the way in is creating a team: sign-in returns to /teams, where that happens.
-  const start = signedIn ? { href: '/teams', label: t('openConsole') } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
+  const start = signedIn ? { href: '/teams', label: messages.docs.console } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
   const faqs = ['install', 'pricing', 'selfHost', 'security'] as const;
   const comparison = messages.home.pricing.comparison;
   const pricingRows = [

@@ -11,6 +11,10 @@ import { Check, ChevronDown, Languages, Moon, Sun } from 'lucide-react';
 import { LOCALES, type Locale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
 
+export function HeaderAction({ href, label, className }: { href: string; label: string; className?: string }) {
+  return <a href={href} className={cn('rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90', className)}>{label}</a>;
+}
+
 export function ThemeButton({ label, className }: { label: string; className?: string }) {
   return (
     <button
@@ -50,15 +54,12 @@ export function LocaleMenu({
         className={cn(
           'flex h-9 list-none items-center rounded-md text-sm hover:bg-accent [&::-webkit-details-marker]:hidden',
           header
-            ? 'gap-1.5 px-2.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+            ? 'w-9 justify-center text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
             : 'gap-2 border border-input bg-background px-3 text-foreground',
         )}
       >
         {header ? (
-          <>
-            <Languages className="size-4" aria-hidden />
-            <span className="hidden sm:inline">{names(locale)}</span>
-          </>
+          <Languages className="size-4" aria-hidden />
         ) : (
           <>
             {names(locale)}
