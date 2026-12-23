@@ -15,7 +15,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-22 — Compare core features across plans
 
-- **What:** Plans and pricing and Product overview link to the Cloud DSH guide. Remote access to a local computer is covered under cross-platform access.
+- **What:** Product overview, Plans and pricing, and the documentation sidebar share the same core feature order, including Cloud DSH. Remote access to a local computer is covered under cross-platform access.
 - **Why:** Teams can check what each edition offers before choosing where to run it.
 - **Breaking:** None
 - **Upgrade:** Nothing

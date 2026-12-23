@@ -12,7 +12,7 @@ import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { LocaleMenu, ThemeButton } from './controls';
-import { docPath, loadDoc } from './docs';
+import { CORE_FEATURES, docPath, loadDoc } from './docs';
 import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
 import { Topology } from './topology';
@@ -233,17 +233,17 @@ export interface HomeProps {
 
 function coreFeatures(locale: Locale) {
   const { nav } = (locale === 'zh-CN' ? zhCN : en).home;
-  const features = [
-    ['loops', LoopsIcon, 'loopsHint'],
-    ['artifacts', Shapes, 'artifactsHint'],
-    ['knowledge', LibraryBig, 'knowledgeHint'],
-    ['team-resources', Boxes, 'resourcesHint'],
-    ['cloud-dsh', Cloud, 'cloudDshHint'],
-    ['team-agent', Bot, 'agentHint'],
-    ['connectors', Plug, 'connectorsHint'],
-  ] as const;
-  return features.map(([slug, Icon, hint]) => ({
-    slug, Icon, hint: nav[hint], href: docPath(slug),
+  const features = {
+    loops: { Icon: LoopsIcon, hint: nav.loopsHint },
+    artifacts: { Icon: Shapes, hint: nav.artifactsHint },
+    knowledge: { Icon: LibraryBig, hint: nav.knowledgeHint },
+    'team-resources': { Icon: Boxes, hint: nav.resourcesHint },
+    'cloud-dsh': { Icon: Cloud, hint: nav.cloudDshHint },
+    'team-agent': { Icon: Bot, hint: nav.agentHint },
+    connectors: { Icon: Plug, hint: nav.connectorsHint },
+  };
+  return CORE_FEATURES.map((slug) => ({
+    slug, ...features[slug], href: docPath(slug),
     title: slug === 'team-resources' && locale === 'en' ? nav.assets : loadDoc(locale, slug).title,
   }));
 }

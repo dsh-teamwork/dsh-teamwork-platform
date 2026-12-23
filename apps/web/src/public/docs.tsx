@@ -27,11 +27,13 @@ import zhCN from '@/messages/zh-CN.json';
 
 import { LocaleMenu, ThemeButton } from './controls';
 
+export const CORE_FEATURES = ['loops', 'artifacts', 'knowledge', 'team-resources', 'cloud-dsh', 'team-agent', 'connectors'] as const;
+
 /** The sidebar: each section's pages, by slug. `index` is `/docs` itself. */
 export const SECTIONS = [
   { key: 'start', pages: ['index', 'install'] },
-  { key: 'use', pages: ['use-in-dsh', 'my-dsh', 'cloud-dsh', 'team-agent', 'connectors', 'knowledge', 'loops', 'artifacts', 'coding-agents'] },
-  { key: 'admin', pages: ['models', 'team-resources', 'members'] },
+  { key: 'use', pages: ['use-in-dsh', 'my-dsh', ...CORE_FEATURES, 'coding-agents'] },
+  { key: 'admin', pages: ['models', 'members'] },
   { key: 'reference', pages: ['commands'] },
   { key: 'run', pages: ['self-hosting'] },
 ] as const;
