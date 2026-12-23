@@ -143,7 +143,7 @@ function LoopList() {
         action={solo ? undefined : <Button asChild><Link to={`${base}/new`}><Plus className="size-4" aria-hidden />{t('new')}</Link></Button>} />
       {solo && box !== 'archived' && <FirstLoop />}
       {solo && !!error && <Failure message={word(error)} />}
-      {(!solo || box === 'archived' || (counts?.archived ?? 0) > 0 || loops.length > 0 || mine.length > 0) && <div className="flex min-w-0 flex-col gap-10">
+      {(!solo || box === 'archived' || (counts?.archived ?? 0) > 0 || loops.length > 0 || mine.length > 0) && <div className={cn('grid min-w-0 items-start gap-10', !solo && box !== 'archived' && 'xl:grid-cols-[minmax(0,1fr)_16rem]')}>
         <div className="flex min-w-0 flex-col gap-7">
           <nav className="flex flex-wrap gap-x-6 border-b" aria-label={t('title')}>
             {LOOP_BOXES.map((b) => <Link key={b} to={b === 'waiting' ? base : `${base}?box=${b}`}
@@ -247,13 +247,13 @@ function LoopMembers({ base }: { base: string }) {
   const others = team.members.filter((m) => m.userId !== me);
   const shown = others.filter((m) => personMatches(m, query));
   return (
-    <aside id="loop-members" className="flex min-w-0 scroll-mt-6 flex-col gap-4 border-t pt-6" aria-label={t('members.title')}>
+    <aside id="loop-members" className="flex min-w-0 scroll-mt-6 flex-col gap-4 border-t pt-6 xl:sticky xl:top-6 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6" aria-label={t('members.title')}>
       <div className="flex flex-col gap-1"><h2 className="font-medium">{t('members.title')}</h2><p className="text-xs leading-relaxed text-muted-foreground">{t('members.hint')}</p></div>
       {others.length > 0 ? <>
         <label className="flex h-9 items-center gap-2 border-b text-muted-foreground"><Search className="size-3.5 shrink-0" aria-hidden />
           <input type="search" aria-label={t('members.search')} placeholder={t('members.search')} value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         </label>
-        <ul className="grid max-h-80 overflow-y-auto scrollbar-quiet sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="max-h-80 overflow-y-auto scrollbar-quiet">
           {shown.map((m) => <li key={m.userId}><Link to={`${base}/new?${new URLSearchParams({ to: m.userId })}`} aria-label={t('members.ask', { name: personName(m) })} className="group flex min-h-14 items-center gap-2.5 rounded-md px-2 py-2 hover:bg-accent/50">
             <Avatar id={m.userId} name={personName(m)} image={m.image} />
             <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-sm">{personName(m)}</span><span className="truncate text-xs text-muted-foreground">@{m.handle}</span></span>

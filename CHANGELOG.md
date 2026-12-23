@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Restore the Loops member sidebar
+
+- **What:** Member search is back beside the Loops table on wide screens and remains below it on narrow screens.
+- **Why:** Members can start a loop without scrolling past the current queue.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/loops.tsx`
+
 ## 2026-12-22 — Consistent workspace tables
 
 - **What:** Knowledge, Loops and Artifacts align titles, member avatars, details and times in tables. Narrow screens put the member and details below the title.

@@ -443,6 +443,9 @@ describe('an action-first loops workspace', () => {
     expect(container.querySelector('section[aria-label="Getting started with loops"]')).not.toBeNull();
     expect(container.textContent).toContain('Say what you need');
     expect(personLink('Alice')).not.toBeNull();
+    const sidebar = personLink('Alice').closest('aside');
+    expect(sidebar?.parentElement?.className).toContain('xl:grid-cols-[minmax(0,1fr)_16rem]');
+    expect(sidebar?.previousElementSibling?.querySelector('nav')).not.toBeNull();
     expect(personLink('Bo')).toBeNull();
     expect(container.querySelector('a[href$="?box=all"]')).toBeNull();
     await click(personLink('Alice'));

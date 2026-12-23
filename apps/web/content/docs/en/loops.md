@@ -32,7 +32,7 @@ highlighted when its text still matches at the cited location.
 
 ## Answer a request
 
-The table shows who started each loop, its status, any upcoming deadline and when it changed. To start a loop with someone, search for them below the table.
+The table shows who started each loop, its status, any upcoming deadline and when it changed. To start a loop with someone, search for them on the right, or below the table on narrow screens.
 
 What waits on you shows under **Waiting for me** and on Home, what is due within
 a day first. An amber dot means a reply or closure is due from you. Snoozing
