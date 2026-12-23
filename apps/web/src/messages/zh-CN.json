@@ -171,7 +171,7 @@
       "plugin": "DSH 插件",
       "pluginHint": "安装插件, 即可拥有团队协作空间",
       "mobile": "移动端 APP",
-      "mobileHint": "远程访问DSH和执行任务",
+      "mobileHint": "远程访问 DSH 并执行任务",
       "community": "开源社区",
       "communityHint": "在 GitHub 查看源码、反馈问题",
       "hosting": "自托管指南",
