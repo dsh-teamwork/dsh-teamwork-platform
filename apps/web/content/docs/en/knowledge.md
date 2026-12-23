@@ -80,14 +80,14 @@ version or select up to 500 characters of saved text first.
   suggested unless that's you; in that case choose a teammate. Preview and
   confirm to send. Discuss it in the [loop](/docs/loops). Changing the document
   still follows the space's review rules.
-- **Related loops:** find the loops that involve you. Follow a citation back
+- **Related loops:** open a loop by clicking its card. Follow a citation back
   to the version it names. A passage is highlighted only if the words match at
   that location. Readers still need access to the source. Keep restricted text
   out of the title and request: everyone in the loop can see what you type.
 
 ## Version history
 
-- **History** lists every version with its author and note, compares each with
+- Open **Details** in the sidebar. **History** lists every version with its author and note, compares each with
   the one before, and lets an editor restore one as a new version.
 - **Archive** takes a document out of the tree and search; its link still opens
   read only, and an editor can restore it.

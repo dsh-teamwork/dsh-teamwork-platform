@@ -74,12 +74,12 @@ export function DocumentRail({ tab, change, close, list, source, children, place
   source: DocumentSubject; children: React.ReactNode; placed: boolean; onStart: () => void; archived: boolean;
 }) {
   const t = useTranslations(words);
-  return <aside className="sticky top-[var(--body-top)] z-10 order-first flex max-h-[60dvh] w-full min-w-0 flex-col self-start border-b bg-background text-sm @3xl:order-last @3xl:max-h-[calc(100dvh-var(--body-top))] @3xl:w-80 @3xl:shrink-0 @3xl:border-b-0 @3xl:border-l">
+  return <aside className="sticky top-[var(--body-top)] z-10 order-first flex max-h-[60dvh] w-full min-w-0 flex-col self-start border-b bg-background text-sm @3xl:order-last @3xl:h-[calc(100dvh-var(--body-top))] @3xl:max-h-none @3xl:w-80 @4xl:w-96 @3xl:shrink-0 @3xl:border-b-0 @3xl:border-l">
     <div className="flex shrink-0 items-center gap-5 border-b px-4">
       {(['details', 'related'] as const).map(key => <button key={key} className={cn('shrink-0 border-b-2 py-3 font-medium', tab === key ? 'border-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')} aria-pressed={tab === key} onClick={() => change(key)}>{t(key)}</button>)}
       <button className="ml-auto rounded-md p-1.5 hover:bg-accent" aria-label={t('close')} onClick={close}><X className="size-4" aria-hidden /></button>
     </div>
-    <div className="relative flex min-h-0 flex-col gap-3 overflow-auto p-4 [overflow-wrap:anywhere]">
+    <div className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-auto p-5 [overflow-wrap:anywhere]">
       {tab === 'details' ? children : <RelatedLoops list={list} source={source} placed={placed} onStart={onStart} archived={archived} />}
     </div>
   </aside>;
@@ -103,15 +103,15 @@ export function RelatedLoops({ list, source, placed, onRefocus, onStart, archive
   return <>
     {!archived && <Button size="sm" variant="outline" className="self-start" onClick={onStart ?? (() => startLoop(source))}><LoopsIcon className="size-4" aria-hidden />{t('loop')}</Button>}
     {!!error || (selected && !seeking && !subject && !offset && !more) ? <p role="alert">{t('unavailable')}</p> : !loops?.length && loops && !offset && <p className="text-muted-foreground">{t('noLoops')}</p>}
-    {!error && loops?.map(loop => <article key={loop.id} ref={loop.id === selected ? article : undefined} className={cn('space-y-2 rounded-md border p-3', selected === loop.id && 'border-brand')}>
+    {!error && loops?.map(loop => <article key={loop.id} ref={loop.id === selected ? article : undefined} className={cn('relative space-y-2 rounded-md border p-3 transition-colors hover:bg-accent/50 focus-within:border-brand', selected === loop.id && 'border-brand')}>
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Avatar id={loop.owner.id} name={personName(loop.owner)} image={loop.owner.image} size="xs" />
         <span className="truncate">{personName(loop.owner)}</span>
         <time className="ml-auto shrink-0 tabular-nums" dateTime={loop.updatedAt}>{format.relativeTime(new Date(loop.updatedAt), now)}</time>
       </div>
-      <Link className="block font-medium hover:underline" to={`/teams/${teamId}/loops/${encodeURIComponent(loop.id)}`}>{loop.title}</Link>
+      <Link className="block font-medium after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring" to={`/teams/${teamId}/loops/${encodeURIComponent(loop.id)}`}>{loop.title}</Link>
       <span className="block text-xs text-muted-foreground">{labels(`state.${loop.state}`)}</span>
-      {loop.subject?.version && <Link className="block text-muted-foreground hover:text-foreground" to={subjectPath(teamId, loop.subject, loop.id)}
+      {loop.subject?.version && <Link className="relative block w-fit max-w-full text-muted-foreground hover:text-foreground" to={subjectPath(teamId, loop.subject, loop.id)}
         onClick={onRefocus && selected === loop.id && loop.subject.version === source.version ? e => {
           if (!e.ctrlKey && !e.shiftKey && !e.metaKey && !e.altKey) { e.preventDefault(); onRefocus(); }
         } : undefined}>

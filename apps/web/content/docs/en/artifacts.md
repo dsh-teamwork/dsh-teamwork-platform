@@ -33,7 +33,7 @@ publishes a deck that presents full screen and exports to PDF and PowerPoint;
 
 ## Read and compare versions
 
-The sidebar starts closed. Open **Related loops** to find your requests and follow citations to the original version. Open **Details** to see:
+The sidebar starts closed. In **Related loops**, click a card to open the request or follow its citation to the original version. Open **Details** to see:
 
 - **Where it came from:** whose agent made the version shown, on which
   computer, and what it changed. On your own, **Open the session that made

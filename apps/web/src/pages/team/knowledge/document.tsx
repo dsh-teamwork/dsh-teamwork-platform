@@ -25,7 +25,7 @@
  * headings make an outline, or the reader can open related loops and ask privately.
  */
 
-import { Archive, ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, Pencil, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, Link2, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -110,7 +110,6 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   const [params, setParams] = useSearchParams();
   const version = Number(params.get('version')) || 0;
   const compare = Number(params.get('compare')) || 0;
-  const showHistory = params.has('history');
   const teamPath = `teams/${encodeURIComponent(team.id)}/knowledge`;
   const path = `${teamPath}/documents/${encodeURIComponent(documentId)}`;
   const page = `/teams/${team.id}/knowledge`;
@@ -213,7 +212,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   );
 
   const selected = params.get('loop');
-  const [rail, setRail] = useState<Rail | null>(selected ? 'related' : null);
+  const [rail, setRail] = useState<Rail | null>(selected ? 'related' : params.has('history') ? 'details' : null);
   const [placed, setPlaced] = useState(true);
   const [quote, setQuote] = useState<Quote | null>(null);
   const { ask, label: askLabel } = usePageAsk(team.id, doc?.title ?? '');
@@ -275,14 +274,14 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   }, [open, setParams]);
 
   // An editor reads the current version already open to change, as in Notion and Feishu; a reader asks to edit.
-  const inPlace = !version && !selected && !!doc && doc.canEdit && !!current && !compare && !showHistory;
+  const inPlace = !version && !selected && !!doc && doc.canEdit && !!current && !compare;
   useEffect(() => {
     if (inPlace && !editing && doc) open(doc);
   }, [inPlace, editing, doc, open]);
 
   // A reader's E asks to edit the version on screen, as long as nothing else has the keys.
   useEffect(() => {
-    if (!doc || doc.archived || doc.canEdit || editing || !current || compare || showHistory) return;
+    if (!doc || doc.archived || doc.canEdit || editing || !current || compare) return;
     const key = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (event.key.toLowerCase() !== 'e' || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
@@ -292,7 +291,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [doc, editing, current, compare, showHistory, edit]);
+  }, [doc, editing, current, compare, edit]);
 
   const anchors = useHeadingAnchor();
 
@@ -561,10 +560,12 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
 
   async function restore(n: number) {
     if (!(await confirmAction(t('restoreConfirm', { n })))) return;
+    if (editingNow.current && (!(await commit()) || dirty())) return;
     await act(async () => {
       await api(`${path}/versions/${n}/restore`, { method: 'POST' });
-      setParams({}, { replace: true });
       await Promise.all([reload(), onTreeChanged()]);
+      setEditing(null);
+      setParams({ history: '' }, { replace: true });
     }, t('restored', { n }));
   }
 
@@ -603,7 +604,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   }
 
   const latest = doc?.versions.find((v) => v.number === doc.version);
-  const reading = current && !error && !showHistory && !compare && !doc.archived && (!editing || editing.base === doc.version);
+  const reading = current && !error && !compare && !doc.archived && (!editing || editing.base === doc.version);
   const article = useDocumentMention(documentId, reading ? latest?.createdAt : undefined);
   if (error) {
     const gone = error instanceof ApiError && error.status === 404;
@@ -629,7 +630,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     if (type === 'loop') return startLoop(subject);
     ask(subject);
   };
-  const look = !showHistory && !compare ? coverLook(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null)) : null;
+  const look = !compare ? coverLook(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null)) : null;
   const coverEdit = { cover: top.cover, onCover: (cover: string) => setProperty({ cover }), onUpload: (file: File) => void coverUpload.attach([file], false), uploading: coverUpload.busy };
 
   return (
@@ -697,30 +698,13 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                 )}
               </>
             )}
-            {!doc.archived && !editing && current && !compare && !showHistory && (
+            {!doc.archived && !editing && current && !compare && (
               <Button size="sm" className="mr-1" onClick={() => edit(doc)} title={t('editKey')} aria-keyshortcuts="E">
                 <Pencil className="size-4" aria-hidden />
                 {t('edit')}
               </Button>
             )}
-            {!showHistory && !compare && <Actions label={askLabel} archived={doc.archived} act={collaborate} open={!!rail} toggle={() => setRail(rail ? null : 'details')} />}
-            <Button
-              size="icon"
-              variant="ghost"
-              className={cn('size-8', showHistory && 'bg-accent text-foreground')}
-              onClick={() => void (async () => {
-                if (!showHistory && editing && doc.canEdit) {
-                  if (!(await commit())) return;
-                  setEditing(null);
-                }
-                viewing(showHistory ? {} : { history: '' });
-              })()}
-              aria-pressed={showHistory}
-              aria-label={t('history')}
-              title={t('history')}
-            >
-              <History className="size-4" aria-hidden />
-            </Button>
+            {!compare && <Actions label={askLabel} archived={doc.archived} act={collaborate} open={!!rail} toggle={() => setRail(rail ? null : 'details')} />}
             <ActionMenu
               label={t('more')}
               items={[
@@ -745,7 +729,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       <div className="flex min-w-0 flex-1 flex-col @3xl:flex-row">
       <div className="@container min-w-0 flex-1">
       <div className={cn(PAGE_COLUMN, 'gap-4')}>
-      {!showHistory && !compare && (
+      {!compare && (
         <PageTop
           icon={top.icon}
           editable={ours}
@@ -760,9 +744,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       {doc.archived && <ArchivedNotice busy={busy}
         onRestore={doc.canRestore ? () => void restoreArchived() : undefined}
         onDelete={doc.canRestore ? () => void deleteArchived() : undefined} />}
-      {!showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
-      {!showHistory && !compare && mention && <MentionNotice mention={mention} />}
-      {!editing && !showHistory && !compare && properties && <PropertiesRow members={team.members} properties={properties} />}
+      {!compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
+      {!compare && mention && <MentionNotice mention={mention} />}
+      {!editing && !compare && properties && <PropertiesRow members={team.members} properties={properties} />}
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}
       {editing && (
         <PropertiesForm
@@ -799,19 +783,13 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
         </div>
       )}
 
-      {!editing && (showHistory || compare > 0) ? (
+      {!editing && compare > 0 ? (
         <div className="flex flex-col gap-4">
-          {compare > 0 && (
-            <button type="button" onClick={() => viewing({ history: '' })} className="flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="size-4" aria-hidden />
-              {t('backToHistory')}
-            </button>
-          )}
-          {compare > 0 ? (
-            <CompareView path={path} n={compare} />
-          ) : (
-            <HistoryList doc={doc} busy={busy} onView={(n) => viewing(n === doc.currentVersion ? {} : { version: String(n) })} onCompare={(n) => viewing({ compare: String(n) })} onRestore={(n) => void restore(n)} />
-          )}
+          <button type="button" onClick={() => viewing({ history: '' })} className="flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-4" aria-hidden />
+            {t('backToHistory')}
+          </button>
+          <CompareView path={path} n={compare} />
         </div>
       ) : (
         <DocumentBody rail={rail} headings={outline} version={doc.version}>
@@ -892,8 +870,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           }}
         />
       )}
-      {!showHistory && !compare && <DocumentAttachments teamId={team.id} documentId={documentId} files={files} linked={linked} editing={!!editing} />}
-      {!editing && !showHistory && !compare && <Backlinks tree={tree} page={page} links={doc.backlinks} />}
+      {!compare && <DocumentAttachments teamId={team.id} documentId={documentId} files={files} linked={linked} editing={!!editing} />}
+      {!editing && !compare && <Backlinks tree={tree} page={page} links={doc.backlinks} />}
       {attachDialog}
       {coverUpload.dialog}
 
@@ -913,7 +891,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       )}
       </div>
       </div>
-      {rail && !showHistory && !compare && <DocumentRail tab={rail} change={setRail} close={() => setRail(null)} list={list} placed={placed}
+      {rail && !compare && <DocumentRail tab={rail} change={setRail} close={() => setRail(null)} list={list} placed={placed}
         source={source} onStart={() => collaborate('loop')} archived={doc.archived}>
         <h2 className="font-medium">{doc.title}</h2>
         {space && <Link className="hover:underline" to={`${page}/spaces/${space.id}`}>{[space.name, ...(folder?.path ?? [])].join(' / ')}</Link>}
@@ -922,6 +900,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           <span className="text-xs text-muted-foreground">{t('versionLine', { n: latest.number, at: format.relativeTime(new Date(latest.createdAt), new Date()) })}</span>
         </>}
         {doc.versions.filter(v => v.number === 1).map(v => <span key={v.number}>{collaboration('createdBy', { name: personName(v.author) })}</span>)}
+        <HistoryList doc={doc} busy={busy || !!editing && status !== 'saved'}
+          onView={n => viewing(n === doc.currentVersion ? { history: '' } : { version: String(n), history: '' })}
+          onCompare={n => viewing({ compare: String(n) })} onRestore={n => void restore(n)} />
       </DocumentRail>}
       </div>
     </article>

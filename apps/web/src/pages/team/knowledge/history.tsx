@@ -43,12 +43,12 @@ export function HistoryList({ doc, onView, onCompare, onRestore, busy }: {
   const versions = [...doc.versions].sort((a, b) => b.number - a.number);
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold">{t('title')}</h2>
+      <h2 className="text-xs font-medium text-muted-foreground">{t('title')}</h2>
       <ul className="divide-y rounded-lg border text-sm">
         {versions.map((v) => (
-          <li key={v.number} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-            <button type="button" onClick={() => onView(v.number)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
-              <span className="w-9 shrink-0 font-medium tabular-nums">v{v.number}</span>
+          <li key={v.number} className="flex flex-col gap-1 px-3 py-2.5">
+            <button type="button" onClick={() => onView(v.number)} className="flex min-w-0 items-start gap-2 text-left hover:text-brand">
+              <span className="shrink-0 font-medium tabular-nums">v{v.number}</span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2">
                   <span>{personName(v.author)}</span>
@@ -60,14 +60,14 @@ export function HistoryList({ doc, onView, onCompare, onRestore, busy }: {
                 </span>
               </span>
             </button>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-end gap-1 empty:hidden">
               {v.number > 1 && (
                 <Button size="sm" variant="ghost" onClick={() => onCompare(v.number)}>
                   <GitCompare className="size-4" aria-hidden />
                   {t('compare')}
                 </Button>
               )}
-              {doc.canEdit && v.number !== doc.currentVersion && (
+              {doc.canEdit && !doc.archived && v.number !== doc.currentVersion && (
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => onRestore(v.number)}>
                   <RotateCcw className="size-4" aria-hidden />
                   {t('restore')}
@@ -90,7 +90,7 @@ export function CompareView({ path, n }: { path: string; n: number }) {
   if (!after.data || (n > 1 && !before.data)) return <p className="text-sm text-muted-foreground">{t('loading')}</p>;
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold">{t('compareTitle', { n })}</h2>
+      <h2 className="text-xs font-medium text-muted-foreground">{t('compareTitle', { n })}</h2>
       <KnowledgeDiff before={before.data?.text ?? ''} after={after.data.text} beforeLabel={t('versionN', { n: n - 1 })} afterLabel={t('versionN', { n })} />
     </section>
   );

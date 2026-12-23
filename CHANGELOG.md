@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Document history in Details and clickable related loops
+
+- **What:** The full-height document sidebar lists versions in Details. Related loop cards open the loop on both documents and artifacts; citations still open their source versions.
+- **Why:** Keep version controls next to the document and give each request a larger click target.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/knowledge/history.tsx`, `apps/web/src/pages/team/knowledge/collaboration.tsx`
+
 ## 2026-12-22 — Page sidebars and private questions
 
 - **What:** Documents and artifacts share a collapsed sidebar for details and related loops. Questions open a private draft directly. Document outlines stay with the text until the sidebar opens.
