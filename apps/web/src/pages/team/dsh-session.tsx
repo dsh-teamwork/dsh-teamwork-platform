@@ -2249,6 +2249,7 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
     looking.current = null;
     recall.current = next.cursor;
     palette.edit(next.text);
+    palette.dismiss();
     requestAnimationFrame(() => field.setSelectionRange(field.value.length, field.value.length));
     return true;
   }

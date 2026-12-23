@@ -1082,13 +1082,19 @@ describe('the native-shaped Web session list', () => {
     };
     const catalog = [{ name: 'plan', group: 'Built in', description: 'Plan first' }, { name: 'compact', group: 'Built in', description: 'Shorten' }];
     await act(async () => root.render(<IntlProvider locale="en" messages={messages}>
-      <Composer busy={false} rows={2} placeholder="Message" files={files} send={send} commands={{ catalog, run }} cardClassName="rounded-[28px]" />
+      <Composer busy={false} rows={2} placeholder="Message" files={files} send={send} commands={{ catalog, run }} cardClassName="rounded-[28px]"
+        history={[{ kind: 'user', command: 'compact', text: '' }]} />
     </IntlProvider>));
     const input = container.querySelector('textarea')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     const type = (text: string) => act(async () => { setter.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })); });
     const key = (name: string) => act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); });
     expect(input.closest('.rounded-\\[28px\\]')).not.toBeNull();
+    await key('ArrowUp');
+    expect(input.value).toBe('/compact');
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    await key('ArrowDown');
+    expect(input.value).toBe('');
     await type('/');
     expect([...container.querySelectorAll('[role="option"]')].map(o => o.textContent)).toEqual(['/planPlan first', '/compactShorten']);
     expect(container.querySelector('[role="listbox"]')?.textContent).toContain('Built in');
