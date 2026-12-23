@@ -1,6 +1,6 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Check, ChevronDown, ExternalLink, Github, MessagesSquare, Puzzle, ShieldCheck, Signal, Smartphone, UserRound, Wifi } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { BatteryFull, Check, ChevronDown, ExternalLink, Github, MessagesSquare, Search, ShieldCheck, Signal, Smartphone, UserRound, Wifi } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
 import { COMMUNITY_REPO } from '@/components/site-footer';
@@ -11,6 +11,7 @@ import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { LocaleMenu, ThemeButton } from './controls';
+import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
 import { Topology } from './topology';
 import { SeaBed, SeaSurface, WhalePassage, WhalePod } from './sea';
@@ -117,53 +118,113 @@ function Shot({ src, alt, width, height, bar }: { src: string; alt: string; widt
   );
 }
 
-export function MobilePage({ locale }: { locale: Locale }) {
-  const messages = locale === 'zh-CN' ? zhCN : en;
-  const tc = createTranslator({ locale, messages, namespace: 'common' });
-  const copy = messages.home.mobilePage;
+function SidebarIcon() {
+  const clip = useId();
+  return (
+    <svg aria-hidden viewBox="0 0 400 400" className="size-5 shrink-0 [--plate:#E5E7EB] dark:[--plate:#1F2937]">
+      <defs><clipPath id={clip}><rect x="40" y="40" width="320" height="320" rx="64" /></clipPath></defs>
+      <g clipPath={`url(#${clip})`}>
+        <rect width="400" height="400" fill="var(--plate)" />
+        <g transform="translate(40 40) scale(.8)" fill="currentColor">
+          <path d={paths.mark} />
+          <path d={paths.sea} fill="color-mix(in srgb,var(--plate) 90%,currentColor)" />
+          <path d={paths.surface} />
+          <path d={paths.swell} />
+        </g>
+      </g>
+      <rect x="40" y="40" width="320" height="320" rx="64" fill="none" stroke="currentColor" strokeWidth="24" />
+    </svg>
+  );
+}
+
+function Stores() {
+  return (
+    <div className="flex flex-wrap gap-2 sm:gap-3">
+      {[
+        ['iOS', 'App Store', 'https://apps.apple.com/app/id6836742245'],
+        ['Android', 'Google Play', 'https://play.google.com/store/apps/details?id=com.dshteamwork.app'],
+      ].map(([platform, store, href]) => (
+        <a key={platform} href={href} className="flex w-[8.75rem] items-center justify-between rounded-xl bg-foreground px-3 py-2 text-left text-sm text-background hover:opacity-85 lg:w-44 sm:px-4 sm:text-base">
+          <span><span className="block text-xs opacity-80">{platform}</span><strong>{store}</strong></span>
+          <ExternalLink aria-hidden className="size-4" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+export function MobilePage(props: HomeProps) {
+  const { locale } = props;
+  const { home, common } = locale === 'zh-CN' ? zhCN : en;
+  const copy = home.mobilePage;
   return (
     <>
-      <header className="relative z-10 mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-8">
-        <a href="/" className="mr-auto flex items-center gap-2 text-sm font-bold sm:text-lg">
-          <img src="/logo.svg" alt="" width={30} height={30} />{tc('appName')}
-        </a>
-        <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} placement="header" />
-        <ThemeButton label={tc('theme.toggle')} />
-      </header>
-      <main>
-        <section className="border-y bg-gradient-to-br from-background via-primary/5 to-primary/15">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-14 text-center md:grid-cols-[1.3fr_1fr] md:px-8 md:py-20 md:text-left">
-            <div>
-              <p className="font-semibold text-primary">{tc('appName')} · {messages.home.nav.mobile}</p>
-              <h1 className="mt-5 text-balance text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl">{copy.title}</h1>
-              <p className="mx-auto mt-5 max-w-lg text-pretty leading-relaxed text-muted-foreground md:mx-0 sm:text-lg">{copy.description}</p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
-                {[
-                  ['iOS', 'App Store', 'https://apps.apple.com/app/id6836742245'],
-                  ['Android', 'Google Play', 'https://play.google.com/store/apps/details?id=com.dshteamwork.app'],
-                ].map(([platform, store, href]) => (
-                  <a key={platform} href={href} className="flex w-36 items-center justify-between rounded-xl bg-foreground px-3 py-2 text-left text-sm text-background hover:opacity-85 sm:w-44 sm:px-4 sm:text-base">
-                    <span><span className="block text-xs opacity-80">{platform}</span><strong>{store}</strong></span>
-                    <ExternalLink aria-hidden className="size-4" />
-                  </a>
-                ))}
-              </div>
-              <a href="/docs/my-dsh" className="mt-6 inline-block text-sm font-semibold text-primary hover:underline">{copy.guide} →</a>
-            </div>
-            <div className="mx-auto w-full max-w-[18rem] overflow-hidden rounded-[2.5rem] border-[7px] border-slate-950 bg-white py-4 shadow-2xl ring-1 ring-border">
-              <img src={`/home/phone-${locale === 'zh-CN' ? 'zh' : 'en'}.webp`} width={560} height={953} alt={messages.home.everywhere.phone.alt} />
+      <SiteHeader {...props} />
+      <main className="tide-story" id="surface">
+        <WhalePassage />
+        <section className="tide-intro">
+          <SeaSurface />
+          <div className="tide-intro-copy mx-auto w-full max-w-7xl px-5 sm:px-6">
+            <div className="flex max-w-xl flex-col items-start gap-5">
+              <p className="flex items-center gap-2 font-medium"><Smartphone aria-hidden className="size-5" />{common.appName} · {home.nav.mobile}</p>
+              <h1 className="tide-title text-balance">{copy.title}</h1>
+              <p className="tide-intro-lede text-pretty text-lg font-medium text-muted-foreground">{copy.description}</p>
+              <Stores />
+              <a href="/docs/my-dsh" className={introLink}>{copy.guide} →</a>
             </div>
           </div>
+          <a href="#shift" className="tide-link">{copy.explore} ↓</a>
         </section>
-        <section className="mx-auto grid max-w-6xl gap-10 px-6 py-16 md:grid-cols-3 md:px-8">
-          {([['pair', Smartphone], ['reply', MessagesSquare], ['approve', ShieldCheck]] as const).map(([key, Icon]) => (
-            <div key={key}>
-              <Icon aria-hidden className="mb-4 size-6 text-primary" />
-              <h2 className="text-xl font-bold">{copy[key].title}</h2>
-              <p className="mt-2 leading-relaxed text-muted-foreground">{copy[key].body}</p>
+        <Zone id="shift">
+          <Depth depth="−5 m" label={copy.explore} />
+          <div className="grid items-center gap-12 md:grid-cols-[1.3fr_1fr]">
+            <div>
+              <h2 className={zoneTitle}>{copy.features}</h2>
+              <div className="mt-6 divide-y">
+                {([['reply', MessagesSquare], ['approve', ShieldCheck], ['search', Search]] as const).map(([key, Icon]) => (
+                  <div key={key} className="flex gap-4 py-5">
+                    <Icon aria-hidden className="mt-1 size-5 shrink-0" />
+                    <div>
+                      <h3 className="text-lg font-bold">{copy[key].title}</h3>
+                      <p className="mt-1 max-w-lg leading-relaxed text-muted-foreground">{copy[key].body}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </section>
+            <div className="mx-auto w-full max-w-[18rem] overflow-hidden rounded-[2.5rem] border-[7px] border-slate-950 bg-white py-4 shadow-2xl ring-1 ring-border">
+              <img src={`/home/phone-${locale === 'zh-CN' ? 'zh' : 'en'}.webp`} loading="lazy" width={560} height={953} alt={home.everywhere.phone.alt} />
+            </div>
+          </div>
+        </Zone>
+        <Zone id="everywhere">
+          <Depth depth="−20 m" label={copy.setup} />
+          <h2 className={zoneTitle}>{copy.connect}</h2>
+          <ol className="mt-10 grid gap-8 md:grid-cols-3">
+            {([copy.install, copy.pair, copy.verify]).map(({ title, body }, index) => (
+              <li key={title} className="border-t pt-5">
+                <span className="font-mono text-sm text-muted-foreground">0{index + 1}</span>
+                <h3 className="mt-3 text-xl font-bold">{title}</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">{body}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-8 flex flex-wrap gap-6 text-sm font-medium underline underline-offset-4">
+            <a href="/docs/install">{copy.pluginGuide}</a>
+            <a href="/docs/my-dsh">{copy.guide}</a>
+          </div>
+        </Zone>
+        <div className="tide-deep">
+          <section className="tide-arrival" id="seabed">
+            <WhalePod />
+            <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+              <h2 className={`${zoneTitle} mb-7`}>{copy.download}</h2>
+              <Stores />
+            </div>
+          </section>
+          <SeaBed />
+          <SiteFooter {...props} />
+        </div>
       </main>
     </>
   );
@@ -249,31 +310,17 @@ export interface HomeProps {
   workspace?: HomeWorkspace;
 }
 
-export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
+function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
   const messages = locale === 'zh-CN' ? zhCN : en;
   const t = createTranslator({ locale, messages, namespace: 'home' });
   const tc = createTranslator({ locale, messages, namespace: 'common' });
-  const approvalDate = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: 'UTC',
-  });
-  const tag = locale === 'zh-CN' ? 'zh' : 'en';
   const brandTagline = t('brandTagline');
-
-  const origin = SITE_ORIGIN;
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      { '@type': 'Organization', '@id': `${origin}/#org`, name: tc('appName'), url: origin, logo: `${origin}/icon.png` },
-      { '@type': 'WebSite', '@id': `${origin}/#site`, name: tc('appName'), url: origin, description: t('tagline'), publisher: { '@id': `${origin}/#org` } },
-    ],
-  };
-
   // Signed out, the way in is creating a team: sign-in returns to /teams, where that happens.
   const start = signedIn ? { href: '/teams', label: t('openConsole') } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
   // The two editions, the open one at its row of the editions table and the hosted one (where an edition has it) at its
   // own page, then the documentation.
   const nav: { href: string; label: string; mark?: boolean }[] = [
-    { href: '#self-host', label: t('nav.communityEdition'), mark: true },
+    { href: '/#self-host', label: t('nav.communityEdition'), mark: true },
     ...(workspace?.cloudLink ? [{ href: workspace.cloudLink.href, label: workspace.cloudLink.nav }] : []),
     { href: '/docs', label: t('nav.docs') },
   ];
@@ -294,7 +341,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
               {links.map(([key, href]) => (
                 <a key={key} href={href} className="block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent">
                   <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                    {key === 'plugin' && <Puzzle aria-hidden className="size-4 text-primary" />}
+                    {key === 'plugin' && <SidebarIcon />}
                     {key === 'mobile' && <Smartphone aria-hidden className="size-4 text-primary" />}
                     {t(`nav.${key}`)}{href.startsWith('https:') && <ExternalLink aria-hidden className="size-3.5" />}
                   </span>
@@ -307,6 +354,107 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
       </div>
     </details>
   );
+  return (
+    <header className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-1 px-3 sm:gap-4 sm:px-6 xl:gap-8">
+      <a href="/" className="flex shrink-0 items-center gap-1 text-sm font-bold tracking-tight min-[22.5rem]:gap-1.5 min-[22.5rem]:text-base sm:gap-2.5 sm:text-lg">
+        <img src="/logo.svg" alt="" width={30} height={30} className="max-[22.5rem]:size-7" />
+        {tc('appName')}
+        {brandTagline && <span className="hidden whitespace-nowrap text-[0.85em] font-medium text-muted-foreground sm:inline">{brandTagline}</span>}
+      </a>
+      {/* Everything else sits at the right: where a visitor goes besides the story (the open edition marked by GitHub's), then the controls. */}
+      <div className="ml-auto flex items-center min-[22.5rem]:gap-2">
+        <nav aria-label={t('nav.label')} className="mr-2 hidden gap-6 whitespace-nowrap text-sm text-muted-foreground lg:flex">
+          {products}
+          {nav.map(({ href, label, mark }) => (
+            <a key={href} href={href} className="inline-flex items-center gap-1.5 hover:text-foreground">
+              {mark && <Github aria-hidden className="size-4" />}
+              {label}
+            </a>
+          ))}
+        </nav>
+        <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} placement="header" />
+        <ThemeButton label={tc('theme.toggle')} />
+        <Button asChild variant={signedIn ? 'outline' : 'default'} className="hidden sm:inline-flex">
+          <a href={start.href}>{start.label}</a>
+        </Button>
+        {signedIn && <a href="/account" data-account-avatar="" aria-label={messages.account.title} title={messages.account.title} className="ml-1 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring">
+          <UserRound className="size-4 text-muted-foreground" aria-hidden />
+        </a>}
+        {/* Narrow screens: the sections behind a native disclosure, since this page runs no React. */}
+        <details data-menu="" className="group relative lg:hidden">
+          <summary className="flex size-9 list-none items-center justify-center rounded-md border border-input [&::-webkit-details-marker]:hidden" aria-label={t('nav.menu')}>
+            <span aria-hidden="true" className="flex w-4 flex-col gap-1">
+              <span className="h-px bg-foreground" />
+              <span className="h-px bg-foreground" />
+              <span className="h-px bg-foreground" />
+            </span>
+          </summary>
+          <div className="absolute right-0 z-10 mt-2 flex max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto rounded-lg border bg-background p-1 shadow-lg">
+            {products}
+            {nav.map(({ href, label, mark }) => (
+              <a key={href} href={href} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent">
+                {mark && <Github aria-hidden className="size-4" />}
+                {label}
+              </a>
+            ))}
+            <a href={start.href} className="mt-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground sm:hidden">
+              {start.label}
+            </a>
+          </div>
+        </details>
+      </div>
+    </header>
+  );
+}
+
+function SiteFooter({ locale, legal, workspace }: HomeProps) {
+  const messages = locale === 'zh-CN' ? zhCN : en;
+  const t = createTranslator({ locale, messages, namespace: 'home' });
+  const tc = createTranslator({ locale, messages, namespace: 'common' });
+  return (
+    <footer className="tide-footer">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 text-sm text-muted-foreground">
+        <span className="inline-flex shrink-0 items-center gap-2 font-medium">
+          <img src="/logo.svg" alt="" width={24} height={24} />
+          {tc('appName')}
+        </span>
+        <nav aria-label={t('nav.label')} className="ml-auto flex flex-wrap items-center justify-end gap-x-4 sm:gap-x-6">
+          <a href="/docs">{t('nav.docs')}</a>
+          {workspace?.community && <Community community={workspace.community} className="inline-flex items-center gap-1.5 py-1.5 hover:text-foreground" footer />}
+          {legal && (
+            <>
+              <a href="/privacy">{tc('privacy')}</a>
+              <a href="/terms">{tc('terms')}</a>
+            </>
+          )}
+          <a href="#surface" className="tide-link">{t('woodcut.return')} <span aria-hidden="true">↑</span></a>
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
+export function HomePage(props: HomeProps) {
+  const { locale, signedIn, workspace } = props;
+  const messages = locale === 'zh-CN' ? zhCN : en;
+  const t = createTranslator({ locale, messages, namespace: 'home' });
+  const tc = createTranslator({ locale, messages, namespace: 'common' });
+  const approvalDate = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: 'UTC',
+  });
+  const tag = locale === 'zh-CN' ? 'zh' : 'en';
+
+  const origin = SITE_ORIGIN;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'Organization', '@id': `${origin}/#org`, name: tc('appName'), url: origin, logo: `${origin}/icon.png` },
+      { '@type': 'WebSite', '@id': `${origin}/#site`, name: tc('appName'), url: origin, description: t('tagline'), publisher: { '@id': `${origin}/#org` } },
+    ],
+  };
+
+  // Signed out, the way in is creating a team: sign-in returns to /teams, where that happens.
+  const start = signedIn ? { href: '/teams', label: t('openConsole') } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
   const faqs = ['install', 'pricing', 'selfHost', 'security'] as const;
   const pricingRows = ['access', 'sharing', 'models', 'cloudDsh', 'operations', 'payment'] as const;
 
@@ -318,55 +466,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
-      <header className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-1 px-3 sm:gap-4 sm:px-6 xl:gap-8">
-        <a href="/" className="flex shrink-0 items-center gap-1 text-sm font-bold tracking-tight min-[22.5rem]:gap-1.5 min-[22.5rem]:text-base sm:gap-2.5 sm:text-lg">
-          <img src="/logo.svg" alt="" width={30} height={30} className="max-[22.5rem]:size-7" />
-          {tc('appName')}
-          {brandTagline && <span className="hidden whitespace-nowrap text-[0.85em] font-medium text-muted-foreground sm:inline">{brandTagline}</span>}
-        </a>
-        {/* Everything else sits at the right: where a visitor goes besides the story (the open edition marked by GitHub's), then the controls. */}
-        <div className="ml-auto flex items-center min-[22.5rem]:gap-2">
-          <nav aria-label={t('nav.label')} className="mr-2 hidden gap-6 whitespace-nowrap text-sm text-muted-foreground lg:flex">
-            {products}
-            {nav.map(({ href, label, mark }) => (
-              <a key={href} href={href} className="inline-flex items-center gap-1.5 hover:text-foreground">
-                {mark && <Github aria-hidden className="size-4" />}
-                {label}
-              </a>
-            ))}
-          </nav>
-          <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} placement="header" />
-          <ThemeButton label={tc('theme.toggle')} />
-          <Button asChild variant={signedIn ? 'outline' : 'default'} className="hidden sm:inline-flex">
-            <a href={start.href}>{start.label}</a>
-          </Button>
-          {signedIn && <a href="/account" data-account-avatar="" aria-label={messages.account.title} title={messages.account.title} className="ml-1 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring">
-            <UserRound className="size-4 text-muted-foreground" aria-hidden />
-          </a>}
-          {/* Narrow screens: the sections behind a native disclosure, since this page runs no React. */}
-          <details data-menu="" className="group relative lg:hidden">
-            <summary className="flex size-9 list-none items-center justify-center rounded-md border border-input [&::-webkit-details-marker]:hidden" aria-label={t('nav.menu')}>
-              <span aria-hidden="true" className="flex w-4 flex-col gap-1">
-                <span className="h-px bg-foreground" />
-                <span className="h-px bg-foreground" />
-                <span className="h-px bg-foreground" />
-              </span>
-            </summary>
-            <div className="absolute right-0 z-10 mt-2 flex max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto rounded-lg border bg-background p-1 shadow-lg">
-              {products}
-              {nav.map(({ href, label, mark }) => (
-                <a key={href} href={href} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent">
-                  {mark && <Github aria-hidden className="size-4" />}
-                  {label}
-                </a>
-              ))}
-              <a href={start.href} className="mt-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground sm:hidden">
-                {start.label}
-              </a>
-            </div>
-          </details>
-        </div>
-      </header>
+      <SiteHeader {...props} />
 
       <main className="tide-story" id="surface">
         <WhalePassage />
@@ -626,25 +726,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
           </section>
 
           <SeaBed />
-          <footer className="tide-footer">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 text-sm text-muted-foreground">
-              <span className="inline-flex shrink-0 items-center gap-2 font-medium">
-                <img src="/logo.svg" alt="" width={24} height={24} />
-                {tc('appName')}
-              </span>
-              <nav aria-label={t('nav.label')} className="ml-auto flex flex-wrap items-center justify-end gap-x-4 sm:gap-x-6">
-                <a href="/docs">{t('nav.docs')}</a>
-                {workspace?.community && <Community community={workspace.community} className="inline-flex items-center gap-1.5 py-1.5 hover:text-foreground" footer />}
-                {legal && (
-                  <>
-                    <a href="/privacy">{tc('privacy')}</a>
-                    <a href="/terms">{tc('terms')}</a>
-                  </>
-                )}
-                <a href="#surface" className="tide-link">{t('woodcut.return')} <span aria-hidden="true">↑</span></a>
-              </nav>
-            </div>
-          </footer>
+          <SiteFooter {...props} />
         </div>
       </main>
     </>

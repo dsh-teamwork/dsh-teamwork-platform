@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Shared navigation and mobile walkthrough
+
+- **What:** The mobile page shares the home navigation, shows session controls and explains pairing. Products uses the plugin sidebar glyph.
+- **Why:** Visitors can recognize the installed plugin, find both downloads and connect a computer.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-22 — Mobile app introduction and plugin source
 
 - **What:** Products links to the plugin repository and a mobile page with iOS and Android downloads and pairing help.

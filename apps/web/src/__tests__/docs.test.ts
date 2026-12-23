@@ -66,6 +66,11 @@ describe('the published documentation', () => {
       const home = await fetch(`${origin}/__pages/home.en.html`);
       expect(home.status).toBe(200);
       const html = await home.text();
+      const mobile = await (await fetch(`${origin}/__pages/mobile.en.html`)).text();
+      const headerLinks = (page: string) => page.match(/<header\b[^>]*>.*?<\/header>/s)?.[0].match(/href="[^"]+"/g);
+      expect(headerLinks(mobile), 'Use the shared landing header on mobile').toEqual(headerLinks(html));
+      expect(headerLinks(mobile)).toContain('href="/mobile"');
+      expect(names).toContain('mobile.zh-CN.signed-in.html');
       expect(html).toContain('/src/public/client.ts');
       expect(html).toContain('%APP_URL%');
       expect(html).not.toContain('/src/main.tsx');

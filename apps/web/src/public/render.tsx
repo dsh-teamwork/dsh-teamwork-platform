@@ -99,17 +99,18 @@ export function renderPages(
   const pages: Record<string, string> = {};
   for (const locale of LOCALES) {
     const workspace = homeWorkspace?.(locale);
-    const tagline = (locale === 'zh-CN' ? zhCN : en).home.tagline;
-    const mobile = (locale === 'zh-CN' ? zhCN : en).home;
-    pages[`mobile.${locale}.html`] = page(
-      <Document locale={locale} title={`${mobile.nav.mobile} · ${APP_NAME}`} description={mobile.mobilePage.description} path="/mobile" assets={assets}>
-        <MobilePage locale={locale} />
-      </Document>,
-    );
+    const { home } = locale === 'zh-CN' ? zhCN : en;
     for (const signedIn of [false, true]) {
-      pages[`home.${locale}${signedIn ? '.signed-in' : ''}.html`] = page(
-        <Document locale={locale} title={APP_NAME} description={tagline} path="/" assets={assets}>
-          <HomePage locale={locale} signedIn={signedIn} legal={legal !== null} workspace={workspace} />
+      const props = { locale, signedIn, legal: legal !== null, workspace };
+      const suffix = `${locale}${signedIn ? '.signed-in' : ''}.html`;
+      pages[`mobile.${suffix}`] = page(
+        <Document locale={locale} title={`${home.nav.mobile} · ${APP_NAME}`} description={home.mobilePage.description} path="/mobile" assets={assets}>
+          <MobilePage {...props} />
+        </Document>,
+      );
+      pages[`home.${suffix}`] = page(
+        <Document locale={locale} title={APP_NAME} description={home.tagline} path="/" assets={assets}>
+          <HomePage {...props} />
         </Document>,
       );
     }
