@@ -5,34 +5,10 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
-## 2026-12-22 — Lead the mobile page with the app
+## 2026-12-22 — Direct downloads in Products
 
-- **What:** The mobile page shows downloads and pairing help beside the session screen on wide displays and above it on narrow screens.
-- **Why:** Visitors see the app instead of a repeat of the home page illustration.
-- **Breaking:** None
-- **Upgrade:** Nothing
-- **Refs:** `apps/web/src/public/home.tsx`
-
-## 2026-12-22 — Keep the product page open when visiting the plugin
-
-- **What:** The plugin repository opens in a new tab. The Chinese mobile entry and page title use the same product name.
-- **Why:** Visitors can explore the plugin without losing their place.
-- **Breaking:** None
-- **Upgrade:** Nothing
-- **Refs:** `apps/web/src/public/home.tsx`
-
-## 2026-12-22 — Shared navigation and mobile walkthrough
-
-- **What:** The mobile page shares the home navigation, shows session controls and explains pairing. Products pairs the plugin sidebar glyph with the matching-size mobile app icon.
-- **Why:** Visitors can recognize the installed plugin, find both downloads and connect a computer.
-- **Breaking:** None
-- **Upgrade:** Nothing
-- **Refs:** `apps/web/src/public/home.tsx`
-
-## 2026-12-22 — Mobile app introduction and plugin source
-
-- **What:** Products links to the plugin repository and a mobile page with iOS and Android downloads and pairing help.
-- **Why:** Visitors can find the right app and connect their computer.
+- **What:** Products shows the plugin sidebar glyph and mobile app icon. The plugin repository and both app stores open in new tabs. The phone section links to the same stores.
+- **Why:** Visitors can install the app without going through another page.
 - **Breaking:** None
 - **Upgrade:** Nothing
 - **Refs:** `apps/web/src/public/home.tsx`

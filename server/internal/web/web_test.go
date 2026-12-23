@@ -18,19 +18,17 @@ func build(legal bool) fstest.MapFS {
 		return &fstest.MapFile{Data: []byte(`<!doctype html><html><head><link rel="canonical" href="%APP_URL%/"/></head><body>` + id + `</body></html>`)}
 	}
 	b := fstest.MapFS{
-		"index.html":                         {Data: []byte(`<!doctype html><html lang="en"><head><meta name="robots" content="noindex"/></head><body>spa</body></html>`)},
-		"assets/index-abc.js":                {Data: []byte("console.log(1)")},
-		"public/mobile.en.html":              page("mobile.en"),
-		"public/mobile.zh-CN.signed-in.html": page("mobile.zh-CN.signed-in"),
-		"public/home.en.html":                page("home.en"),
-		"public/home.en.signed-in.html":      page("home.en.signed-in"),
-		"public/home.zh-CN.html":             page("home.zh-CN"),
-		"public/home.zh-CN.signed-in.html":   page("home.zh-CN.signed-in"),
-		"public/opengraph-image.png":         {Data: []byte("\x89PNG")},
-		"public/docs.index.en.html":          page("docs.index.en"),
-		"public/docs.index.zh-CN.html":       page("docs.index.zh-CN"),
-		"public/docs.install.en.html":        page("docs.install.en"),
-		"public/docs.install.zh-CN.html":     page("docs.install.zh-CN"),
+		"index.html":                       {Data: []byte(`<!doctype html><html lang="en"><head><meta name="robots" content="noindex"/></head><body>spa</body></html>`)},
+		"assets/index-abc.js":              {Data: []byte("console.log(1)")},
+		"public/home.en.html":              page("home.en"),
+		"public/home.en.signed-in.html":    page("home.en.signed-in"),
+		"public/home.zh-CN.html":           page("home.zh-CN"),
+		"public/home.zh-CN.signed-in.html": page("home.zh-CN.signed-in"),
+		"public/opengraph-image.png":       {Data: []byte("\x89PNG")},
+		"public/docs.index.en.html":        page("docs.index.en"),
+		"public/docs.index.zh-CN.html":     page("docs.index.zh-CN"),
+		"public/docs.install.en.html":      page("docs.install.en"),
+		"public/docs.install.zh-CN.html":   page("docs.install.zh-CN"),
 	}
 	if legal {
 		b["public/privacy.html"] = page("privacy")
@@ -163,8 +161,6 @@ func TestDocsPickTheViewersLanguage(t *testing.T) {
 		v      *viewer
 		want   string
 	}{
-		{"/mobile", nil, nil, "mobile.en"},
-		{"/mobile", nil, &viewer{locale: "zh-CN", signedIn: true}, "mobile.zh-CN.signed-in"},
 		{"/docs", nil, nil, "docs.index.en"},
 		{"/docs/install", map[string]string{"Accept-Language": "zh-CN"}, nil, "docs.install.zh-CN"},
 		{"/docs/install", map[string]string{"Accept-Language": "zh-CN"}, &viewer{locale: "en"}, "docs.install.en"},
@@ -247,7 +243,7 @@ func TestCrawlerFiles(t *testing.T) {
 		return body(t, res)
 	}
 	t.Run("lists the public pages and none of the signed-in ones", func(t *testing.T) {
-		want := "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url>\n<loc>https://example.com</loc>\n</url>\n<url>\n<loc>https://example.com/docs</loc>\n</url>\n<url>\n<loc>https://example.com/docs/install</loc>\n</url>\n<url>\n<loc>https://example.com/mobile</loc>\n</url>\n</urlset>\n"
+		want := "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url>\n<loc>https://example.com</loc>\n</url>\n<url>\n<loc>https://example.com/docs</loc>\n</url>\n<url>\n<loc>https://example.com/docs/install</loc>\n</url>\n</urlset>\n"
 		if got := sitemap(false); got != want {
 			t.Fatalf("%s", got)
 		}
@@ -259,7 +255,7 @@ func TestCrawlerFiles(t *testing.T) {
 				t.Fatalf("%s is missing %s", got, u)
 			}
 		}
-		if strings.Count(got, "<loc>") != 6 {
+		if strings.Count(got, "<loc>") != 5 {
 			t.Fatalf("%s", got)
 		}
 	})

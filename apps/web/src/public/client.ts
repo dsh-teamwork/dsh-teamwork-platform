@@ -133,5 +133,5 @@ if (accountAvatar) {
 
 // Native scroll carries the content through the water column. Only the ink
 // layers need an offset. Measure the document again when its content reflows.
-const story = document.querySelector<HTMLElement>('.tide-story:has(.tide-surface)');
+const story = document.querySelector<HTMLElement>('.tide-story');
 if (story) followTide(story);

@@ -436,9 +436,8 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
 - **The landing page's first screen is what the product is and how to start.**
   The title, one sentence, the plugin to copy and the install guide sit
   above the waterline; an edition with a community links that there in the
-  guide's place, where a newcomer stuck installing looks for help. Home and
-  `/mobile` share the header and footer. At the right are Products (plugin,
-  mobile app, community and self-hosting),
+  guide's place, where a newcomer stuck installing looks for help. At the right are Products (plugin,
+  direct iOS and Android store links, community and self-hosting),
   Community edition (behind GitHub's mark, to the editions table's open
   row), the hosted service's page where an edition has one, and Docs, then
   the language, the theme switch and *Create a team*. The dive link at

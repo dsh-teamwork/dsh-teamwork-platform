@@ -1,5 +1,5 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Check, ChevronDown, ExternalLink, Github, MessagesSquare, Search, ShieldCheck, Signal, UserRound, Wifi } from 'lucide-react';
+import { BatteryFull, ChevronDown, ExternalLink, Github, MessagesSquare, Signal, UserRound, Wifi } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
@@ -137,98 +137,30 @@ function SidebarIcon() {
   );
 }
 
-function Stores() {
+function StoreLinks({ label }: { label: string }) {
+  const link = 'inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-accent lg:min-h-8';
   return (
-    <div className="mobile-stores flex flex-wrap gap-2 sm:gap-3">
-      {[
-        ['iOS · App Store', 'https://apps.apple.com/app/id6836742245'],
-        ['Google Play', 'https://play.google.com/store/apps/details?id=com.dshteamwork.app'],
-      ].map(([store, href]) => (
-        <a key={store} href={href} className="inline-flex min-h-12 w-[8.75rem] items-center justify-center gap-2 rounded-full bg-foreground text-sm font-semibold text-background hover:opacity-85 sm:w-44 sm:text-base">
-          {store === 'Google Play' && <svg aria-hidden width="14" height="16" viewBox="0 0 14 16"><path fill="currentColor" d="M1 1l12 7-12 7z" /></svg>}
-          {store}
-        </a>
-      ))}
+    <div role="group" aria-label={label} className="-mx-2 flex flex-wrap gap-x-1 text-sm">
+      <a href="https://apps.apple.com/app/id6836742245" target="_blank" rel="noopener noreferrer" className={link}>
+        <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
+          <path d="M16.8 1c.12 2.8-2.2 5.5-4.94 5.33C11.7 3.68 14.2 1.2 16.8 1ZM20.7 8.36c-3.45 2.1-3.35 7.04.65 8.73-1 2.51-2.83 5.91-5.06 5.91-1.5 0-2.28-.99-4.16-.99-1.86 0-2.85.99-4.17.99C5.43 23 2.3 16.8 2.3 12.68c0-3.82 2.56-6.41 5.65-6.41 1.52 0 3.08 1.02 4 1.02 1.04 0 2.69-1.13 4.5-1.13 1.69 0 3.15.72 4.25 2.2Z" />
+        </svg>
+        iOS<ExternalLink aria-hidden className="size-3" />
+      </a>
+      <a href="https://play.google.com/store/apps/details?id=com.dshteamwork.app" target="_blank" rel="noopener noreferrer" className={link}>
+        <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
+          <path d="M1 18a11 11 0 0 1 22 0ZM7 13a1 1 0 1 0 2 0 1 1 0 1 0-2 0m8 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0" fillRule="evenodd" />
+          <path d="m5 4 3 5m11-5-3 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+        Android<ExternalLink aria-hidden className="size-3" />
+      </a>
     </div>
   );
 }
 
-export function MobilePage(props: HomeProps) {
-  const { locale } = props;
-  const { home, common } = locale === 'zh-CN' ? zhCN : en;
-  const copy = home.mobilePage;
-  return (
-    <>
-      <SiteHeader {...props} />
-      <main className="tide-story" id="surface">
-        <section className="mobile-intro flex flex-col items-center overflow-hidden px-4 pt-12 text-center sm:pt-[4.75rem]">
-          <div className="flex flex-col items-center min-[50rem]:items-start min-[50rem]:pl-[2vw]">
-            <p className="flex items-center gap-3 text-sm font-semibold sm:text-base">
-              <img src="/logo.svg" alt="" width={26} height={26} />{common.appName} {home.nav.mobile}
-            </p>
-            <h1 className="mt-5 text-balance text-[clamp(2rem,4.5vw,3.5rem)] font-bold leading-tight tracking-tight">{copy.title}</h1>
-            <p className="mt-4 mb-6 max-w-xl text-balance leading-relaxed text-muted-foreground sm:text-[1.0625rem] min-[50rem]:my-8 min-[50rem]:max-w-[26em] min-[50rem]:text-lg min-[50rem]:leading-relaxed">{copy.description}</p>
-            <Stores />
-            <a href="/docs/my-dsh" className="mt-4 text-sm font-medium text-brand hover:underline dark:text-foreground">{copy.guide} →</a>
-          </div>
-          <div className="mobile-device mt-11 w-full max-w-[22rem] overflow-hidden rounded-[3rem] border-[7px] border-slate-950 bg-white pb-3 shadow-2xl ring-2 ring-slate-400">
-            <div aria-hidden className="grid grid-cols-3 items-center px-6 py-3 text-sm font-semibold text-black">
-              <span className="text-left">9:41</span>
-              <span className="h-6 rounded-full bg-black" />
-              <span className="flex justify-end gap-1"><Signal size={15} /><Wifi size={15} /><BatteryFull size={16} /></span>
-            </div>
-            <img src={`/home/phone-${locale === 'zh-CN' ? 'zh' : 'en'}.webp`} width={560} height={953} alt={home.everywhere.phone.alt} />
-          </div>
-        </section>
-        <Zone id="shift">
-          <Depth depth="−5 m" label={copy.explore} />
-          <h2 className={zoneTitle}>{copy.features}</h2>
-          <div className="mt-10 grid gap-8 md:grid-cols-3">
-            {([['reply', MessagesSquare], ['approve', ShieldCheck], ['search', Search]] as const).map(([key, Icon]) => (
-              <div key={key} className="border-t pt-5">
-                <Icon aria-hidden className="size-5" />
-                <h3 className="mt-3 text-xl font-bold">{copy[key].title}</h3>
-                <p className="mt-2 leading-relaxed text-muted-foreground">{copy[key].body}</p>
-              </div>
-            ))}
-          </div>
-        </Zone>
-        <Zone id="everywhere">
-          <Depth depth="−20 m" label={copy.setup} />
-          <h2 className={zoneTitle}>{copy.connect}</h2>
-          <ol className="mt-10 grid gap-8 md:grid-cols-3">
-            {([copy.install, copy.pair, copy.verify]).map(({ title, body }, index) => (
-              <li key={title} className="border-t pt-5">
-                <span className="font-mono text-sm text-muted-foreground">0{index + 1}</span>
-                <h3 className="mt-3 text-xl font-bold">{title}</h3>
-                <p className="mt-2 leading-relaxed text-muted-foreground">{body}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-8 flex flex-wrap gap-6 text-sm font-medium underline underline-offset-4">
-            <a href="/docs/install">{copy.pluginGuide}</a>
-            <a href="/docs/my-dsh">{copy.guide}</a>
-          </div>
-        </Zone>
-        <div className="tide-deep">
-          <section className="tide-arrival" id="seabed">
-            <WhalePod />
-            <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-              <h2 className={`${zoneTitle} mb-7`}>{copy.download}</h2>
-              <Stores />
-            </div>
-          </section>
-          <SeaBed />
-          <SiteFooter {...props} />
-        </div>
-      </main>
-    </>
-  );
-}
-
 /** The phone app's screen, in a phone frame cut off at the bottom of its panel. */
-function PhoneShot({ src, alt, platformsLabel, storeSearch }: {
-  src: string; alt: string; platformsLabel: string; storeSearch: ReactNode;
+function PhoneShot({ src, alt, platformsLabel }: {
+  src: string; alt: string; platformsLabel: string;
 }) {
   return (
     <div className="flex aspect-[8/5] items-start justify-center gap-4 overflow-hidden rounded-xl border bg-muted px-3 pt-4 sm:gap-6 lg:aspect-auto lg:[contain:size]">
@@ -244,15 +176,7 @@ function PhoneShot({ src, alt, platformsLabel, storeSearch }: {
         <img src={src} alt={alt} width={560} height={953} loading="lazy" className="block w-full" />
       </div>
       <div className="min-w-0 self-center text-xs text-muted-foreground">
-        <ul aria-label={platformsLabel} className="flex flex-col gap-2 font-medium">
-          {['iOS App', 'Android App'].map((platform) => (
-            <li key={platform} className="flex items-center gap-1.5">
-              <Check aria-hidden="true" className="size-3.5 shrink-0 text-foreground" />
-              {platform}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 leading-relaxed">{storeSearch}</p>
+        <StoreLinks label={platformsLabel} />
       </div>
     </div>
   );
@@ -321,7 +245,7 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
     { href: '/docs', label: t('nav.docs') },
   ];
   const groups = [
-    { title: 'clients', links: [['plugin', 'https://github.com/dsh-teamwork/dsh-teamwork'], ['mobile', '/mobile']] },
+    { title: 'clients', links: [['plugin', 'https://github.com/dsh-teamwork/dsh-teamwork']] },
     { title: 'openSource', links: [['community', COMMUNITY_REPO], ['hosting', '/docs/self-hosting']] },
   ] as const;
   const products = (
@@ -337,18 +261,22 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
               {links.map(([key, href]) => (
                 <a key={key} href={href} target={key === 'plugin' ? '_blank' : undefined} rel={key === 'plugin' ? 'noopener noreferrer' : undefined} className="block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent">
                   <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                    {(key === 'plugin' || key === 'mobile') && (
-                      <span className="grid size-5 shrink-0 place-items-center">
-                        {key === 'plugin' ? <SidebarIcon /> : <img src="/logo.svg" alt="" className="size-[86%]" />}
-                      </span>
-                    )}
-                    {/* Match the first CJK stroke to the inset left edge of the D in DSH. */}
-                    <span className={key === 'mobile' && locale === 'zh-CN' ? 'ms-px' : undefined}>{t(`nav.${key}`)}</span>
+                    {key === 'plugin' && <span className="grid size-5 shrink-0 place-items-center"><SidebarIcon /></span>}
+                    {t(`nav.${key}`)}
                     {href.startsWith('https:') && <ExternalLink aria-hidden className="size-3.5" />}
                   </span>
                   <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(`nav.${key}Hint`)}</span>
                 </a>
               ))}
+              {title === 'clients' && (
+                <div className="px-2 pt-2">
+                  <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                    <span className="grid size-5 shrink-0 place-items-center"><img src="/logo.svg" alt="" className="size-[86%]" /></span>
+                    <span className={locale === 'zh-CN' ? 'ms-px' : undefined}>{t('nav.mobile')}</span>
+                  </span>
+                  <StoreLinks label={t('everywhere.phone.platformsLabel')} />
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -539,17 +467,13 @@ export function HomePage(props: HomeProps) {
             </div>
             <div className="grid min-w-0 gap-4 lg:row-span-2 lg:grid-rows-subgrid">
               <div>
-                <h3 className="text-lg font-bold"><a href="/mobile" className="hover:underline">{t('everywhere.phone.title')} →</a></h3>
+                <h3 className="text-lg font-bold">{t('everywhere.phone.title')}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{workspace?.phoneDescription ?? t('everywhere.phone.description')}</p>
               </div>
               <PhoneShot
                 src={`/home/phone-${tag}.webp`}
                 alt={t('everywhere.phone.alt')}
                 platformsLabel={t('everywhere.phone.platformsLabel')}
-                storeSearch={t.rich('everywhere.phone.storeSearch', {
-                  appName: tc('appName'),
-                  strong: (chunks) => <strong className="block font-semibold text-foreground">{chunks}</strong>,
-                })}
               />
             </div>
           </div>

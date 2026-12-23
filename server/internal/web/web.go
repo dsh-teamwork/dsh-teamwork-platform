@@ -158,12 +158,9 @@ func (s *site) viewer(r *http.Request) (locale string, signedIn bool) {
 func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	clean := path.Clean("/" + r.URL.Path)
 	switch clean {
-	case "/", "/mobile":
+	case "/":
 		locale, signedIn := s.viewer(r)
 		name := "home." + locale
-		if clean == "/mobile" {
-			name = "mobile." + locale
-		}
 		if signedIn {
 			name += ".signed-in"
 		}

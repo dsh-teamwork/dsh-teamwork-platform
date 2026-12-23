@@ -171,30 +171,12 @@
       "plugin": "DSH 插件",
       "pluginHint": "在 DSH 中使用团队模型和技能",
       "mobile": "移动端 APP",
-      "mobileHint": "支持 iOS 和 Android",
       "community": "开源社区",
       "communityHint": "在 GitHub 查看源码、反馈问题",
       "hosting": "自托管指南",
       "hostingHint": "在自己的服务器上部署社区版",
       "communityEdition": "开源社区版",
       "docs": "文档"
-    },
-    "mobilePage": {
-      "title": "离开电脑，也能接着做",
-      "description": "在手机上发起任务、查看进度、回复会话和处理审批。DSH 继续在你的电脑上运行，文件和工具都留在原处。",
-      "guide": "查看手机配对指南",
-      "explore": "探索手机功能",
-      "features": "哪些任务在跑，哪些在等你？",
-      "search": { "title": "快速找回常用会话", "body": "按关键词搜索会话。长按把常用会话置顶，也可以重命名或归档已经完成的任务。" },
-      "setup": "首次使用",
-      "connect": "把手机和电脑连起来",
-      "install": { "title": "用同一账号登录", "body": "在电脑上安装并登录 Teamwork 插件，再用同一账号登录移动端 APP。自托管团队请先填入服务器地址。" },
-      "pair": { "title": "扫描配对码", "body": "在电脑上打开「远程访问」，选择「配对新设备」，用移动端 APP 扫描显示的二维码。" },
-      "verify": { "title": "核对安全码", "body": "确认两端显示的安全码一致，再在电脑上确认配对。之后设备之间的通信端到端加密。" },
-      "pluginGuide": "安装电脑插件",
-      "download": "下载 DSH Teamwork",
-      "reply": { "title": "接着上次的会话", "body": "打开正在进行的任务，查看 DSH 做到了哪一步。想改方向，直接在会话里补充一句。" },
-      "approve": { "title": "在手机上审批", "body": "DSH 请求运行命令时，先展开详情查看具体操作，再决定允许还是拒绝。" }
     },
     "shift": {
       "depth": "−5 m",
@@ -219,7 +201,6 @@
       "phone": {
         "title": "移动端 APP · 随时跟进",
         "platformsLabel": "支持的平台",
-        "storeSearch": "应用商店搜索 <strong>{appName}</strong>",
         "alt": "移动端 APP 的会话列表，一个会话在等你批准",
         "description": "在手机上连到自己的电脑，查看进度、发消息和处理审批。"
       }

@@ -18,7 +18,7 @@ import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { DOC_PAGES, DocsPage, docPath, loadDoc } from './docs';
-import { HomePage, MobilePage, type HomeWorkspace } from './home';
+import { HomePage, type HomeWorkspace } from './home';
 import { LegalDocument } from './legal-document';
 import { SITE_ORIGIN } from './site';
 
@@ -99,18 +99,11 @@ export function renderPages(
   const pages: Record<string, string> = {};
   for (const locale of LOCALES) {
     const workspace = homeWorkspace?.(locale);
-    const { home } = locale === 'zh-CN' ? zhCN : en;
+    const tagline = (locale === 'zh-CN' ? zhCN : en).home.tagline;
     for (const signedIn of [false, true]) {
-      const props = { locale, signedIn, legal: legal !== null, workspace };
-      const suffix = `${locale}${signedIn ? '.signed-in' : ''}.html`;
-      pages[`mobile.${suffix}`] = page(
-        <Document locale={locale} title={`${home.nav.mobile} · ${APP_NAME}`} description={home.mobilePage.description} path="/mobile" assets={assets}>
-          <MobilePage {...props} />
-        </Document>,
-      );
-      pages[`home.${suffix}`] = page(
-        <Document locale={locale} title={APP_NAME} description={home.tagline} path="/" assets={assets}>
-          <HomePage {...props} />
+      pages[`home.${locale}${signedIn ? '.signed-in' : ''}.html`] = page(
+        <Document locale={locale} title={APP_NAME} description={tagline} path="/" assets={assets}>
+          <HomePage locale={locale} signedIn={signedIn} legal={legal !== null} workspace={workspace} />
         </Document>,
       );
     }

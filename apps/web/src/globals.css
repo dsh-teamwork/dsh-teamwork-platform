@@ -148,29 +148,6 @@ body:has(.tide-story) {
   --whale-ink: #e4e9f3;
   --whale-grain: #7485a7;
 }
-.mobile-intro {
-  padding-bottom: 4rem;
-  --glow: 75% 45% at 50% 62%;
-  background: radial-gradient(ellipse var(--glow), color-mix(in srgb, var(--whale-grain) 80%, transparent), transparent),
-    linear-gradient(var(--sky), var(--shallows));
-}
-.mobile-intro .mobile-stores a { background: var(--whale-ink); color: var(--sky); }
-@media (min-width: 50rem) {
-  .mobile-intro {
-    --glow: 38% 64% at 73% 52%;
-    display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: min(4vw, 4rem);
-    min-height: calc(100svh - 4rem);
-    padding: 3rem max(6vw, (100vw - 66.25rem) / 2);
-    text-align: left;
-  }
-  .mobile-intro .mobile-stores { width: min(100%, 22.75rem); flex-wrap: nowrap; }
-  .mobile-intro .mobile-stores a { flex: 1; }
-  .mobile-intro h1 { margin-top: 1.625rem; font-size: clamp(3rem, 5.3vw, 4.875rem); line-height: 1.16; letter-spacing: -.045em; }
-  :lang(zh-CN) .mobile-intro h1 { max-width: 5.5em; }
-  .mobile-intro .mobile-device { margin: 0 auto; max-width: min(32vw, clamp(16.75rem, 39svh, 21.625rem)); transform: rotate(5deg); }
-}
 .tide-story { --fluke-size: min(44vw, 68vh, 42rem); position: relative; isolation: isolate; scroll-margin-top: 4rem; }
 .tide-story section > div:not([aria-hidden]) { position: relative; z-index: 2; }
 .tide-story section[id] { border-top: 0; }

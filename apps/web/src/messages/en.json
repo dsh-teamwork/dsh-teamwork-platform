@@ -171,30 +171,12 @@
       "plugin": "DSH plugin",
       "pluginHint": "Use team models and skills in DSH",
       "mobile": "Mobile app",
-      "mobileHint": "Available on iOS and Android",
       "community": "Open-source community",
       "communityHint": "Browse code and report issues on GitHub",
       "hosting": "Self-hosting guide",
       "hostingHint": "Run the community edition on your server",
       "communityEdition": "Community edition",
       "docs": "Docs"
-    },
-    "mobilePage": {
-      "title": "Keep working away from your desk",
-      "description": "Start tasks, check progress and approve actions from your phone. DSH keeps running on your computer with the same files and tools.",
-      "guide": "See how to pair your phone",
-      "explore": "Explore the app",
-      "features": "See what’s running and what needs you",
-      "search": { "title": "Find a session fast", "body": "Search by keyword. Long-press to pin frequent sessions, rename them or archive completed work." },
-      "setup": "Getting started",
-      "connect": "Connect your phone to your computer",
-      "install": { "title": "Use the same account", "body": "Install the Teamwork plugin on your computer and sign in on both devices. If you self-host, enter your server address in the app first." },
-      "pair": { "title": "Scan the QR code", "body": "On your computer, open Remote access and choose Pair new device. Scan the code with the mobile app." },
-      "verify": { "title": "Compare security codes", "body": "If the codes match, confirm pairing on your computer. Communication between paired devices is end-to-end encrypted." },
-      "pluginGuide": "Install the desktop plugin",
-      "download": "Download DSH Teamwork",
-      "reply": { "title": "Pick up a session", "body": "Open a running task to see how far DSH has got. Send a follow-up in the same conversation to change direction." },
-      "approve": { "title": "Review requests", "body": "When DSH asks to run a command, expand the details on your phone before you allow or deny it." }
     },
     "shift": {
       "depth": "−5 m",
@@ -219,7 +201,6 @@
       "phone": {
         "title": "Mobile app",
         "platformsLabel": "Supported platforms",
-        "storeSearch": "Search your app store for <strong>{appName}</strong>",
         "alt": "The phone app's session list, one session waiting for an approval",
         "description": "Connect to your computer to check progress, send messages, and handle approvals."
       }
