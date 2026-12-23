@@ -6,7 +6,8 @@
     "dev": "node scripts/dev.mjs",
     "lint": "node scripts/lint.mjs",
     "test": "go test -timeout 20m ./...",
-    "build": "node scripts/embed.mjs && go build -trimpath -o dist/dsh-teamwork ./cmd/dsh-teamwork",
+    "embed": "node scripts/embed.mjs",
+    "build": "go build -trimpath -o dist/dsh-teamwork ./cmd/dsh-teamwork",
     "db:drift": "node scripts/drift.mjs"
   },
   "devDependencies": {

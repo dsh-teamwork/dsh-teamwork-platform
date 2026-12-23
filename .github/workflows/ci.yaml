@@ -1,7 +1,7 @@
 name: CI
 
-# CI runs on a merge into main, on every pull request and on demand. Every step
-# of `build` is the same gate `.husky/pre-push` can run before a branch leaves
+# CI runs on a merge into main, on every pull request and on demand. The jobs
+# together run the gate `.husky/pre-push` can run before a branch leaves
 # the machine; a pull request runs it, because a contributor's machine is not
 # ours to trust, and the open edition's hook skips it unless PUSH_GATE=1. A push to a feature branch alone runs nothing. A private
 # edition (this file is shared with it) skips pull requests: its minutes are
@@ -18,11 +18,101 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    if: >-
+  # Split by package so each suite still runs with its original databases.
+  # Compile the release binaries here while the other runner vets and tests
+  # the same sources against the embedded assets, without linking them first.
+  checks:
+    if: &enabled >-
       github.event_name != 'pull_request' || !github.event.repository.private ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        contains(github.event.pull_request.title, '[full ci]'))
+    runs-on: ubuntu-latest
+    env:
+      TURBO_RUN_SUMMARY: "true"
+      CACHE_SCOPE: client
+    steps:
+      - uses: actions/checkout@v4
+      # The version lives in `.nvmrc` — one Node for CI and a contributor's
+      # shell. server/Dockerfile names the same version; a bump changes both.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: pnpm
+
+      # The closed edition only: every open path must equal the community
+      # edition it last merged (docs/tech/community-edition.md).
+      - name: Edition boundary
+        if: hashFiles('premium/scripts/lint-edition.mjs') != ''
+        run: node premium/scripts/lint-edition.mjs
+
+      # Include go.mod to separate release objects from the integration cache.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: |
+            server/go.mod
+            server/go.sum
+            premium/server/go.sum
+
+      - name: Install node modules
+        run: pnpm install --frozen-lockfile
+
+      - &cache
+        name: Turbo cache
+        uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-pruned-${{ env.CACHE_SCOPE }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-pruned-${{ env.CACHE_SCOPE }}-${{ runner.os }}-
+
+      - name: Type check
+        run: pnpm tsc --filter='!@dsh-teamwork/*-server'
+
+      - name: Language check
+        run: pnpm lint:lang
+
+      - name: Docs check
+        run: pnpm lint:docs
+
+      - name: Icons check
+        run: pnpm assets:icons --check
+
+      - name: Client lint
+        run: pnpm lint --filter='!@dsh-teamwork/*-server'
+
+      - name: Client tests
+        run: pnpm test --filter='!@dsh-teamwork/*-server'
+
+      - name: Build
+        run: pnpm build
+
+      # Turbo never deletes a cache entry, so without this every run saves
+      # all earlier runs' entries plus its own (two Go binaries and the built
+      # consoles, about 90 MB per merge), and the archive only grows. Keep the
+      # entries this run's turbo invocations hit or wrote, by the hashes their
+      # run summaries name; the post-job save then stores one run's worth.
+      - &prune
+        name: Prune the Turbo cache
+        run: |
+          node -e '
+            const fs = require("fs");
+            const used = new Set();
+            for (const f of fs.readdirSync(".turbo/runs"))
+              for (const task of JSON.parse(fs.readFileSync(`.turbo/runs/${f}`, "utf8")).tasks) used.add(task.hash);
+            for (const f of fs.readdirSync(".turbo/cache"))
+              if (!used.has(f.split(/[-.]/)[0])) fs.rmSync(`.turbo/cache/${f}`);
+          '
+          du -sh .turbo/cache
+
+  integration:
+    if: *enabled
+    strategy:
+      fail-fast: false
+      matrix:
+        # Only Platform runs the open Go suite. Leave fewer tests on the
+        # runner that also handles migration replay and plugin revisions.
+        suite: ${{ fromJSON(github.repository == 'dsh-teamwork/dsh-teamwork-platform' && '["first","rest"]' || '["all"]') }}
     runs-on: ubuntu-latest
 
     # Keep MySQL for the open relay integration even in a closed edition.
@@ -68,6 +158,7 @@ jobs:
       # Every turbo run writes .turbo/runs/<id>.json, naming each task's hash;
       # the last step keeps only those entries in the cache.
       TURBO_RUN_SUMMARY: "true"
+      CACHE_SCOPE: ${{ matrix.suite }}
 
     steps:
       - uses: actions/checkout@v4
@@ -79,14 +170,9 @@ jobs:
           node-version-file: ".nvmrc"
           cache: pnpm
 
-      # The closed edition only: every open path must equal the community
-      # edition it last merged (docs/tech/community-edition.md).
-      - name: Edition boundary
-        if: hashFiles('premium/scripts/lint-edition.mjs') != ''
-        run: node premium/scripts/lint-edition.mjs
-
       # Resolve once. A missing branch is fine, a failed lookup must stop CI.
       - name: Resolve plugin revisions
+        if: matrix.suite != 'first'
         id: plugin
         run: |
           baseline=136c696afd02a75fc85816831ef3910d92296686
@@ -110,58 +196,45 @@ jobs:
 
       # A closed edition (where premium/ exists) leaves out the open server's
       # suites: its open files equal the community edition's (the edition
-      # boundary below), whose CI ran them on all three databases. It runs
+      # boundary in checks), whose CI ran them on all three databases. It runs
       # its own on supported dialects. OPEN_SUITES is empty here.
       - name: Edition
         run: |
           if [ -d premium ]; then echo 'OPEN_SUITES=--filter=!@dsh-teamwork/go-server' >> "$GITHUB_ENV"; fi
 
-      # Turbo's own cache, carried between runs. The key is unique per run on
-      # purpose: a hit on the primary key skips the post-job save and freezes
-      # the cache at whichever run wrote it first; `restore-keys` is what
-      # actually matches, and takes the most recent entry. The last step,
-      # "Prune the Turbo cache", keeps it to one run's entries. The `pruned`
-      # prefix keeps the entries saved before that step existed from ever
-      # being restored: they had grown to several gigabytes, and restoring one
-      # took the runner down inside this step.
-      - name: Turbo cache
-        uses: actions/cache@v4
-        with:
-          path: .turbo/cache
-          key: turbo-pruned-${{ runner.os }}-${{ github.sha }}
-          restore-keys: turbo-pruned-${{ runner.os }}-
-
-      - name: Type check
-        run: pnpm tsc
-
-      - name: Language check
-        run: pnpm lint:lang
-
-      - name: Docs check
-        run: pnpm lint:docs
-
-      - name: Icons check
-        run: pnpm assets:icons --check
+      - *cache
 
       - name: Lint
-        run: pnpm lint
+        if: matrix.suite != 'first'
+        run: pnpm lint --filter='@dsh-teamwork/*-server'
 
       # Replays every migration into a scratch database of each dialect and
       # compares the result with the ent schema, so a schema change no
       # migration holds cannot land unnoticed.
       - name: Migration drift
+        if: matrix.suite != 'first'
         run: |
           PGPASSWORD=postgres_password psql -h localhost -U postgres -c 'CREATE DATABASE go_drift'
           mysql -h 127.0.0.1 -uroot -pmysql_password -e 'CREATE DATABASE go_drift'
           pnpm db:drift $OPEN_SUITES
 
       - name: Test
-        run: pnpm test $OPEN_SUITES
-
-      - name: Build
-        run: pnpm build
+        # A single top-level pattern and its complement cover every package,
+        # including new tests, examples and fuzz seeds. Subtests stay together.
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          pattern='^Test[A-N]'
+          case "$SUITE" in
+            first) export GOFLAGS="-run=$pattern" ;;
+            rest) export GOFLAGS="-skip=$pattern" ;;
+            all) ;;
+            *) exit 1 ;;
+          esac
+          pnpm test --filter='@dsh-teamwork/*-server' $OPEN_SUITES
 
       - name: Check out the compatible plugin
+        if: matrix.suite != 'first'
         uses: actions/checkout@v4
         with:
           repository: dsh-teamwork/dsh-teamwork
@@ -169,7 +242,7 @@ jobs:
           path: _plugin
 
       - name: Check out the current plugin
-        if: steps.plugin.outputs.main != steps.plugin.outputs.baseline
+        if: matrix.suite != 'first' && steps.plugin.outputs.main != steps.plugin.outputs.baseline
         uses: actions/checkout@v4
         with:
           repository: dsh-teamwork/dsh-teamwork
@@ -177,7 +250,7 @@ jobs:
           path: _plugin-main
 
       - name: Check out the matching plugin branch
-        if: steps.plugin.outputs.branch != ''
+        if: matrix.suite != 'first' && steps.plugin.outputs.branch != ''
         uses: actions/checkout@v4
         with:
           repository: dsh-teamwork/dsh-teamwork
@@ -185,6 +258,7 @@ jobs:
           path: _plugin-branch
 
       - name: Plugin end to end
+        if: matrix.suite != 'first'
         run: |
           [ -n "$OPEN_SUITES" ] || npm install -g opencode-ai@1.19.6
           plugins=(_plugin)
@@ -202,22 +276,28 @@ jobs:
           CURRENT: ${{ steps.plugin.outputs.main != steps.plugin.outputs.baseline && steps.plugin.outputs.main || '' }}
           MATCH: ${{ steps.plugin.outputs.branch }}
 
-      # Turbo never deletes a cache entry, so without this every run saves
-      # all earlier runs' entries plus its own (two Go binaries and the built
-      # consoles, about 90 MB per merge), and the archive only grows. Keep the
-      # entries this run's turbo invocations hit or wrote, by the hashes their
-      # run summaries name; the post-job save then stores one run's worth.
-      - name: Prune the Turbo cache
+      - *prune
+
+  # Keep one required check, including on failure of a prerequisite.
+  build:
+    needs: [checks, integration, pack, self-host]
+    if: >-
+      always() && !cancelled() && needs.checks.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all applicable jobs
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          INTEGRATION: ${{ needs.integration.result }}
+          PACK: ${{ needs.pack.result }}
+          SELF_HOST: ${{ needs.self-host.result }}
         run: |
-          node -e '
-            const fs = require("fs");
-            const used = new Set();
-            for (const f of fs.readdirSync(".turbo/runs"))
-              for (const task of JSON.parse(fs.readFileSync(`.turbo/runs/${f}`, "utf8")).tasks) used.add(task.hash);
-            for (const f of fs.readdirSync(".turbo/cache"))
-              if (!used.has(f.split(/[-.]/)[0])) fs.rmSync(`.turbo/cache/${f}`);
-          '
-          du -sh .turbo/cache
+          test "$CHECKS" = success
+          test "$INTEGRATION" = success
+          if [[ "$GITHUB_REPOSITORY" == dsh-teamwork/dsh-teamwork-platform ]]; then
+            test "$PACK" = success
+            test "$SELF_HOST" = success
+          fi
 
   # The release, packed exactly as the release workflow packs it: five
   # binaries, their npm packages and the launcher (server/scripts/pack.mjs).

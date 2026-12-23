@@ -10,20 +10,25 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
-    // Every Go task compiles the embedded console. The server's build copies
-    // the built console in (server/scripts/embed.mjs) and keeps the copy as an
-    // output, so a cache hit restores it; lint and test wait for that build
-    // rather than copying it themselves.
-    "@dsh-teamwork/go-server#build": {
+    // One writer for the embedded consoles. Vet and tests need the assets,
+    // but do not need the linked production binary.
+    "@dsh-teamwork/go-server#embed": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", "internal/web/dist/**", "manage/dist/**"]
+      "inputs": ["scripts/embed.mjs"],
+      "outputs": ["internal/web/dist/**", "manage/dist/**"]
+    },
+    "@dsh-teamwork/go-server#build": {
+      "dependsOn": ["embed"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*_test.go", "!e2e/**"],
+      "outputs": ["dist/**"]
     },
     "@dsh-teamwork/go-server#lint": {
-      "dependsOn": ["build"],
+      "dependsOn": ["embed"],
       "outputs": []
     },
     "@dsh-teamwork/go-server#test": {
-      "dependsOn": ["build"],
+      "dependsOn": ["embed"],
+      "env": ["GOFLAGS", "TEST_POSTGRES_URL", "TEST_MYSQL_URL"],
       "outputs": []
     },
     // The console reads LEGAL_DIR at build: /privacy and /terms are rendered
@@ -52,11 +57,6 @@
       "outputs": []
     }
   },
-  // turbo runs every task in strict env mode: a variable not named here never
-  // reaches the task. The Go server's suites run on Postgres and MySQL where
-  // these name a server (server/internal/testdb), so they change what a test
-  // proves and belong in every cache key.
-  "globalEnv": ["TEST_POSTGRES_URL", "TEST_MYSQL_URL"],
   // Read by db:drift and the Go toolchain but not part of any result, so
   // passed through rather than hashed.
   "globalPassThroughEnv": ["MIGRATE_DEV_POSTGRES", "MIGRATE_DEV_MYSQL", "GOPATH", "GOCACHE", "GOMODCACHE"],

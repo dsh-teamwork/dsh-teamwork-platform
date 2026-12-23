@@ -238,7 +238,7 @@ pnpm dev:setup        # Postgres 16 and MySQL 8.4 for the Go suites (dev/); the
                       #   pre-push hook reads the same way (PUSH_GATE too)
 pnpm dev:stop | dev:clean    # stop them; clean also drops their volumes
 
-pnpm tsc              # the gate, in CI's order: tsc → lint:lang → lint:docs →
+pnpm tsc              # the gate, locally in order: tsc → lint:lang → lint:docs →
 pnpm lint:lang        #   assets:icons --check → lint → db:drift → test → build.
 pnpm lint:docs        #   The husky pre-push hook runs all eight, plus the
                       #   plugin's end-to-end test and, where premium/ exists,
@@ -299,7 +299,7 @@ title. Other private PRs rely on the pre-push gate, which there refuses to
 push unless `TEST_POSTGRES_URL` and `MIGRATE_DEV_POSTGRES` are set and the
 plugin's checkout is built, so nothing in it can skip. An edition's gate leaves
 out the open server's own Go tests, drift check and end-to-end test: its open
-files equal the community edition's, whose CI ran them on all three databases. All jobs use Linux, and a newer run cancels an
+files equal the community edition's, whose CI ran them on all three databases. The checks job runs client checks and builds all packages. The integration job runs Go checks and plugin tests in parallel with it. Platform splits the Go tests by top-level name with complementary run and skip filters. The build job requires both and the applicable distribution jobs. All jobs use Linux, and a newer run cancels an
 older run for the same pull request or branch. The Platform repository also
 packs the release and runs it with `npx` in the same job, and has a `self-host`
 job that builds `server/Dockerfile` and starts `compose.yaml`; downstream
