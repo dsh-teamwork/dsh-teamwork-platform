@@ -12,19 +12,19 @@ the spaces its member may read, and cites the document its answer rests on.
 
 ## Find a document
 
-- Search the documents you can read on the **Knowledge** home. Find proposals
-  to review, your spaces and recent updates. Mentions are not review requests.
+- Search documents at the top of **Knowledge**, or open a space from its card. Each card shows the document count. The recent updates table shows who last edited each document, its space, version and update time.
+- Check mentions and track your proposals below the cards. When proposals need your review, the review link shows how many.
 - A space, listed under Knowledge in the sidebar, opens its own folders and
   documents. The search button beside **Documents** finds a title, and
   the words in one.
 - A folder's menu opens it as a table: each document with its owner,
   status, tags and summary, to filter and sort.
 
-![A space with its description, folders, documents and Ask assistant action](/docs-media/en/knowledge-space.webp)
+![A space with its description, folders, documents and Ask my DSH action](/docs-media/en/knowledge-space.webp)
 
 ## Write and edit
 
-![Ask assistant and Start a loop in the document header](/docs-media/en/knowledge-editor.webp)
+![Ask my DSH and Start a loop in the document header](/docs-media/en/knowledge-editor.webp)
 
 If you edit the space, a document opens ready to write in: click into the
 text. **New document** in a space starts one, from one of its templates when the
@@ -68,25 +68,26 @@ screen to compare with theirs.
 
 ## Ask privately or involve a teammate
 
-Choose **Ask assistant** in a space to ask “Where is the refund policy?”
+The sidebar starts closed. The outline stays with the document as you scroll and hides when you open **Details** or **Related loops**.
+
+Choose **Ask my DSH** in a space to ask “Where is the refund policy?”
 To check a particular clause, open the document and ask about the whole
 version or select up to 500 characters of saved text first.
 
-- **Ask assistant:** open a draft in your own DSH. Check the question, version
-  and quote before sending. Where available, you can also ask the team
-  assistant privately. Neither option notifies teammates or starts a loop.
+- **Ask my DSH:** open a draft in your own DSH. Check the question, version
+  and quote before sending. Teams with Cloud DSH see **Ask AI assistant** instead. This opens the assistant with an unsent draft. Neither option notifies teammates or starts a loop.
 - **Start a loop:** check the title, quote and recipients. The space owner is
   suggested unless that's you; in that case choose a teammate. Preview and
   confirm to send. Discuss it in the [loop](/docs/loops). Changing the document
   still follows the space's review rules.
-- **Related loops:** find the loops that involve you. Follow a citation back
+- **Related loops:** open a loop by clicking its card. Follow a citation back
   to the version it names. A passage is highlighted only if the words match at
   that location. Readers still need access to the source. Keep restricted text
   out of the title and request: everyone in the loop can see what you type.
 
 ## Version history
 
-- **History** lists every version with its author and note, compares each with
+- Open **Details** in the sidebar. **Compare** shows differences in the document area without changing the toolbar or sidebar. Choose **Back to document** to return. **History** lists every version with its author and note, compares each with
   the one before, and lets an editor restore one as a new version.
 - **Archive** takes a document out of the tree and search; its link still opens
   read only, and an editor can restore it.
@@ -101,8 +102,7 @@ has since changed is stale; propose again on the current one.
 
 ## What your agent does with knowledge
 
-Your agent in DSH can search its synced, read-only copy and look up other
-documents you may read on the server. Ask it
+Your agent in DSH searches and reads documents online, within your access to the current team. Ask it
 to record something and it writes too:
 
 - In a space set to **Saved directly** (the default), an approved change can be

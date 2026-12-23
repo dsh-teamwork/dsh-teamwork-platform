@@ -186,7 +186,7 @@ export interface EditionArtifacts {
    * Wraps every frame that shows a version, beside a conversation and on the stage: it renders `children`, the
    * frame, where the frame goes, and reaches the page through `frame` (its runtime's port, ADR 0111). Anything it
    * draws over the page it positions itself; the frame keeps the layout it was given. On the stage, where the rail
-   * is, `openTab` opens the rail at one of the edition's own tabs and `reload` reads the artifact again, so a version
+   * is, `openTab` opens the rail at the related loops tab and `reload` reads the artifact again, so a version
    * added meanwhile is shown; beside a conversation both are unset.
    */
   frame?: ComponentType<ArtifactSlotProps & {
@@ -195,18 +195,12 @@ export interface EditionArtifacts {
     reload?: () => void;
     children: ReactNode;
   }>;
-  /** Tabs in the stage's rail, after the open one; with none the rail has no tabs. */
-  useRail?: (props: { teamId: string; artifactId: string }) => readonly ArtifactRailTab[];
+  /** Locate the selected citation inside an interactive frame. */
+  useLoopFocus?: (props: { teamId: string; artifactId: string; version: number; subject?: Schemas['LoopSubject'] | null }) => (() => void) | undefined | void;
   /** Additional detail for the displayed version. */
   details?: ComponentType<ArtifactSlotProps>;
   /** Drawn in the stage's header, before its own buttons. */
   header?: ComponentType<ArtifactSlotProps & { openTab: (id: string) => void }>;
-}
-
-export interface ArtifactRailTab {
-  id: string;
-  labels: Record<Locale, string>;
-  element: ComponentType<ArtifactSlotProps>;
 }
 
 let artifacts: EditionArtifacts = {};
@@ -217,15 +211,11 @@ export function setEditionArtifacts(value: EditionArtifacts | undefined) {
   artifacts = value ?? {};
 }
 
-export interface KnowledgeAskProps {
-  teamId: string;
-  source: { type: 'space'; id: string } | { type: 'document'; id: string; version: number; quote?: string; anchor?: string };
-  note: string;
-}
-
-let knowledgeAsk: ComponentType<KnowledgeAskProps> | undefined;
-export const editionKnowledgeAsk = () => knowledgeAsk;
-export function setEditionKnowledgeAsk(value: ComponentType<KnowledgeAskProps> | undefined) { knowledgeAsk = value; }
+export type PageSource = { type: 'space'; id: string } | (Schemas['LoopSubject'] & { version: number });
+export type PageAssistant = (source: PageSource, title: string, context: string) => void;
+let pageAssistant: ((teamId: string) => PageAssistant | undefined) | undefined;
+export const editionPageAssistant = () => pageAssistant;
+export function setEditionPageAssistant(value: typeof pageAssistant) { pageAssistant = value; }
 
 export interface LoopAskProps {
   teamId: string;

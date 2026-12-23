@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-18
+> **Status:** Current · **Updated:** 2026-12-22
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -47,8 +47,8 @@ is a layered sea and which versions were turned down is
   stalk is hidden by painting order: no strokes, masks, clip paths or
   opacity. Edit the geometry, not the effects.
 - **The plate is part of the mark.** The sea is drawn edge to edge, so the mark
-  is never shown without its plate and never recoloured. There is no
-  monochrome or plate-less variant.
+  is never shown without its plate. The logo keeps its colours. Only the
+  plugin entry uses the neutral sidebar glyph with paths from `assets:icons`.
 - **Small sizes.** It is the same picture at every size; at 16 px the swell
   bands blur into the deep sea and it still reads as a fluke rising from water.
 - **What it must not become.** A fluke above short, centred, shrinking lines
@@ -436,9 +436,9 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
 - **The landing page's first screen is what the product is and how to start.**
   The title, one sentence, the plugin to copy and the install guide sit
   above the waterline; an edition with a community links that there in the
-  guide's place, where a newcomer stuck installing looks for help. Everything in the header but the mark sits at the right: three links,
-  Community edition (behind GitHub's mark, to the editions table's open
-  row), the hosted service's page where an edition has one, and Docs, then
+  guide's place, where a newcomer stuck installing looks for help. At the right are Product overview
+  (clients, cloud and community editions on the left, core feature guides on the right),
+  Docs, Plans and pricing (the editions table), and the hosted service's page where available, then
   the language, the theme switch and *Create a team*. The dive link at
   the lower right scrolls to the team overview at −5 m. The overview asks
   how the whole team can make the most of DSH and introduces access,

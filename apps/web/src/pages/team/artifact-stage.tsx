@@ -6,11 +6,11 @@
  * read it. Changes are asked of an agent, never made here, so the way back to the session stays with the provenance.
  */
 
-import { ArrowLeft, ChevronDown, Columns2, Copy, ExternalLink, Lock, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
+import { Archive, ArrowLeft, RotateCcw, ChevronDown, Columns2, Copy, ExternalLink, Lock, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { useFormatter, useLocale, useTranslations } from 'use-intl';
+import { useFormatter, useTranslations } from 'use-intl';
 
 import { ArchivedBadge, ArchivedNotice } from '@/components/archive';
 import { confirmAction } from '@/components/confirm';
@@ -20,12 +20,13 @@ import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { api, ApiError, type Schemas } from '@/lib/api';
 import { editionArtifacts } from '@/lib/edition';
-import { isLocale } from '@/lib/locale';
 import { useSessionLink } from '@/lib/session-link';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
 import { ArtifactActivity } from './artifacts-deleted';
+import { ActionMenu, type ActionMenuItem } from './knowledge/shared';
+import { RelatedLoops, usePageLoops } from './knowledge/collaboration';
 import { ArtifactActions } from './loops';
 import { useTeam } from './layout';
 
@@ -55,16 +56,18 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const [chosen, setChosen] = useState<number | undefined>(() => Number(params.get('version')) || undefined);
   const [against, setAgainst] = useState<number | null>(null);
   const edition = editionArtifacts();
-  const [tab, setTab] = useState<string | null>(() => edition.useRail && params.has('loop') ? 'loops' : params.get('tab'));
-  const [rail, setRail] = useState(!!tab);
+  const related = useTranslations('team.knowledge.collaboration');
+  const selected = params.get('loop');
+  const initialTab = params.get('tab');
+  const [tab, setTab] = useState<string | null>(selected || initialTab === 'loops' ? 'loops' : null);
+  const [rail, setRail] = useState(!!tab || initialTab === 'people' || initialTab === 'details');
   const showTab = (id: string) => { setRail(true); setTab(id); };
-  const useRail = edition.useRail ?? emptyRail;
-  const tabs = useRail({ teamId: team.id, artifactId });
-  const intl = useLocale();
-  const locale = isLocale(intl) ? intl : 'en';
   const [sharing, setSharing] = useState(false);
   const [acting, setActing] = useState(false);
   const shown = artifact?.versions.find(v => v.number === chosen)?.number ?? artifact?.currentVersion;
+  const list = usePageLoops(team.id, artifactId, selected, rail && tab === 'loops', 'artifact');
+  const useFocus = edition.useLoopFocus ?? noFocus;
+  const refocus = useFocus({ teamId: team.id, artifactId, version: shown ?? 0, subject: list.subject });
   const view = useArtifactView(base, shown);
   const version = artifact?.versions.find((v) => v.number === shown);
   const session = useSessionLink(team.id, me, version);
@@ -101,20 +104,47 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   if (!artifact || !shown) return <p className="px-4 py-6 text-sm text-muted-foreground md:px-8">{t('loading')}</p>;
 
   const page = `${window.location.origin}/teams/${team.id}/artifacts/${artifactId}`;
-  const openTab = tabs.find((r) => r.id === tab);
+
   // An archived artifact is read-only to everyone; its owner and the admins may only restore it or delete it for good.
   const live = !artifact.archived;
   const manages = artifact.access !== 'reader';
   const archived = `teams/${encodeURIComponent(team.id)}/artifacts/deleted/${encodeURIComponent(artifactId)}`;
   const confirmPermanent = async (path: string) => (await confirmAction(t('deleteConfirm', { title: artifact.title }), { destructive: true, action: t('delete') }))
     && void act(() => api(`${path}?revision=${encodeURIComponent(artifact.revision)}`, { method: 'DELETE' }), true);
+  const items: ActionMenuItem[] = [
+    { label: t('copyLink'), icon: <Copy className="size-4" aria-hidden />, onSelect: async () => {
+      try {
+        await navigator.clipboard.writeText(page);
+        toast.success(t('copied'));
+      } catch { toast.error(t('copyFailed')); }
+    } },
+    { label: t('openTab'), icon: <ExternalLink className="size-4" aria-hidden />, disabled: !view.url,
+      onSelect: () => { if (view.url) window.open(view.url, '_blank', 'noopener,noreferrer'); } },
+  ];
+  if (manages) {
+    items.push(live ? {
+      label: t('archive'), icon: <Archive className="size-4" aria-hidden />, disabled: acting,
+      onSelect: () => void act(async () => {
+        await api(`${base}/archive`, { method: 'POST' });
+        toast.success(t('archived', { title: artifact.title }), { action: {
+          label: t('undo'), onClick: () => void api(`${archived}/restore`, { method: 'POST' }).then(() => onChanged(false), (error) => toast.error(word(error))),
+        } });
+      }, true),
+    } : {
+      label: t('deleted.restore'), icon: <RotateCcw className="size-4" aria-hidden />, disabled: acting,
+      onSelect: () => void act(() => api(`${archived}/restore`, { method: 'POST' })),
+    }, {
+      label: t('delete'), icon: <Trash2 className="size-4" aria-hidden />, disabled: acting, destructive: true,
+      onSelect: () => void confirmPermanent(live ? `teams/${encodeURIComponent(team.id)}/artifacts/permanent/${encodeURIComponent(artifactId)}` : archived),
+    });
+  }
   const SharingIcon = artifact.sharing === 'private' ? Lock : artifact.sharing === 'members' ? Users : UsersRound;
   const sharingNow = artifact.sharing === 'members' && artifact.members.length > 0
     ? `${t('shareDialog.members.label')} · ${artifact.members.length}`
     : t(`shareDialog.${artifact.sharing}.label`);
   return (
     <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 md:px-4">
+      <header className="relative flex flex-wrap items-center gap-2 border-b py-2.5 pr-12 pl-3 md:pr-14 md:pl-4">
         {backLink}
         <span className="h-5 w-px bg-border" aria-hidden />
         {live && artifact.access === 'owner' ? (
@@ -131,7 +161,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {edition.header ? <edition.header teamId={team.id} artifact={artifact} version={shown} openTab={showTab} />
-            : live && <ArtifactActions teamId={team.id} id={artifact.id} version={shown} />}
+            : live && <ArtifactActions teamId={team.id} id={artifact.id} version={shown} title={artifact.title} />}
           {live && manages && (
             // The button says who reads it now; clicking it changes that (an admin only narrows it).
             <Button
@@ -147,24 +177,15 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
               <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
             </Button>
           )}
-          <Button variant="outline" size="sm" aria-label={t('copyLink')} title={t('copyLink')} onClick={() => void navigator.clipboard.writeText(page).then(() => toast.success(t('copied')))}>
-            <Copy className="size-4" aria-hidden />
-          </Button>
-          <Button variant="outline" size="sm" aria-label={t('openTab')} title={t('openTab')} disabled={!view.url} onClick={() => view.url && window.open(view.url, '_blank', 'noopener,noreferrer')}>
-            <ExternalLink className="size-4" aria-hidden />
-          </Button>
           <Button variant="ghost" size="sm" aria-pressed={rail} aria-label={rail ? t('hideRail') : t('showRail')} title={rail ? t('hideRail') : t('showRail')} onClick={() => setRail(!rail)}>
             {rail ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRightOpen className="size-4" aria-hidden />}
           </Button>
         </div>
+        <ActionMenu label={t('moreActions')} items={items} className="absolute top-2.5 right-3 size-8 md:right-4" />
       </header>
       {!live && (
         <div className="px-4 pt-3 md:px-6">
-          <ArchivedNotice
-            busy={acting}
-            onRestore={manages ? () => void act(() => api(`${archived}/restore`, { method: 'POST' })) : undefined}
-            onDelete={manages ? () => void confirmPermanent(archived) : undefined}
-          />
+          <ArchivedNotice />
         </div>
       )}
       <div className="flex min-h-0 flex-1 flex-wrap">
@@ -194,29 +215,26 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
           )}
         </div>
         {rail && (
-          <aside aria-label={t('provenance')} className="flex w-full flex-col gap-7 border-l bg-background p-5 text-sm md:w-80 md:shrink-0 lg:w-96">
-            {tabs.length ? (
-              // An edition's tabs follow the open one, which is everything below; a tab it no longer has falls back to it.
-              <div role="tablist" className="-mx-5 -mt-5 flex shrink-0 gap-1 overflow-x-auto border-b px-3">
-                {[{ id: null, label: t('details') }, ...tabs.map((r) => ({ id: r.id, label: r.labels[locale] }))].map((r) => (
+          <aside aria-label={t('details')} className="relative order-first flex max-h-[65dvh] w-full flex-col gap-5 overflow-y-auto border-b bg-background p-5 text-sm min-[944px]:order-last min-[944px]:max-h-[calc(100dvh-4rem)] min-[944px]:w-80 min-[944px]:shrink-0 min-[944px]:border-b-0 min-[944px]:border-l lg:w-96">
+              <div role="tablist" className="sticky -top-5 z-10 -mx-5 -mt-5 flex shrink-0 gap-5 overflow-x-auto border-b bg-background px-4">
+                {[{ id: null, label: t('details') }, { id: 'loops', label: related('related') }].map((r) => (
                   <button
                     key={r.id ?? ''}
                     type="button"
                     role="tab"
-                    ref={r.id === (openTab?.id ?? null) ? revealTab : undefined}
-                    aria-selected={openTab?.id === r.id || (!openTab && r.id === null)}
+                    ref={r.id === tab ? revealTab : undefined}
+                    aria-selected={tab === r.id}
                     onClick={() => setTab(r.id)}
                     className={cn(
-                      'shrink-0 border-b-2 px-2 py-2.5 text-sm whitespace-nowrap',
-                      openTab?.id === r.id || (!openTab && r.id === null) ? 'border-brand text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+                      'shrink-0 border-b-2 py-3 text-sm font-medium whitespace-nowrap',
+                      tab === r.id ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
                     )}
                   >
                     {r.label}
                   </button>
                 ))}
               </div>
-            ) : null}
-            {openTab ? <openTab.element teamId={team.id} artifact={artifact} version={shown} /> : <>
+            {tab === 'loops' ? <RelatedLoops list={list} source={{ type: 'artifact', id: artifact.id, version: shown }} archived={!live} onRefocus={refocus || undefined} /> : <>
             {version && (
               <section className="flex flex-col gap-3">
                 <h2 className="text-xs font-medium text-muted-foreground">{t('provenance')}</h2>
@@ -267,24 +285,6 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
               <p className="text-xs leading-relaxed text-muted-foreground">{t('readersNote')}</p>
             </section>
             <ArtifactActivity key={`${artifact.title}/${artifact.sharing}/${artifact.members.length}/${artifact.currentVersion}`} base={base} />
-            {live && manages && (
-              <div className="mt-auto">
-                <Button size="sm" variant="ghost" disabled={acting} onClick={() => void act(async () => {
-                  await api(`${base}/archive`, { method: 'POST' });
-                  toast.success(t('archived', { title: artifact.title }), { action: { label: t('undo'), onClick: () => void api(`${archived}/restore`, { method: 'POST' }).then(() => onChanged(false), (error) => toast.error(word(error))) } });
-                }, true)}>{t('archive')}</Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive"
-                  disabled={acting}
-                  onClick={() => void confirmPermanent(`teams/${encodeURIComponent(team.id)}/artifacts/permanent/${encodeURIComponent(artifactId)}`)}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                  {t('delete')}
-                </Button>
-              </div>
-            )}
             </>}
           </aside>
         )}
@@ -420,4 +420,5 @@ function VersionRow({ version, current, shown, onShow, onRestore, acting }: {
   );
 }
 
-function emptyRail(): never[] { return []; }
+
+function noFocus() { return undefined; }

@@ -6,13 +6,14 @@
  * no artifact of their own is shown how to have an agent make one, with a sample to open.
  */
 
-import { ArrowLeft, Check, Copy, LayoutGrid, List as ListIcon, MessageSquare, Search } from 'lucide-react';
+import { ArrowLeft, Check, Copy, LayoutGrid, Table2 as ListIcon, MessageSquare, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isNew } from '@dsh-teamwork/shared/attention';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { TeamRow, TeamTable } from '@/components/team/team-table';
 import { Avatar } from '@/components/account';
 import { PAGE_COLUMN } from '@/components/page';
 import { artifactPath, ARTIFACT_ICON, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
@@ -224,32 +225,16 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
           </ul>
         )}
         {shown && shown.length > 0 && layout === 'list' && (
-          <ul aria-busy={listed.stale} className={cn('flex flex-col divide-y transition-opacity', listed.stale && 'opacity-50')}>
-            {shown.map((p) => {
-              const Icon = ARTIFACT_ICON;
-              return (
-                <li key={p.id}>
-                  <Link to={`${base}/${p.id}${suffix}`} className="flex items-center gap-4 rounded-md px-2 py-3.5 hover:bg-accent/50">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      {title(p)}
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1.5">
-                          <Avatar id={p.updatedBy.id} name={p.updatedBy.name} email={p.updatedBy.handle} image={p.updatedBy.image} size="xs" />
-                          <span>{personName(p.updatedBy)}</span>
-                        </span>
-                        <span aria-hidden>·</span><span className="tabular-nums">{t('versionN', { n: p.currentVersion })}</span>
-                        <span aria-hidden>·</span>{p.via ? <span>{t(`via.${p.via}`, { name: personName(p.owner) })}</span> : <SharingBadge sharing={p.sharing} />}
-                      </span>
-                    </span>
-                    <time dateTime={p.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(p.updatedAt), new Date())}</time>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <TeamTable label={t('title')} personLabel={tt('table.editor')} metaLabel={tt('table.sharing')} busy={listed.stale}>
+            {shown.map(p => (
+              <TeamRow key={p.id} to={`${base}/${p.id}${suffix}`} title={title(p)}
+                icon={<ARTIFACT_ICON className="size-4" aria-hidden />} person={p.updatedBy} at={p.updatedAt}
+                meta={<>
+                  <span className="tabular-nums">{t('versionN', { n: p.currentVersion })}</span>
+                  {p.via ? <span>{t(`via.${p.via}`, { name: personName(p.owner) })}</span> : <SharingBadge sharing={p.sharing} />}
+                </>} />
+            ))}
+          </TeamTable>
         )}
         {listed.next && !query && (
           <div className="flex justify-center">

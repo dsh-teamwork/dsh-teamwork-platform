@@ -25,13 +25,15 @@ import { cn } from '@/lib/utils';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
-import { LocaleMenu, ThemeButton } from './controls';
+import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
+
+export const CORE_FEATURES = ['loops', 'artifacts', 'knowledge', 'team-resources', 'cloud-dsh', 'team-agent', 'connectors'] as const;
 
 /** The sidebar: each section's pages, by slug. `index` is `/docs` itself. */
 export const SECTIONS = [
   { key: 'start', pages: ['index', 'install'] },
-  { key: 'use', pages: ['use-in-dsh', 'my-dsh', 'knowledge', 'loops', 'artifacts', 'coding-agents'] },
-  { key: 'admin', pages: ['models', 'team-resources', 'members'] },
+  { key: 'use', pages: ['use-in-dsh', 'my-dsh', ...CORE_FEATURES, 'coding-agents'] },
+  { key: 'admin', pages: ['models', 'members'] },
   { key: 'reference', pages: ['commands'] },
   { key: 'run', pages: ['self-hosting'] },
 ] as const;
@@ -171,9 +173,7 @@ export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; 
             {t('title')}
           </a>
           <ThemeButton label={tc('theme.toggle')} className="ml-auto" />
-          <a href="/teams" className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-            {t('console')}
-          </a>
+          <HeaderAction href="/teams" label={t('console')} />
         </div>
       </header>
 

@@ -1,8 +1,9 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Check, ChevronDown, ExternalLink, Github, MessagesSquare, Signal, UserRound, Wifi } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { BatteryFull, Bot, Boxes, ChevronDown, Cloud, ExternalLink, Github, LibraryBig, MessagesSquare, Plug, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
+import { LoopsIcon } from '@/components/concept-icon';
 import { COMMUNITY_REPO } from '@/components/site-footer';
 import { Button } from '@/components/ui/button';
 import type { EditionCommunity } from '@/lib/edition';
@@ -10,7 +11,9 @@ import type { Locale } from '@/lib/locale';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
-import { LocaleMenu, ThemeButton } from './controls';
+import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
+import { CORE_FEATURES, docPath, loadDoc } from './docs';
+import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
 import { Topology } from './topology';
 import { SeaBed, SeaSurface, WhalePassage, WhalePod } from './sea';
@@ -73,7 +76,7 @@ const STRATA = [
 const PLUGIN = '@dsh-teamwork/dsh-teamwork';
 
 /** The newest DSH release the plugin is verified on; moves with the plugin's dsh-agent dev pin. */
-const DSH_VERSION = '0.2.2-rc.5';
+const DSH_VERSION = '0.3.0-rc.4';
 
 /**
  * DSH's own Plugins sidebar glyph, so the hint shows what the reader will click: `plugin-pinwheel-outline`
@@ -117,9 +120,48 @@ function Shot({ src, alt, width, height, bar }: { src: string; alt: string; widt
   );
 }
 
+function SidebarIcon() {
+  const clip = useId();
+  return (
+    <svg aria-hidden viewBox="0 0 400 400" className="size-full [--plate:#E5E7EB] dark:[--plate:#1F2937]">
+      <defs><clipPath id={clip}><rect x="40" y="40" width="320" height="320" rx="64" /></clipPath></defs>
+      <g clipPath={`url(#${clip})`}>
+        <rect width="400" height="400" fill="var(--plate)" />
+        <g transform="translate(40 40) scale(.8)" fill="currentColor">
+          <path d={paths.mark} />
+          <path d={paths.sea} fill="color-mix(in srgb,var(--plate) 90%,currentColor)" />
+          <path d={paths.surface} />
+          <path d={paths.swell} />
+        </g>
+      </g>
+      <rect x="40" y="40" width="320" height="320" rx="64" fill="none" stroke="currentColor" strokeWidth="24" />
+    </svg>
+  );
+}
+
+function StoreLinks({ label, iconsOnly = false }: { label: string; iconsOnly?: boolean }) {
+  const link = `inline-flex items-center justify-center rounded-md font-medium text-muted-foreground hover:text-foreground focus-visible:text-foreground ${iconsOnly ? 'relative z-10 size-10 lg:size-8 [&>svg]:size-5' : 'min-h-10 gap-1.5 px-2 hover:bg-accent focus-visible:bg-accent lg:min-h-8'}`;
+  return (
+    <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : '-mx-2 flex flex-wrap gap-x-1 text-sm'}>
+      <a href="https://apps.apple.com/app/id6836742245" title="iOS · App Store" target="_blank" rel="noopener noreferrer" className={link}>
+        <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
+          <path d="M16.8 1c.12 2.8-2.2 5.5-4.94 5.33C11.7 3.68 14.2 1.2 16.8 1ZM20.7 8.36c-3.45 2.1-3.35 7.04.65 8.73-1 2.51-2.83 5.91-5.06 5.91-1.5 0-2.28-.99-4.16-.99-1.86 0-2.85.99-4.17.99C5.43 23 2.3 16.8 2.3 12.68c0-3.82 2.56-6.41 5.65-6.41 1.52 0 3.08 1.02 4 1.02 1.04 0 2.69-1.13 4.5-1.13 1.69 0 3.15.72 4.25 2.2Z" />
+        </svg>
+        <span className={iconsOnly ? 'sr-only' : undefined}>iOS</span>{!iconsOnly && <ExternalLink aria-hidden className="size-3" />}
+      </a>
+      <a href="https://play.google.com/store/apps/details?id=com.dshteamwork.app" title="Android · Google Play" target="_blank" rel="noopener noreferrer" className={link}>
+        <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
+          <path d="M3 2.4v19.2L12.6 12zM4.1 1.4l9.5 9.5 3-3L5.4 1.5a2 2 0 0 0-1.3-.1ZM14.7 12l3.2-3.3 3.4 1.9a1.6 1.6 0 0 1 0 2.8l-3.4 1.9zM4.1 22.6l9.5-9.5 3 3-11.2 6.4a2 2 0 0 1-1.3.1Z" />
+        </svg>
+        <span className={iconsOnly ? 'sr-only' : undefined}>Android</span>{!iconsOnly && <ExternalLink aria-hidden className="size-3" />}
+      </a>
+    </div>
+  );
+}
+
 /** The phone app's screen, in a phone frame cut off at the bottom of its panel. */
-function PhoneShot({ src, alt, platformsLabel, storeSearch }: {
-  src: string; alt: string; platformsLabel: string; storeSearch: ReactNode;
+function PhoneShot({ src, alt, platformsLabel }: {
+  src: string; alt: string; platformsLabel: string;
 }) {
   return (
     <div className="flex aspect-[8/5] items-start justify-center gap-4 overflow-hidden rounded-xl border bg-muted px-3 pt-4 sm:gap-6 lg:aspect-auto lg:[contain:size]">
@@ -135,15 +177,7 @@ function PhoneShot({ src, alt, platformsLabel, storeSearch }: {
         <img src={src} alt={alt} width={560} height={953} loading="lazy" className="block w-full" />
       </div>
       <div className="min-w-0 self-center text-xs text-muted-foreground">
-        <ul aria-label={platformsLabel} className="flex flex-col gap-2 font-medium">
-          {['iOS App', 'Android App'].map((platform) => (
-            <li key={platform} className="flex items-center gap-1.5">
-              <Check aria-hidden="true" className="size-3.5 shrink-0 text-foreground" />
-              {platform}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 leading-relaxed">{storeSearch}</p>
+        <StoreLinks label={platformsLabel} />
       </div>
     </div>
   );
@@ -197,7 +231,167 @@ export interface HomeProps {
   workspace?: HomeWorkspace;
 }
 
-export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
+function coreFeatures(locale: Locale) {
+  const { nav } = (locale === 'zh-CN' ? zhCN : en).home;
+  const features = {
+    loops: { Icon: LoopsIcon, hint: nav.loopsHint },
+    artifacts: { Icon: Shapes, hint: nav.artifactsHint },
+    knowledge: { Icon: LibraryBig, hint: nav.knowledgeHint },
+    'team-resources': { Icon: Boxes, hint: nav.resourcesHint },
+    'cloud-dsh': { Icon: Cloud, hint: nav.cloudDshHint },
+    'team-agent': { Icon: Bot, hint: nav.agentHint },
+    connectors: { Icon: Plug, hint: nav.connectorsHint },
+  };
+  return CORE_FEATURES.map((slug) => ({
+    slug, ...features[slug], href: docPath(slug),
+    title: slug === 'team-resources' && locale === 'en' ? nav.assets : loadDoc(locale, slug).title,
+  }));
+}
+
+function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
+  const messages = locale === 'zh-CN' ? zhCN : en;
+  const t = createTranslator({ locale, messages, namespace: 'home' });
+  const tc = createTranslator({ locale, messages, namespace: 'common' });
+  const brandTagline = t('brandTagline');
+  // Signed out, the way in is creating a team: sign-in returns to /teams, where that happens.
+  const start = signedIn ? { href: '/teams', label: messages.docs.console } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
+  const nav = [
+    { href: '/docs', label: t('nav.docs') },
+    { href: '/#self-host', label: t('pricing.title') },
+    ...(workspace?.cloudLink ? [{ href: workspace.cloudLink.href, label: workspace.cloudLink.nav }] : []),
+  ];
+  const menuLink = 'block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent';
+  const menuTitle = 'flex items-center gap-1.5 font-semibold text-foreground';
+  const menuHint = 'mt-1 block text-xs leading-5 text-muted-foreground';
+  const menuHeading = 'mb-1 px-2 text-xs font-medium text-muted-foreground';
+  const products = (
+    <details data-menu="" data-products="" className="group/products relative text-sm">
+      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 hover:text-foreground group-open/products:text-foreground lg:p-0 [&::-webkit-details-marker]:hidden">
+        {t('nav.products')}<ChevronDown aria-hidden className="size-4 group-open/products:rotate-180" />
+      </summary>
+      <div className="lg:absolute lg:left-1/2 lg:w-[42rem] lg:-translate-x-1/2 lg:pt-3 lg:[&:lang(en)]:w-[45.5rem]">
+        <div className="grid divide-y whitespace-normal border-y p-1 lg:grid-cols-[18rem_1fr] lg:divide-x lg:divide-y-0 lg:rounded-xl lg:border lg:bg-background lg:p-3 lg:shadow-xl">
+          <div className="py-2 lg:px-2">
+            <p className={menuHeading}>{t('nav.clients')}</p>
+            <a href="https://github.com/dsh-teamwork/dsh-teamwork" target="_blank" rel="noopener noreferrer" className={menuLink}>
+              <span className={menuTitle}>
+                <span className="grid size-5 shrink-0 place-items-center"><SidebarIcon /></span>
+                {t('nav.plugin')}<ExternalLink aria-hidden className="size-3.5" />
+              </span>
+              <span className={menuHint}>{t('nav.pluginHint')}</span>
+            </a>
+            <div className="relative isolate grid grid-cols-[1fr_auto] items-center rounded-lg pr-2 hover:bg-accent focus-within:bg-accent">
+              <a href="#everywhere" className="block p-2 after:absolute after:inset-0 after:rounded-lg">
+                <span className={menuTitle}>
+                  <span className="grid size-5 shrink-0 place-items-center"><img src="/logo.svg" alt="" className="size-[86%]" /></span>
+                  <span className={locale === 'zh-CN' ? 'ms-px' : undefined}>{t('nav.mobile')}</span>
+                </span>
+                <span className={menuHint}>{t('nav.mobileHint')}</span>
+              </a>
+              <StoreLinks iconsOnly label={t('everywhere.phone.platformsLabel')} />
+            </div>
+            <a href={workspace?.cloudLink?.href ?? 'https://www.dshteamwork.com/cloud'} className={menuLink}>
+              <span className={menuTitle}><Cloud aria-hidden className="size-5 p-0.5" />{t('pricing.hostedTitle')}</span>
+              <span className={menuHint}>{t('nav.cloudHint')}</span>
+            </a>
+            <a href={COMMUNITY_REPO} target="_blank" rel="noopener noreferrer" className={menuLink}>
+              <span className={menuTitle}>
+                <Github aria-hidden className="size-5 p-0.5" />{t('nav.community')}<ExternalLink aria-hidden className="size-3.5" />
+              </span>
+              <span className={menuHint}>{t('nav.communityHint')}</span>
+            </a>
+          </div>
+          <div className="py-2 lg:px-2">
+            <p className={menuHeading}>{t('nav.features')}</p>
+            {coreFeatures(locale).map(({ slug, Icon, title, href, hint }) => (
+              <a key={slug} href={href} className="grid items-center gap-x-2 rounded-lg p-2 hover:bg-accent focus-visible:bg-accent lg:grid-cols-[7.25rem_1fr] lg:py-[7px] lg:[&:lang(en)]:grid-cols-[9.75rem_1fr]">
+                <span className={menuTitle}>
+                  <Icon aria-hidden className="size-4 shrink-0" />
+                  {title}
+                </span>
+                <span className="text-xs leading-5 text-muted-foreground max-lg:pl-[1.375rem]">{hint}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </details>
+  );
+  return (
+    <header className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-1 px-3 sm:gap-4 sm:px-6 xl:gap-8">
+      <a href="/" className="flex shrink-0 items-center gap-1 text-sm font-bold tracking-tight min-[22.5rem]:gap-1.5 min-[22.5rem]:text-base sm:gap-2.5 sm:text-lg">
+        <img src="/logo.svg" alt="" width={30} height={30} className="max-[22.5rem]:size-7" />
+        {tc('appName')}
+        {brandTagline && <span className="hidden whitespace-nowrap text-[0.85em] font-medium text-muted-foreground sm:inline">{brandTagline}</span>}
+      </a>
+      <div className="ml-auto flex items-center min-[22.5rem]:gap-2">
+        <nav aria-label={t('nav.label')} className="mr-2 hidden gap-6 whitespace-nowrap text-sm text-muted-foreground lg:flex">
+          {products}
+          {nav.map(({ href, label }) => (
+            <a key={href} href={href} className="inline-flex items-center gap-1.5 hover:text-foreground">
+              {label}
+            </a>
+          ))}
+        </nav>
+        <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} placement="header" />
+        <ThemeButton label={tc('theme.toggle')} />
+        <HeaderAction {...start} className="hidden sm:inline-flex" />
+        {signedIn && <a href="/account" data-account-avatar="" aria-label={messages.account.title} title={messages.account.title} className="ml-1 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring">
+          <UserRound className="size-4 text-muted-foreground" aria-hidden />
+        </a>}
+        {/* Narrow screens: the sections behind a native disclosure, since this page runs no React. */}
+        <details data-menu="" className="group relative lg:hidden">
+          <summary className="flex size-9 list-none items-center justify-center rounded-md border border-input [&::-webkit-details-marker]:hidden" aria-label={t('nav.menu')}>
+            <span aria-hidden="true" className="flex w-4 flex-col gap-1">
+              <span className="h-px bg-foreground" />
+              <span className="h-px bg-foreground" />
+              <span className="h-px bg-foreground" />
+            </span>
+          </summary>
+          <div className="absolute right-0 z-10 mt-2 flex max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto rounded-lg border bg-background p-1 shadow-lg">
+            {products}
+            {nav.map(({ href, label }) => (
+              <a key={href} href={href} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent">
+                {label}
+              </a>
+            ))}
+            <HeaderAction {...start} className="mt-1 sm:hidden" />
+          </div>
+        </details>
+      </div>
+    </header>
+  );
+}
+
+function SiteFooter({ locale, legal, workspace }: HomeProps) {
+  const messages = locale === 'zh-CN' ? zhCN : en;
+  const t = createTranslator({ locale, messages, namespace: 'home' });
+  const tc = createTranslator({ locale, messages, namespace: 'common' });
+  return (
+    <footer className="tide-footer">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 text-sm text-muted-foreground">
+        <span className="inline-flex shrink-0 items-center gap-2 font-medium">
+          <img src="/logo.svg" alt="" width={24} height={24} />
+          {tc('appName')}
+        </span>
+        <nav aria-label={t('nav.label')} className="ml-auto flex flex-wrap items-center justify-end gap-x-4 sm:gap-x-6">
+          <a href="/docs">{t('nav.docs')}</a>
+          {workspace?.community && <Community community={workspace.community} className="inline-flex items-center gap-1.5 py-1.5 hover:text-foreground" footer />}
+          {legal && (
+            <>
+              <a href="/privacy">{tc('privacy')}</a>
+              <a href="/terms">{tc('terms')}</a>
+            </>
+          )}
+          <a href="#surface" className="tide-link">{t('woodcut.return')} <span aria-hidden="true">↑</span></a>
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
+export function HomePage(props: HomeProps) {
+  const { locale, signedIn, workspace } = props;
   const messages = locale === 'zh-CN' ? zhCN : en;
   const t = createTranslator({ locale, messages, namespace: 'home' });
   const tc = createTranslator({ locale, messages, namespace: 'common' });
@@ -205,7 +399,6 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
     dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: 'UTC',
   });
   const tag = locale === 'zh-CN' ? 'zh' : 'en';
-  const brandTagline = t('brandTagline');
 
   const origin = SITE_ORIGIN;
   const jsonLd = {
@@ -217,44 +410,16 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
   };
 
   // Signed out, the way in is creating a team: sign-in returns to /teams, where that happens.
-  const start = signedIn ? { href: '/teams', label: t('openConsole') } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
-  // The two editions, the open one at its row of the editions table and the hosted one (where an edition has it) at its
-  // own page, then the documentation.
-  const nav: { href: string; label: string; mark?: boolean }[] = [
-    { href: '#self-host', label: t('nav.communityEdition'), mark: true },
-    ...(workspace?.cloudLink ? [{ href: workspace.cloudLink.href, label: workspace.cloudLink.nav }] : []),
-    { href: '/docs', label: t('nav.docs') },
-  ];
-  const groups = [
-    { title: 'clients', links: [['plugin', '/docs/install'], ['mobile', '/docs/my-dsh']] },
-    { title: 'openSource', links: [['community', COMMUNITY_REPO], ['hosting', '/docs/self-hosting']] },
-  ] as const;
-  const products = (
-    <details data-menu="" data-products="" className="group/products relative text-sm">
-      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 hover:text-foreground group-open/products:text-foreground lg:p-0 [&::-webkit-details-marker]:hidden">
-        {t('nav.products')}<ChevronDown aria-hidden className="size-4 group-open/products:rotate-180" />
-      </summary>
-      <div className="lg:absolute lg:left-1/2 lg:w-[38rem] lg:-translate-x-1/2 lg:pt-3">
-        <div className="grid divide-y whitespace-normal border-y p-1 lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:rounded-xl lg:border lg:bg-background lg:p-3 lg:shadow-xl">
-          {groups.map(({ title, links }) => (
-            <div key={title} className="py-2 lg:px-2">
-              <p className="mb-1 px-2 text-xs font-medium text-muted-foreground">{t(`nav.${title}`)}</p>
-              {links.map(([key, href]) => (
-                <a key={key} href={href} className="block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent">
-                  <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                    {t(`nav.${key}`)}{href === COMMUNITY_REPO && <ExternalLink aria-hidden className="size-3.5" />}
-                  </span>
-                  <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(`nav.${key}Hint`)}</span>
-                </a>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </details>
-  );
+  const start = signedIn ? { href: '/teams', label: messages.docs.console } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
   const faqs = ['install', 'pricing', 'selfHost', 'security'] as const;
-  const pricingRows = ['access', 'sharing', 'models', 'cloudDsh', 'operations', 'payment'] as const;
+  const comparison = messages.home.pricing.comparison;
+  const pricingRows = [
+    ...coreFeatures(locale).map(({ slug, title, href }) => ({
+      label: <a href={href} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">{title}</a>,
+      ...comparison[slug],
+    })),
+    comparison.access, comparison.models,
+  ];
 
   return (
     <>
@@ -264,55 +429,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
-      <header className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-1 px-3 sm:gap-4 sm:px-6 xl:gap-8">
-        <a href="/" className="flex shrink-0 items-center gap-1 text-sm font-bold tracking-tight min-[22.5rem]:gap-1.5 min-[22.5rem]:text-base sm:gap-2.5 sm:text-lg">
-          <img src="/logo.svg" alt="" width={30} height={30} className="max-[22.5rem]:size-7" />
-          {tc('appName')}
-          {brandTagline && <span className="hidden whitespace-nowrap text-[0.85em] font-medium text-muted-foreground sm:inline">{brandTagline}</span>}
-        </a>
-        {/* Everything else sits at the right: where a visitor goes besides the story (the open edition marked by GitHub's), then the controls. */}
-        <div className="ml-auto flex items-center min-[22.5rem]:gap-2">
-          <nav aria-label={t('nav.label')} className="mr-2 hidden gap-6 whitespace-nowrap text-sm text-muted-foreground lg:flex">
-            {products}
-            {nav.map(({ href, label, mark }) => (
-              <a key={href} href={href} className="inline-flex items-center gap-1.5 hover:text-foreground">
-                {mark && <Github aria-hidden className="size-4" />}
-                {label}
-              </a>
-            ))}
-          </nav>
-          <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} placement="header" />
-          <ThemeButton label={tc('theme.toggle')} />
-          <Button asChild variant={signedIn ? 'outline' : 'default'} className="hidden sm:inline-flex">
-            <a href={start.href}>{start.label}</a>
-          </Button>
-          {signedIn && <a href="/account" data-account-avatar="" aria-label={messages.account.title} title={messages.account.title} className="ml-1 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring">
-            <UserRound className="size-4 text-muted-foreground" aria-hidden />
-          </a>}
-          {/* Narrow screens: the sections behind a native disclosure, since this page runs no React. */}
-          <details data-menu="" className="group relative lg:hidden">
-            <summary className="flex size-9 list-none items-center justify-center rounded-md border border-input [&::-webkit-details-marker]:hidden" aria-label={t('nav.menu')}>
-              <span aria-hidden="true" className="flex w-4 flex-col gap-1">
-                <span className="h-px bg-foreground" />
-                <span className="h-px bg-foreground" />
-                <span className="h-px bg-foreground" />
-              </span>
-            </summary>
-            <div className="absolute right-0 z-10 mt-2 flex max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto rounded-lg border bg-background p-1 shadow-lg">
-              {products}
-              {nav.map(({ href, label, mark }) => (
-                <a key={href} href={href} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent">
-                  {mark && <Github aria-hidden className="size-4" />}
-                  {label}
-                </a>
-              ))}
-              <a href={start.href} className="mt-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground sm:hidden">
-                {start.label}
-              </a>
-            </div>
-          </details>
-        </div>
-      </header>
+      <SiteHeader {...props} />
 
       <main className="tide-story" id="surface">
         <WhalePassage />
@@ -391,10 +508,6 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
                 src={`/home/phone-${tag}.webp`}
                 alt={t('everywhere.phone.alt')}
                 platformsLabel={t('everywhere.phone.platformsLabel')}
-                storeSearch={t.rich('everywhere.phone.storeSearch', {
-                  appName: tc('appName'),
-                  strong: (chunks) => <strong className="block font-semibold text-foreground">{chunks}</strong>,
-                })}
               />
             </div>
           </div>
@@ -493,17 +606,20 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {pricingRows.map((row) => (
-                    <tr key={row} className={row === 'payment' ? 'border-t bg-foreground/5' : 'border-t'}>
-                      <th scope="row" className="px-4 py-3 text-start align-top font-semibold">{t(`pricing.comparison.${row}.label`)}</th>
-                      <td className="px-4 py-3 align-top text-muted-foreground">{row === 'cloudDsh' ? t('pricing.unavailable') : t(`pricing.comparison.${row}.open`)}</td>
-                      <td className="px-4 py-3 align-top text-muted-foreground">{t(`pricing.comparison.${row}.hosted`)}</td>
-                      {row === 'access' && (
-                        <td rowSpan={4} className="border-s px-4 py-3 align-middle text-muted-foreground">{t('pricing.pending')}</td>
-                      )}
-                      {(row === 'operations' || row === 'payment') && (
-                        <td className="px-4 py-3 align-top text-muted-foreground">{t(`pricing.comparison.${row}.enterprise`)}</td>
-                      )}
+                  {pricingRows.map((row, index) => (
+                    <tr key={index} className="border-t">
+                      <th scope="row" className="sticky left-0 bg-background px-4 py-3 text-start align-top font-semibold lg:static lg:bg-transparent">{row.label}</th>
+                      <td className="px-4 py-3 align-top text-muted-foreground">{'open' in row ? row.open : t('pricing.unavailable')}</td>
+                      <td className="px-4 py-3 align-top text-muted-foreground">{'hosted' in row ? row.hosted : t('pricing.sameAsCommunity')}</td>
+                      {index === 0 && <td rowSpan={pricingRows.length} className="border-s px-4 py-3 align-middle text-muted-foreground">{t('pricing.pending')}</td>}
+                    </tr>
+                  ))}
+                  {[comparison.operations, comparison.payment].map((row) => (
+                    <tr key={row.label} className={row === comparison.payment ? 'border-t bg-foreground/5' : 'border-t'}>
+                      <th scope="row" className="sticky left-0 bg-background px-4 py-3 text-start align-top font-semibold lg:static lg:bg-transparent">{row.label}</th>
+                      {(['open', 'hosted', 'enterprise'] as const).map((edition) => (
+                        <td key={edition} className="px-4 py-3 align-top text-muted-foreground">{row[edition]}</td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
@@ -572,25 +688,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
           </section>
 
           <SeaBed />
-          <footer className="tide-footer">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 text-sm text-muted-foreground">
-              <span className="inline-flex shrink-0 items-center gap-2 font-medium">
-                <img src="/logo.svg" alt="" width={24} height={24} />
-                {tc('appName')}
-              </span>
-              <nav aria-label={t('nav.label')} className="ml-auto flex flex-wrap items-center justify-end gap-x-4 sm:gap-x-6">
-                <a href="/docs">{t('nav.docs')}</a>
-                {workspace?.community && <Community community={workspace.community} className="inline-flex items-center gap-1.5 py-1.5 hover:text-foreground" footer />}
-                {legal && (
-                  <>
-                    <a href="/privacy">{tc('privacy')}</a>
-                    <a href="/terms">{tc('terms')}</a>
-                  </>
-                )}
-                <a href="#surface" className="tide-link">{t('woodcut.return')} <span aria-hidden="true">↑</span></a>
-              </nav>
-            </div>
-          </footer>
+          <SiteFooter {...props} />
         </div>
       </main>
     </>

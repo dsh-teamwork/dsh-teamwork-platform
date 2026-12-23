@@ -152,7 +152,6 @@
     "brandTagline": "团队协作空间",
     "lede": "依托 DSH 生态，探索属于个人与团队的 AI-Native 工作新范式。",
     "createTeam": "创建团队",
-    "openConsole": "进入控制台",
     "install": {
       "copy": "复制 DSH 插件名",
       "hint": "已适配最新版 DSH {version}。在桌面版 <menu>插件 → 添加插件</menu> 中粘贴插件名即可。",
@@ -165,18 +164,23 @@
       "collaborate": "协同",
       "govern": "治理",
       "assets": "团队资产",
-      "products": "产品",
+      "products": "产品介绍",
       "clients": "使用 Teamwork",
-      "openSource": "开源与部署",
+      "features": "核心功能",
+      "loopsHint": "请同事审阅、答疑或接手任务",
+      "artifactsHint": "发布报告、演示文稿和看板",
+      "knowledgeHint": "共同编写文档，让智能体随时查阅",
+      "resourcesHint": "管理团队模型、插件和技能",
+      "cloudDshHint": "在云电脑上运行任务，部分团队试用",
+      "agentHint": "查阅团队资料，起草文档",
+      "connectorsHint": "在会话中使用外部服务",
       "plugin": "DSH 插件",
-      "pluginHint": "在 DSH 中使用团队模型和技能",
-      "mobile": "手机 App",
-      "mobileHint": "配对电脑，随时跟进和回复会话",
-      "community": "开源社区",
-      "communityHint": "在 GitHub 查看源码、反馈问题",
-      "hosting": "自托管指南",
-      "hostingHint": "在自己的服务器上部署社区版",
-      "communityEdition": "开源社区版",
+      "pluginHint": "安装插件, 即可拥有团队协作空间",
+      "mobile": "移动端 APP",
+      "mobileHint": "远程访问 DSH 并执行任务",
+      "community": "Web 开源社区版",
+      "communityHint": "在自己的服务器上部署团队工作台",
+      "cloudHint": "无需部署，在线创建团队协作空间",
       "docs": "文档"
     },
     "shift": {
@@ -200,10 +204,9 @@
         "description": "在网页里管理团队：模型、成员、插件和用量。"
       },
       "phone": {
-        "title": "手机 · 随时跟进",
+        "title": "移动端 APP · 随时跟进",
         "platformsLabel": "支持的平台",
-        "storeSearch": "应用商店搜索 <strong>{appName}</strong>",
-        "alt": "手机 App 的会话列表，一个会话在等你批准",
+        "alt": "移动端 APP 的会话列表，一个会话在等你批准",
         "description": "在手机上连到自己的电脑，查看进度、发消息和处理审批。"
       }
     },
@@ -265,7 +268,7 @@
     "pricing": {
       "depth": "−2000 m",
       "label": "版本与部署",
-      "title": "版本与定价",
+      "title": "方案和定价",
       "openTitle": "开源社区版",
       "openBody": "将采用 Apache-2.0 许可的开源社区版部署到自己的服务器。",
       "hostedTitle": "Teamwork 云服务",
@@ -278,24 +281,37 @@
       "feature": "功能",
       "pending": "按方案确认",
       "unavailable": "暂不提供",
+      "sameAsCommunity": "同社区版",
       "comparison": {
         "access": {
           "label": "跨平台接入",
-          "open": "支持桌面、网页和手机接入",
+          "open": "支持桌面、网页和手机接入，可远程访问本机 DSH",
           "hosted": "同社区版，另支持手机推送通知"
         },
-        "sharing": {
-          "label": "团队资源共享",
-          "open": "共享和同步团队模型、插件与技能",
-          "hosted": "同社区版"
+        "loops": {
+          "open": "发起、跟进和关闭协作事项"
+        },
+        "artifacts": {
+          "open": "发布页面，管理版本和权限"
+        },
+        "knowledge": {
+          "open": "协同编辑、搜索和查看历史版本"
+        },
+        "team-resources": {
+          "open": "共享和同步团队模型、插件与技能"
+        },
+        "team-agent": {
+          "hosted": "随云端 DSH 向部分团队开放，可查阅资料、起草文档"
+        },
+        "connectors": {
+          "hosted": "在使用团队预设的会话中连接 GitHub、Linear 等服务"
         },
         "models": {
           "label": "模型使用与预算",
           "open": "支持自带模型 API Key、用量统计和团队预算",
           "hosted": "同社区版，另支持 Teamwork 托管模型"
         },
-        "cloudDsh": {
-          "label": "云端 DSH",
+        "cloud-dsh": {
           "hosted": "在云端运行 DSH，关掉本地电脑也能继续工作。向部分团队开放试用"
         },
         "operations": {
@@ -307,7 +323,7 @@
         "payment": {
           "label": "付费模式",
           "open": "无",
-          "hosted": "托管模型按实际用量从团队预付余额扣费，无订阅费或席位费",
+          "hosted": "托管模型按用量、云电脑按运行时长扣费，无订阅费或席位费",
           "enterprise": "联系咨询，按方案报价"
         }
       }
@@ -482,6 +498,19 @@
     "deviceScope": "{access, select, read {只读} other {读写}} · {teams}"
   },
   "team": {
+    "table": {
+      "name": "名称",
+      "member": "成员",
+      "meta": "相关信息",
+      "actions": "操作",
+      "updated": "更新时间",
+      "created": "提交时间",
+      "archived": "归档时间",
+      "editor": "更新人",
+      "archiver": "归档人",
+      "author": "提交人",
+      "sharing": "版本与共享范围"
+    },
     "list": {
       "title": "我的团队",
       "members": "{count} 人",
@@ -1865,6 +1894,8 @@
       "version": "版本",
       "versionN": "版本 {n}",
       "latest": "版本 {n}（最新）",
+      "moreActions": "更多操作",
+      "copyFailed": "无法复制链接。",
       "openTab": "在新标签页打开",
       "copyLink": "复制链接",
       "copied": "链接已复制",
@@ -1938,8 +1969,8 @@
       "compareRight": "右侧版本",
       "readersTitle": "谁能看",
       "readersNote": "能看的人也能让自己的智能体基于它出新版本。页面从不对团队之外开放。",
-      "showRail": "显示来历",
-      "hideRail": "收起来历",
+      "showRail": "展开侧栏",
+      "hideRail": "收起侧栏",
       "first": {
         "title": "这里会放你的智能体做出来的页面",
         "how": "页面不在这里新建。在会话里让智能体做一份报告、一个看板或一张图解并发布，它就会出现在这里；在你分享之前，只有你能看到。",
@@ -1992,7 +2023,7 @@
       },
       "layout": {
         "label": "显示方式",
-        "list": "列表",
+        "list": "表格",
         "grid": "网格"
       },
       "rename": "重命名",
@@ -2024,7 +2055,7 @@
       "undo": "撤销"
     },
     "knowledge": {
-      "title": "知识库",
+      "title": "知识文档",
       "attention": "有修改建议待审核",
       "newMention": "新提及",
       "newEdit": "其他成员的智能体有新修改",
@@ -2063,9 +2094,7 @@
       "documentTitle": "标题",
       "agent": "智能体",
       "agentOn": "{computer} 上的智能体",
-      "emptyTitle": "团队知道的事，集中放在一处",
-      "emptyHow": "知识库按空间和文件夹整理：术语表、产品规则、操作手册。在左侧选择一篇，或按标题查找。写 [[文档标题]] 就能链接到另一篇文档。",
-      "emptyAgents": "每位成员的智能体都会读取一份同步副本，范围是该成员能读的空间，并注明回答依据的文档。在直接修改的空间里，编辑者的智能体改完即保存，并告知空间负责人；其他情况下，智能体提出修改建议，由编辑者接受或拒绝。",
+      "emptyAgents": "每位成员的智能体都能在线阅读该成员有权访问的文档，并注明回答依据的文档。在直接修改的空间里，编辑者的智能体改完即保存，并告知空间负责人；其他情况下，智能体提出修改建议，由编辑者接受或拒绝。",
       "attachments": {
         "title": "附件",
         "attach": "附加文件",
@@ -2153,7 +2182,6 @@
         "edit": "编辑",
         "propose": "提交建议",
         "cancel": "取消",
-        "history": "历史版本",
         "more": "更多操作",
         "copyLink": "复制链接",
         "copied": "链接已复制",
@@ -2191,7 +2219,7 @@
         "restoreConfirm": "恢复版本 {n}？它会被复制为一个新版本，不会丢失任何内容。",
         "restored": "已恢复版本 {n}",
         "toCurrent": "查看当前版本",
-        "backToHistory": "返回历史版本",
+        "backToDocument": "返回文档",
         "backlinks": "被 {n} 篇文档引用",
         "pendingToDecide": "这篇有 {n} 条修改建议等你审阅",
         "pendingMine": "你对这篇的 {n} 条修改建议正在等编辑者处理",
@@ -2303,6 +2331,8 @@
         "recent": "最近更新"
       },
       "home": {
+        "lead": "与团队一起编写、整理和查找文档。",
+        "docCount": "{n} 篇文档",
         "search": "搜索知识文档…",
         "searchSpace": "搜索{space}中的文档",
         "searching": "正在搜索…",
@@ -2372,13 +2402,9 @@
         "other": "有改动（{action}）"
       },
       "collaboration": {
-        "ask": "问助手",
         "loop": "发起 Loop",
         "related": "相关 Loop",
         "details": "详情",
-        "question": "私下提问或描述修改需求",
-        "personal": "在个人 DSH 中打开",
-        "whole": "移除选中原文",
         "noLoops": "暂无相关 Loop。",
         "lost": "无法在此版本中定位引用的原文。",
         "unavailable": "无法查看所引用的 Loop。",
@@ -2601,6 +2627,8 @@
         "review": "要看什么，什么时候之前",
         "handoff": "要接手什么，目前进展到哪一步"
       },
+      "askAssistant": "问 AI 助手",
+      "selectionLocation": "引用位置：{anchor}",
       "askPersonal": "问我的 DSH",
       "startLoop": "发起 Loop",
       "pageVersion": "第 {n} 版",
@@ -2615,7 +2643,6 @@
       "opened": "事项已发出",
       "people": "参与人",
       "unreadable": "{people} 无法查看事项里链接的{type}。事项不会授予权限：请把它共享给对方，或在事项里写清所需内容。",
-      "handle": "我来处理",
       "handleHint": "点击「用 DSH 处理」会在你的电脑上打开新会话，将事项 ID、原始诉求、进展和相关链接填入输入框。AI 建议可用时，也会附上起步计划和原文引用。草稿可以修改，不会自动发送。",
       "pickComputer": "选择电脑",
       "offline": "{name}（离线）",

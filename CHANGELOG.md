@@ -5,6 +5,110 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Verify online knowledge reads alongside the pinned plugin
+
+- **What:** The knowledge guide describes online access. End-to-end tests verify document versions and attachment bytes with both plugin generations, including read-only file checks for the older client.
+- **Why:** The current plugin reads online rather than maintaining a local mirror.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `docs/tech/knowledge.md`, `server/e2e/plugin.mjs`
+
+## 2026-12-22 — Compare versions within the document
+
+- **What:** Version comparisons replace only the document content, keeping the header, sidebar and original version in place.
+- **Why:** Readers can compare another version without reopening the history or losing their place.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/knowledge/document.tsx`
+
+## 2026-12-22 — Document history in Details and clickable related loops
+
+- **What:** The full-height document sidebar lists versions in Details. Related loop cards open the loop on both documents and artifacts; citations still open their source versions.
+- **Why:** Keep version controls next to the document and give each request a larger click target.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/knowledge/history.tsx`, `apps/web/src/pages/team/knowledge/collaboration.tsx`
+
+## 2026-12-22 — Page sidebars and private questions
+
+- **What:** Documents and artifacts share a collapsed sidebar for details and related loops. Questions open a private draft directly. Document outlines stay with the text until the sidebar opens.
+- **Why:** Review a citation or ask about a version without a second question form.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/page-handoff.ts`, `docs/tech/artifacts.md`
+
+## 2026-12-22 — Group artifact actions in the header
+
+- **What:** The top-right menu holds link copying, opening a new tab and permitted archive, restore and permanent delete actions.
+- **Why:** These actions stay accessible with the details panel closed, just as in Knowledge.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/artifact-stage.tsx`
+
+## 2026-12-22 — Keep DSH handoff in loop details
+
+- **What:** Open a loop to work in DSH instead of choosing a computer from its table row.
+- **Why:** The queue stays focused on reviewing requests and managing reminders.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/loops.tsx`
+
+## 2026-12-22 — Restore the Loops member sidebar
+
+- **What:** Member search is back beside the Loops table on wide screens and remains below it on narrow screens.
+- **Why:** Members can start a loop without scrolling past the current queue.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/loops.tsx`
+
+## 2026-12-22 — Consistent workspace tables
+
+- **What:** Knowledge, Loops and Artifacts align titles, member avatars, details and times in tables. Narrow screens put the member and details below the title.
+- **Why:** Members can scan updates across pages without hunting for the person or time.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/components/team/team-table.tsx`
+
+## 2026-12-22 — Space cards on the Knowledge home
+
+- **What:** Knowledge now shows space cards with document counts above recent updates, with search, mentions, proposals, reviews and archived documents in reach.
+- **Why:** Members can open a space directly and tell which space a recently edited document belongs to.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/knowledge/spaces.tsx`
+
+## 2026-12-22 — Name the feature MCP connectors
+
+- **What:** Use MCP connectors consistently in feature names and page references.
+- **Why:** Readers can distinguish MCP tools from other integrations.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/content/docs`
+
+## 2026-12-22 — Compare core features across plans
+
+- **What:** Product overview, Plans and pricing, and the documentation sidebar share the same core feature order, including Cloud DSH. Remote access to a local computer is covered under cross-platform access.
+- **Why:** Teams can check what each edition offers before choosing where to run it.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
+## 2026-12-22 — Product access and feature guides
+
+- **What:** Product overview groups the plugin, mobile downloads, Teamwork Cloud and web community edition beside core feature guides, including Cloud DSH, the team agent and connectors. Docs and Plans and pricing follow it in the header.
+- **Why:** Visitors can choose how to use Teamwork or go straight to a feature guide.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`, `apps/web/content/docs/`
+
+## 2026-12-22 — Direct downloads in Products
+
+- **What:** Products shows the plugin sidebar glyph and describes the mobile app with iOS and Android links beside its name. The plugin repository and both app stores open in new tabs. The phone section links to the same stores.
+- **Why:** Visitors can install the app without going through another page.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-22 — Products menu on the home page
 
 - **What:** Desktop and mobile navigation now link to the DSH plugin, mobile app, open-source community and self-hosting guide.

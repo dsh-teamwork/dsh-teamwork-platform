@@ -152,7 +152,6 @@
     "brandTagline": "",
     "lede": "With the DSH ecosystem, explore a new paradigm for AI-native work for individuals and teams alike.",
     "createTeam": "Create a team",
-    "openConsole": "Enter console",
     "install": {
       "copy": "Copy plugin name",
       "hint": "Works with the latest DSH, {version}. Paste it into <menu>Plugins → Add plugin</menu>.",
@@ -165,18 +164,23 @@
       "collaborate": "Collaborate",
       "govern": "Govern",
       "assets": "Team assets",
-      "products": "Products",
+      "products": "Product overview",
       "clients": "Use Teamwork",
-      "openSource": "Open source & hosting",
+      "features": "Core features",
+      "loopsHint": "Ask for reviews or help",
+      "artifactsHint": "Share reports and dashboards",
+      "knowledgeHint": "Share docs with your team",
+      "resourcesHint": "Models, plugins and skills",
+      "cloudDshHint": "Run cloud tasks · Limited trial",
+      "agentHint": "Search and draft team docs",
+      "connectorsHint": "Connect external tools",
       "plugin": "DSH plugin",
       "pluginHint": "Use team models and skills in DSH",
       "mobile": "Mobile app",
-      "mobileHint": "Pair a computer and reply on the go",
-      "community": "Open-source community",
-      "communityHint": "Browse code and report issues on GitHub",
-      "hosting": "Self-hosting guide",
-      "hostingHint": "Run the community edition on your server",
-      "communityEdition": "Community edition",
+      "mobileHint": "Run DSH tasks remotely",
+      "community": "Web community edition",
+      "communityHint": "Run Teamwork on your own server",
+      "cloudHint": "Start a team without a server",
       "docs": "Docs"
     },
     "shift": {
@@ -202,7 +206,6 @@
       "phone": {
         "title": "Mobile app",
         "platformsLabel": "Supported platforms",
-        "storeSearch": "Search your app store for <strong>{appName}</strong>",
         "alt": "The phone app's session list, one session waiting for an approval",
         "description": "Connect to your computer to check progress, send messages, and handle approvals."
       }
@@ -265,7 +268,7 @@
     "pricing": {
       "depth": "−2000 m",
       "label": "Editions and deployment",
-      "title": "Editions and pricing",
+      "title": "Plans and pricing",
       "openTitle": "Open-source Community Edition",
       "openBody": "Run the Apache-2.0 community edition on your own server.",
       "hostedTitle": "Teamwork Cloud",
@@ -278,24 +281,37 @@
       "feature": "Feature",
       "pending": "Confirm with us",
       "unavailable": "Unavailable",
+      "sameAsCommunity": "Same as Community",
       "comparison": {
         "access": {
           "label": "Cross-platform access",
-          "open": "Connect from desktop, web, and mobile",
+          "open": "Use desktop, web or mobile, including remote access to DSH on your computer",
           "hosted": "Same as Community, plus mobile push notifications"
         },
-        "sharing": {
-          "label": "Team resource sharing",
-          "open": "Share and sync team models, plugins and skills",
-          "hosted": "Same as Community"
+        "loops": {
+          "open": "Request help, track replies and close loops"
+        },
+        "artifacts": {
+          "open": "Publish reports and dashboards, manage versions and access"
+        },
+        "knowledge": {
+          "open": "Coedit and search documents, review their history"
+        },
+        "team-resources": {
+          "open": "Share and sync team models, plugins and skills"
+        },
+        "team-agent": {
+          "hosted": "Available to selected Cloud DSH teams to search knowledge and draft documents"
+        },
+        "connectors": {
+          "hosted": "Use GitHub, Linear and other services in sessions with a team preset"
         },
         "models": {
           "label": "Model usage and budgets",
           "open": "Bring your own model API key, track usage, and set team budgets",
           "hosted": "Same as Community, plus Teamwork-hosted models"
         },
-        "cloudDsh": {
-          "label": "Cloud DSH",
+        "cloud-dsh": {
           "hosted": "Run DSH in the cloud and keep working even when your computer is off. Trial available to selected teams."
         },
         "operations": {
@@ -307,7 +323,7 @@
         "payment": {
           "label": "Payment model",
           "open": "None",
-          "hosted": "Hosted model usage is deducted from your team’s prepaid balance. No subscription or per-seat fee.",
+          "hosted": "Pay for hosted model usage and cloud computer runtime. No subscription or per-seat fee.",
           "enterprise": "Contact us for a quote"
         }
       }
@@ -482,6 +498,19 @@
     "deviceScope": "{access, select, read {Read only} other {Read and write}} · {teams}"
   },
   "team": {
+    "table": {
+      "name": "Name",
+      "member": "Member",
+      "meta": "Details",
+      "actions": "Actions",
+      "updated": "Updated",
+      "created": "Submitted",
+      "archived": "Archived",
+      "editor": "Updated by",
+      "archiver": "Archived by",
+      "author": "Submitted by",
+      "sharing": "Version and access"
+    },
     "list": {
       "title": "Your teams",
       "members": "{count, plural, one {# member} other {# members}}",
@@ -1865,6 +1894,8 @@
       "version": "Version",
       "versionN": "Version {n}",
       "latest": "Version {n} (latest)",
+      "moreActions": "More actions",
+      "copyFailed": "Could not copy the link.",
       "openTab": "Open in a new tab",
       "copyLink": "Copy link",
       "copied": "Link copied",
@@ -1938,8 +1969,8 @@
       "compareRight": "Version on the right",
       "readersTitle": "Who can read it",
       "readersNote": "Whoever can read it can also have their own agent add a version. Artifacts never leave the team.",
-      "showRail": "Show where it came from",
-      "hideRail": "Hide where it came from",
+      "showRail": "Show sidebar",
+      "hideRail": "Hide sidebar",
       "first": {
         "title": "Your agents' artifacts will appear here",
         "how": "Artifacts are not made here. In a session, ask your agent for a report, a dashboard or a diagram and to publish it; it shows up here, visible only to you until you share it.",
@@ -1992,7 +2023,7 @@
       },
       "layout": {
         "label": "Show as",
-        "list": "List",
+        "list": "Table",
         "grid": "Grid"
       },
       "rename": "Rename",
@@ -2063,9 +2094,7 @@
       "documentTitle": "Title",
       "agent": "Agent",
       "agentOn": "Agent on {computer}",
-      "emptyTitle": "What your team knows, kept in one place",
-      "emptyHow": "Knowledge holds documents in spaces and folders: a glossary, the product's rules, a runbook. Choose one on the left, or find it by title. Link one document to another by writing [[its title]].",
-      "emptyAgents": "Every member's agent reads a synced copy of the spaces that member may read, and cites the document it answers from. In a space that saves changes directly, an editor's agent saves its change at once and the space's owner is told; elsewhere an agent suggests a change for an editor to accept or decline.",
+      "emptyAgents": "Each member's agent reads permitted documents online and cites the document it answers from. In a space that saves changes directly, an editor's agent saves its change at once and the space's owner is told; elsewhere an agent suggests a change for an editor to accept or decline.",
       "attachments": {
         "title": "Attachments",
         "attach": "Attach",
@@ -2153,7 +2182,6 @@
         "edit": "Edit",
         "propose": "Propose",
         "cancel": "Cancel",
-        "history": "History",
         "more": "More actions",
         "copyLink": "Copy link",
         "copied": "Link copied",
@@ -2191,7 +2219,7 @@
         "restoreConfirm": "Restore version {n}? It is copied as a new version; nothing is lost.",
         "restored": "Version {n} restored",
         "toCurrent": "Read the current version",
-        "backToHistory": "Back to history",
+        "backToDocument": "Back to document",
         "backlinks": "Linked from {n, plural, one {# document} other {# documents}}",
         "pendingToDecide": "{n, plural, one {A suggested change to this document waits for you} other {# suggested changes to this document wait for you}}",
         "pendingMine": "{n, plural, one {Your suggested change is waiting for an editor} other {Your # suggested changes are waiting for an editor}}",
@@ -2303,6 +2331,8 @@
         "recent": "Recently changed"
       },
       "home": {
+        "lead": "Write, organize and find documents with your team.",
+        "docCount": "{n, plural, one {# document} other {# documents}}",
         "search": "Search knowledge documents…",
         "searchSpace": "Search in {space}",
         "searching": "Searching…",
@@ -2372,13 +2402,9 @@
         "other": "Changed ({action})"
       },
       "collaboration": {
-        "ask": "Ask assistant",
         "loop": "Start a loop",
         "related": "Related loops",
         "details": "Details",
-        "question": "Ask privately or describe a change",
-        "personal": "Open in my DSH",
-        "whole": "Remove selected text",
         "noLoops": "No related loops yet.",
         "lost": "The cited passage could not be located in this version.",
         "unavailable": "The referenced loop is unavailable.",
@@ -2601,6 +2627,8 @@
         "review": "What to check, and by when",
         "handoff": "What they take over, and where it stands"
       },
+      "askAssistant": "Ask AI assistant",
+      "selectionLocation": "Selection location: {anchor}",
       "askPersonal": "Ask my DSH",
       "startLoop": "Start a Loop",
       "pageVersion": "Version {n}",
@@ -2615,7 +2643,6 @@
       "opened": "Loop sent",
       "people": "People",
       "unreadable": "{people} cannot read the linked {type}. A loop gives no access: share it with them, or say what they need in the loop.",
-      "handle": "I'll handle it",
       "handleHint": "Work in DSH opens a new session on your computer and fills the input with the request, its ID, relevant progress and links, and an AI starting plan when available. You can edit the draft before sending it; nothing is sent automatically.",
       "pickComputer": "Pick a computer",
       "offline": "{name} (offline)",

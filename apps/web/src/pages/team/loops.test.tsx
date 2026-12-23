@@ -35,7 +35,7 @@ vi.mock('./layout', () => ({
 }));
 vi.mock('./connect-dsh', () => ({ useOwnDsh: () => ({ hosts: [{ id: 'mac', name: 'Mac', online: true, pairings: [{ id: 'pair-mac', current: true, status: 'confirmed' }] }] }) }));
 
-const { Actions, LoopsPage, tiers, snoozeChoices, useAskPersonal, useStartArtifactLoop } = await import('./loops');
+const { Actions, LoopsPage, tiers, snoozeChoices, usePageAsk, useStartArtifactLoop } = await import('./loops');
 const selection = { type: 'artifact' as const, id: 'report', version: 3, anchor: '{"start":0,"end":7}', quote: 'private' };
 const passage = { ...selection, type: 'document' as const };
 
@@ -307,7 +307,7 @@ describe('an action-first loops workspace', () => {
   afterEach(() => { act(() => root.unmount()); container.remove(); });
   function HandoffActions() {
     const start = useStartArtifactLoop('t1');
-    const ask = useAskPersonal('t1');
+    const { ask } = usePageAsk('t1', 'Example');
     return <><button onClick={() => start(selection, 'Review this number')}>Loop</button>
       <button onClick={() => start(passage, 'Check this clause')}>Document</button>
       <button onClick={() => ask(passage, 'Explain this')}>Question</button>
@@ -443,6 +443,9 @@ describe('an action-first loops workspace', () => {
     expect(container.querySelector('section[aria-label="Getting started with loops"]')).not.toBeNull();
     expect(container.textContent).toContain('Say what you need');
     expect(personLink('Alice')).not.toBeNull();
+    const sidebar = personLink('Alice').closest('aside');
+    expect(sidebar?.parentElement?.className).toContain('xl:grid-cols-[minmax(0,1fr)_16rem]');
+    expect(sidebar?.previousElementSibling?.querySelector('nav')).not.toBeNull();
     expect(personLink('Bo')).toBeNull();
     expect(container.querySelector('a[href$="?box=all"]')).toBeNull();
     await click(personLink('Alice'));
@@ -711,6 +714,11 @@ describe('an action-first loops workspace', () => {
     answers.set('teams/t1/loops?box=waiting', { loops: [loop({}), loop({ id: 'L2', title: 'Later item', snoozedUntil: '2027-01-01T00:00:00Z' })], assist: false });
     await render();
     expect(container.textContent).toContain('Your next moves');
+    for (const row of container.querySelectorAll('tbody tr')) {
+      expect(row.querySelectorAll('a')).toHaveLength(1);
+      expect(row.querySelectorAll('button')).toHaveLength(1);
+      expect(row.querySelector('button')?.getAttribute('aria-haspopup')).toBe('menu');
+    }
     expect(container.querySelector('section[aria-label="Getting started with loops"]')).toBeNull();
     expect(container.querySelector('details')?.open).toBe(false);
     expect(container.textContent).toContain('A teammate is waiting for your reply');

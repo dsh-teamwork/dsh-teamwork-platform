@@ -29,6 +29,7 @@ export type ActionMenuItem = {
   label: string;
   icon: ReactNode;
   onSelect: () => void;
+  disabled?: boolean;
   destructive?: boolean;
   /** A section label; a separator is added when this is not the first item. */
   heading?: string;
@@ -61,8 +62,9 @@ export function ActionMenu({ label, items, className, icon }: { label: string; i
               <DropdownMenu.Item
                 role={item.checked === undefined ? undefined : 'menuitemradio'}
                 aria-checked={item.checked}
+                disabled={item.disabled}
                 onSelect={item.onSelect}
-                className={cn(menuItem, item.destructive && 'text-destructive')}
+                className={cn(menuItem, 'data-[disabled]:pointer-events-none data-[disabled]:opacity-50', item.destructive && 'text-destructive')}
               >
                 {item.icon}
                 <span className="flex-1">{item.label}</span>

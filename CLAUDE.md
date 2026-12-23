@@ -1,5 +1,15 @@
 # DSH Teamwork
 
+## Local commits only by default
+
+For both Platform and Premium, make changes, verify them locally and stop
+after a local Git commit. Get explicit user approval for each action before
+pushing, opening or merging a pull request, building a mobile app (including
+local or cloud builds), or deploying to or upgrading production. Approval for
+one action does not authorize another. If a command, merge or workflow would
+trigger any of these actions automatically, obtain approval for those effects
+before starting it. The procedures below describe how, not permission to act.
+
 The team collaboration space for DeepSeek Harness (DSH). **What ships today is
 team configuration**: a team admin publishes models, plugin pins and skills
 once; every member's DSH pulls them through the `@dsh-teamwork/dsh-teamwork`

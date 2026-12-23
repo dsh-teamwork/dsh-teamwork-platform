@@ -72,7 +72,7 @@ The names below are the code's as well as the docs', in every repository.
   version 0; accepting it makes the document (ADR 0092).
 - **Editor**: a member who may write a space's documents and decide its
   proposals. **Reader**: a member who may read a space and propose to it.
-- **Sync**: the plugin's read-only local copy of what its member may read.
+- **Sync**: the older plugin's read-only local copy of what its member may read.
 - **Citation**: `knowledge:{documentId}@{version}#{anchor}`, where the anchor
   is the slug of the nearest heading above the fact (lower case, spaces as
   hyphens); the console opens it at
@@ -138,9 +138,8 @@ the database (knowledge_*), the text of every version included
       ▲
       │  GET /api/knowledge, GET …/knowledge/documents/{id},
       │  POST …/knowledge/documents/{id}/proposals   (plugin or computer token)
-dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
-                  the teamwork_knowledge tool proposes; the session's
-                  system prompt tells the agent where the copy is and how to cite
+dsh-teamwork      the plugin: teamwork_knowledge lists, searches, reads and
+                  proposes online, scoped to the current session's team
 ```
 
 - **`packages/knowledge-ui`** is the editor and the comparison of two
@@ -241,7 +240,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 - **The sync manifest** is the one format other machines keep, so it is the
   part most expensive to change: per team, each space the member reads and
   each document in it, with its id, the folder names above it, its title and
-  its current version. The plugin (`src/knowledge-sync.ts`) keeps
+  its current version. The pinned 0.35.1 plugin (`src/knowledge-sync.ts`) keeps
   `<cache>.knowledge.json`, which version of each document is on disk and
   where, fetches only new and changed documents, six at a time, and writes
   them atomically into `teamwork-knowledge/{team}/{space}/{folder…}/{title}.md`
@@ -254,18 +253,15 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   flight (`ConfigSync`), and its failure never fails that sync; signing out
   removes the copy and its state.
 - **The plugin's tool** `teamwork_knowledge` (`src/knowledge-tool.ts`) can
-  search beyond the local copy, read a specified version, propose a new
+  search online, read a specified version, propose a new
   document, and manage content under the member's permissions. For a change
   to existing text, `propose` takes `documentId`, `baseVersion`, a one-line `note`, and
   `content` or a `path` inside the session's folder (followed links
   included, at most 1 MiB). It strips the `knowledge:` line, and refuses one
   naming another document or version. A stale proposal is answered with the
-  current version and its text, for the agent to reapply. A system
-  prompt section in a session with a team (`knowledgeGuide` in
-  `src/session-team.ts`) names the copy's absolute path, says it is
-  read-only, to grep it rather than list it, to cite, to name a conflict and
-  an answer it does not hold, and to change a document only by proposing,
-  and calls the documents "documents (pages)".
+  current version and its text, for the agent to reapply. Since 0.35.3 the
+  session guide directs the agent to the online tool for the selected team,
+  not a local mirror, and to stop when access is refused.
 - **The console** adds `knowledge` to Workspace's sections
   (`components/team/console-shell.tsx`), with the spaces the reader reads
   folded out beneath it as they are under My DSH; the knowledge page tells
@@ -381,7 +377,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   member reads whose title or current text holds the words, ignoring case,
   with the line found and the heading above it. It scans the current
   versions with no index, enough for a team of a few thousand documents;
-  agents can also search their synced copy. A mention matches a member ID,
+  agents use the online search tool. A mention matches a member ID,
   not a display name.
 - **Limits** (constants, cheap to change): a document's text 1 MiB, an
   attachment 20 MiB, a team's attachments 2 GiB, counted apart from its
@@ -417,9 +413,8 @@ tables. Cheap: the limits, the console's screens, the editor library.
   accepts a proposal (a new version under the proposer's name, with its
   origin) or declines it with a reason. Spaces made before ADR 0081 are
   `review`.
-- **Agents read the synced copy** with their own file tools, so the server
-  needs no search index to serve them; the console finds a document by its
-  title in the first version.
+- **Agents read online** under the session member's permissions. Only
+  older clients use the sync manifest to maintain a local mirror.
 - **Editions**: everything in this plan's first four steps is the community
   edition's, review included, since one team needs all of it to let agents
   write safely. What a company needs is closed: Lark imports and the Lark
@@ -532,5 +527,6 @@ edited in place.
 - **Search and references**: search and mentions reach only the spaces a
   member reads. Check related loops with a reader and an uninvolved member,
   then revoke reading and check that the citation no longer reveals a quote.
-- **End to end** (`server/e2e`): a real DSH session reads a synced document,
-  cites it, and proposes a change that a second account accepts.
+- **End to end** (`server/e2e`): the pinned and current plugins read versions and
+  attachments, propose changes and verify the result of approval. The pinned
+  plugin also checks the read-only files on disk.

@@ -164,6 +164,15 @@ async function renderLogo(source, { src }) {
   return { data: Buffer.from(logo), note: `vector, rounded r=${radius}` }
 }
 
+// The plugin sidebar glyph uses the original paths on a neutral plate.
+function sidebarPaths(source) {
+  const paths = Object.fromEntries(Array.from(source.svg.matchAll(/<path id="(\w+)"[^>]* d="([^"]+)"/g), m => [m[1], m[2]]))
+  for (const id of ['mark', 'sea', 'surface', 'swell']) {
+    if (!paths[id]) throw new Error(`Missing ${id} in ${SOURCE}; update the sidebar glyph`)
+  }
+  return { data: Buffer.from(JSON.stringify(paths, null, 2) + '\n'), note: 'sidebar paths' }
+}
+
 /** How far a committed PNG is from a fresh render, or why it cannot be compared. */
 async function pngDrift(committed, fresh) {
   const [a, b] = await Promise.all([sharp(committed).metadata(), sharp(fresh).metadata()])
@@ -222,6 +231,7 @@ async function main() {
   const jobs = [
     ...TARGETS.map((t) => [t, render]),
     ...LOGO_TARGETS.map((t) => [t, renderLogo]),
+    [{ src: SOURCE, out: 'apps/web/src/public/sidebar-paths.json' }, sidebarPaths],
   ]
   const problems = []
   for (const [target, renderer] of jobs) {

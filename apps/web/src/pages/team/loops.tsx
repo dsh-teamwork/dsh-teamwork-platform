@@ -2,7 +2,7 @@
  * Loops (docs/tech/loops.md): requests that need an answer, each worked by a person with their own agent (ADRs 0093,
  * 0094). `/teams/{teamId}/loops` lists the reader's own: what waits on them (due soon first, what they put off folded
  * away, and the drafts they have yet to send), what they opened and what is closed; `loops/new` opens one, from one sentence where the platform's model is on; `loops/drafts/{id}` is a draft to
- * read, change and send; `loops/{id}` is one loop with what the reader may do to it. "I'll handle it" claims the loop
+ * read, change and send; `loops/{id}` is one loop with what the reader may do to it. "Work in DSH" claims the loop
  * and opens a new session on the reader's own computer with the loop in its input, unsent; its agent drafts the reply
  * the reader sends here. Empty lists offer editable examples; a searchable people rail starts a loop to a member.
  */
@@ -19,6 +19,7 @@ import { useFormatter, useNow, useTranslations } from 'use-intl';
 import { Avatar } from '@/components/account';
 import { Failure } from '@/components/page';
 import { PageHeader } from '@/components/team/console-shell';
+import { TeamTable, TeamRow } from '@/components/team/team-table';
 import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -36,17 +37,17 @@ import { ActionMenu } from './knowledge/shared';
 import { useTeam } from './layout';
 import { createElement } from 'react';
 import { editionLoopAsk } from '@/lib/edition';
-import { artifactPrompt, subjectPath, useAskPersonal, useHandoff, useStartArtifactLoop, type ArtifactSubject } from './page-handoff';
+import { artifactPrompt, subjectPath, usePageAsk, useHandoff, useStartArtifactLoop, type ArtifactSubject } from './page-handoff';
 
-export { useAskPersonal, useStartArtifactLoop, type ArtifactSubject };
+export { usePageAsk, useStartArtifactLoop, type ArtifactSubject };
 
-export function ArtifactActions({ teamId, id, version }: { teamId: string; id: string; version: number }) {
-  const ask = useAskPersonal(teamId);
+export function ArtifactActions({ teamId, id, version, title }: { teamId: string; id: string; version: number; title: string }) {
+  const { ask, label } = usePageAsk(teamId, title);
   const start = useStartArtifactLoop(teamId);
   const t = useTranslations('team.loops');
   const subject: ArtifactSubject = { type: 'artifact', id, version };
   return <>
-    <Button variant="outline" size="sm" onClick={() => ask(subject)}><Sparkles aria-hidden />{t('askPersonal')}</Button>
+    <Button variant="outline" size="sm" onClick={() => ask(subject)}><Sparkles aria-hidden />{label}</Button>
     <Button variant="outline" size="sm" onClick={() => start(subject)}><MessageSquare aria-hidden />{t('startLoop')}</Button>
   </>;
 }
@@ -131,11 +132,10 @@ function LoopList() {
   const now = useNow();
   const { soon, rest, later } = tiers(box === 'waiting' ? loops : [], now.getTime());
   const mine = drafts.data?.drafts ?? [];
-  const handle = useHandle();
   const loaded = !!list.data && (box !== 'waiting' || !!drafts.data);
   const error = list.error || drafts.error;
   const active = soon.length + rest.length;
-  const row = (l: Summary) => <LoopRow key={l.id} l={l} base={base} me={me} archived={box === 'archived'} waiting={box === 'waiting'} handle={handle} reload={list.reload} />;
+  const row = (l: Summary) => <LoopRow key={l.id} l={l} base={base} me={me} archived={box === 'archived'} waiting={box === 'waiting'} reload={list.reload} />;
   return (
     <>
       <PageHeader title={t('title')} description={t(solo ? 'solo.description' : 'workspace.lead')}
@@ -165,13 +165,13 @@ function LoopList() {
               <h2 className="text-xl font-semibold tracking-tight">{t(active + mine.length > 0 ? 'workspace.needsYou' : 'workspace.caughtUp')}</h2>
               <p className="text-sm text-muted-foreground">{t(active + mine.length > 0 ? 'workspace.next' : 'workspace.laterHint')}</p>
             </div>}
-            {mine.length > 0 && <Tier title={t('tier.drafts', { count: mine.length })}>{mine.map((d) => <DraftRow key={d.id} d={d} base={base} />)}</Tier>}
-            {box !== 'waiting' && <ul className={cn('divide-y', box === 'archived' && 'rounded-lg border bg-card px-4')}>{loops.map(row)}</ul>}
+            {box === 'waiting' && mine.length > 0 && <Tier drafts title={t('tier.drafts', { count: mine.length })}>{mine.map((d) => <DraftRow key={d.id} d={d} base={base} />)}</Tier>}
+            {box !== 'waiting' && loops.length > 0 && <TeamTable label={t(`box.${box}`)} personLabel={t('role.owner')} actions>{loops.map(row)}</TeamTable>}
             {soon.length > 0 && <Tier title={t('tier.soon')}>{soon.map(row)}</Tier>}
             {rest.length > 0 && <Tier title={soon.length > 0 || mine.length > 0 ? t('tier.rest') : undefined}>{rest.map(row)}</Tier>}
             {later.length > 0 && <details>
               <summary className="py-2 text-sm text-muted-foreground hover:text-foreground">{t('tier.later', { count: later.length })}</summary>
-              <ul className="divide-y">{later.map(row)}</ul>
+              <TeamTable label={t('tier.later', { count: later.length })} personLabel={t('role.owner')} actions>{later.map(row)}</TeamTable>
             </details>}
           </>}
         </div>
@@ -267,57 +267,49 @@ function LoopMembers({ base }: { base: string }) {
   );
 }
 
-function Tier({ title, children }: { title?: string; children: ReactNode }) {
+function Tier({ title, drafts, children }: { title?: string; drafts?: boolean; children: ReactNode }) {
+  const t = useTranslations('team.loops');
   return (
     <section className="flex flex-col gap-2">
       {title && <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>}
-      <ul className="divide-y">{children}</ul>
+      <TeamTable label={title ?? t('box.waiting')} personLabel={drafts ? undefined : t('role.owner')} actions={!drafts}>{children}</TeamTable>
     </section>
   );
 }
 
 /** A loop in a list: who asks, when it is due, and in the waiting list one thing to do and a way to put it off. */
-function LoopRow({ l, base, me, archived, waiting, handle, reload }: { l: Summary; base: string; me: string; archived: boolean; waiting: boolean; handle: Handle; reload: () => Promise<unknown> }) {
+function LoopRow({ l, base, me, archived, waiting, reload }: { l: Summary; base: string; me: string; archived: boolean; waiting: boolean; reload: () => Promise<unknown> }) {
   const t = useTranslations('team.loops');
   const { team, reloadAttention } = useTeam();
-  const { pending, run } = useMutation(() => Promise.all([reload(), reloadAttention()]));
+  const { run } = useMutation(() => Promise.all([reload(), reloadAttention()]));
   const path = `${teamPath(team.id)}/loops/${encodeURIComponent(l.id)}`;
   const snooze = (until: Date | null) => void run(() => api(`${path}/snooze`, { method: 'POST', body: { until: until?.toISOString() ?? null } }), until ? t('snoozed') : undefined);
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-3 py-5 text-sm">
-      <Link to={`${base}/${l.id}`} className="flex min-w-0 basis-full items-start gap-3 sm:flex-1 sm:basis-0 hover:opacity-80">
-        <Avatar id={l.owner.id} name={personName(l.owner)} image={l.owner.image} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-xs text-muted-foreground">{t(l.owner.id === me ? 'workspace.yours' : 'workspace.from', { name: personName(l.owner) })}</span>
-          <span className="line-clamp-2 font-medium">{l.title}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {t(l.state === 'done' ? 'workspace.closed' : l.state === 'declined' ? 'workspace.declined' : l.owner.id === me ? (l.state === 'awaiting' ? 'workspace.reviewReply' : 'workspace.waitingReply') : answering(l, me) ? 'workspace.replyNeeded' : 'workspace.following')}
-          </span>
-        </span>
-      </Link>
-      {l.audience === 'everyone' && <span className="text-xs text-muted-foreground tabular-nums">{t('progress', l.progress)}</span>}
-      {(l.owner.id === me || team.role === 'admin') && <ActionMenu label={t('more')} items={[
-        { icon: <Archive className="size-4" aria-hidden />, label: t(archived ? 'restore' : 'archive'), onSelect: () => void run(async () => {
-          await api(`${path}/${archived ? 'restore' : 'archive'}`, { method: 'POST' });
-          if (!archived) toast.success(t('box.archived'), { action: { label: t('undo'), onClick: () => void run(() => api(`${path}/restore`, { method: 'POST' })) } });
-        }) },
-        { icon: <Trash2 className="size-4" aria-hidden />, label: t('remove'), destructive: true, onSelect: async () => { if (await confirmAction(t('removeConfirm', { title: l.title }), { destructive: true, action: t('remove') })) await run(() => api(`${path}?revision=${encodeURIComponent(l.revision)}`, { method: 'DELETE' })); } },
-      ]} />}
-      {!waiting && <StateBadge state={l.state} />}
-      {!waiting && <When at={l.updatedAt} />}
-      {waiting && answering(l, me) && (
-        <ComputerPicker label={t('handle')} computers={handle.computers} disabled={pending} pick={(id) => void handle.start(l, id, run)}
-          none={<Button type="button" variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('handle')}</Link></Button>} />
-      )}
+    <TeamRow to={`${base}/${l.id}`} title={l.title} at={l.updatedAt}
+      person={l.owner}
+      detail={t(l.state === 'done' ? 'workspace.closed' : l.state === 'declined' ? 'workspace.declined' : l.owner.id === me ? (l.state === 'awaiting' ? 'workspace.reviewReply' : 'workspace.waitingReply') : answering(l, me) ? 'workspace.replyNeeded' : 'workspace.following')}
+      meta={<span className="flex flex-wrap items-center gap-1.5">
+        <StateBadge state={l.state} />
+        {l.audience === 'everyone' && <span className="text-xs text-muted-foreground tabular-nums">{t('progress', l.progress)}</span>}
+        {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
+      </span>}
+      actions={<>
       {waiting && !answering(l, me) && <Button type="button" variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('readReplies')}</Link></Button>}
-      {waiting && (
-        <ActionMenu label={t('more')} items={[
+      <ActionMenu label={t('more')} items={[
+        ...(l.owner.id === me || team.role === 'admin' ? [
+          { icon: <Archive className="size-4" aria-hidden />, label: t(archived ? 'restore' : 'archive'), onSelect: () => void run(async () => {
+            await api(`${path}/${archived ? 'restore' : 'archive'}`, { method: 'POST' });
+            if (!archived) toast.success(t('box.archived'), { action: { label: t('undo'), onClick: () => void run(() => api(`${path}/restore`, { method: 'POST' })) } });
+          }) },
+          { icon: <Trash2 className="size-4" aria-hidden />, label: t('remove'), destructive: true, onSelect: async () => { if (await confirmAction(t('removeConfirm', { title: l.title }), { destructive: true, action: t('remove') })) await run(() => api(`${path}?revision=${encodeURIComponent(l.revision)}`, { method: 'DELETE' })); } },
+        ] : []),
+        ...(waiting ? [
           ...(l.snoozedUntil ? [{ label: t('snooze.wake'), icon: <Clock className="size-4" aria-hidden />, onSelect: () => snooze(null) }] : []),
           ...snoozeChoices().map((c) => ({ label: t(`snooze.${c.key}`), icon: <Clock className="size-4" aria-hidden />, onSelect: () => snooze(c.until), heading: c.key === 'hour' ? t('snooze.heading') : undefined })),
-        ]} />
-      )}
-      {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
-    </li>
+        ] : []),
+      ]} />
+      </>}
+    />
   );
 }
 
@@ -336,18 +328,18 @@ export function snoozeChoices(now = new Date()) {
 
 function DraftRow({ d, base }: { d: Draft; base: string }) {
   const t = useTranslations('team.loops');
+  const { team, me } = useTeam();
+  const author = team.members.find(m => m.userId === me);
   return (
-    <li>
-      <Link to={`${base}/drafts/${d.id}`} className="flex flex-wrap items-center gap-3 rounded-md px-2 py-4 text-sm hover:bg-accent/50">
+    <TeamRow to={`${base}/drafts/${d.id}`} at={d.updatedAt}
+      title={d.loop ? t('draft.replyTo', { title: d.loop.title }) : d.title} detail={d.body}
+      person={author && { id: me, name: personName(author), image: author.image }}
+      meta={<span className="flex flex-wrap items-center gap-1.5">
         <Origin draft={d} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium">{d.loop ? t('draft.replyTo', { title: d.loop.title }) : d.title}</span>
-          <span className="truncate text-xs text-muted-foreground">{d.body}</span>
-        </span>
+        {d.dueAt && <DueChip at={d.dueAt} />}
         {d.unreadable.length > 0 && <CircleAlert className="size-4 shrink-0 text-warning" aria-label={t('draft.warn')} />}
-        <When at={d.updatedAt} />
-      </Link>
-    </li>
+      </span>}
+    />
   );
 }
 
@@ -841,13 +833,12 @@ function useHandle() {
     prefillNewSession(pairing.id, `${t('prompt.team', { name: team.name, id: team.id })}\n\n${prompt}`, 'replace');
     navigate(`/teams/${encodeURIComponent(team.id)}/my-dsh/${encodeURIComponent(hostId)}`);
   };
-  const start = async (l: Summary | Loop, hostId: string, run: (action: () => Promise<unknown>) => Promise<boolean>) => {
-    const path = `${teamPath(team.id)}/loops/${encodeURIComponent(l.id)}`;
+  const start = async (detail: Loop, hostId: string, run: (action: () => Promise<unknown>) => Promise<boolean>) => {
+    const path = `${teamPath(team.id)}/loops/${encodeURIComponent(detail.id)}`;
     let prompt = '';
     setPreparing(true);
     try {
       const ok = await run(async () => {
-        const detail = 'events' in l ? l : await api<Loop>(path);
         let suggestion: Schemas['LoopSuggestion'] | null = null;
         if (detail.assist) {
           try {
@@ -865,7 +856,6 @@ function useHandle() {
   };
   return { computers, start, openDraft, preparing };
 }
-type Handle = ReturnType<typeof useHandle>;
 
 type T = ReturnType<typeof useTranslations<'team.loops'>>;
 function replyLines(t: T, l: Loop) {

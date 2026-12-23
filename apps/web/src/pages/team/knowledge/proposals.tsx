@@ -18,7 +18,7 @@ import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { Avatar } from '@/components/account';
+import { TeamTable, TeamRow } from '@/components/team/team-table';
 import { confirmAction } from '@/components/confirm';
 import { KnowledgeDiff, KnowledgeInlineDiff } from '@dsh-teamwork/knowledge-ui';
 import { Field } from '@/components/team/field';
@@ -74,7 +74,7 @@ function ProposalList({ team, me, state, setState, proposals, error }: {
   error?: unknown;
 }) {
   const t = useTranslations('team.knowledge.proposals');
-  const format = useFormatter();
+  const columns = useTranslations('team.table');
   const word = useTeamError();
   const note = useNote();
   const page = `/teams/${team.id}/knowledge/proposals`;
@@ -94,28 +94,13 @@ function ProposalList({ team, me, state, setState, proposals, error }: {
       {error ? <p role="alert" className="text-sm text-destructive">{word(error)}</p> : null}
       {proposals?.length === 0 && <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t(`empty.${state}`)}</p>}
       {proposals && proposals.length > 0 && (
-        <ul className="divide-y rounded-lg border text-sm">
+        <TeamTable label={t('title')} personLabel={columns('author')} timeLabel={columns('created')}>
           {proposals.map((p) => (
-            <li key={p.id}>
-              <Link to={`${page}/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-accent/50">
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{p.documentTitle}</span>
-                    <StateBadge p={p} />
-                    <OriginBadge actor={p.actor} computer={p.computer} />
-                  </span>
-                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                    <Avatar id={p.author.id} name={p.author.name} email={p.author.handle} image={p.author.image} size="xs" />
-                    <span>{p.author.id === me ? t('byYou') : t('by', { name: personName(p.author) })}</span>
-                    <span aria-hidden>·</span><span className="tabular-nums">{p.baseVersion ? t('onVersion', { n: p.baseVersion }) : t('newDocument')}</span>
-                    {note(p.note) && <><span aria-hidden>·</span><span>{note(p.note)}</span></>}
-                  </span>
-                </span>
-                <time dateTime={p.createdAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(p.createdAt), new Date())}</time>
-              </Link>
-            </li>
+            <TeamRow key={p.id} to={`${page}/${p.id}`} title={p.documentTitle} person={p.author} at={p.createdAt}
+              meta={<span className="flex flex-wrap items-center gap-1.5"><StateBadge p={p} /><OriginBadge actor={p.actor} computer={p.computer} /></span>}
+              detail={[p.author.id === me && t('byYou'), p.baseVersion ? t('onVersion', { n: p.baseVersion }) : t('newDocument'), note(p.note)].filter(Boolean).join(' · ')} />
           ))}
-        </ul>
+        </TeamTable>
       )}
     </section>
   );
