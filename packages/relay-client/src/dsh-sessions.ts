@@ -44,8 +44,8 @@ import { RelayError, type Answer, type QuestionReply, type CatalogueItem, type M
 
 /** How a computer's DSH is reached: the relay's channel, or an edition's server. */
 export interface DshLink {
-  /** One unary call; resolves with DSH's value, rejects with a `RelayError`. */
-  call(computerId: string, method: string, args: unknown): Promise<unknown>;
+  /** One unary call; rejects with a `RelayError` or the caller's abort reason. */
+  call(computerId: string, method: string, args: unknown, signal?: AbortSignal): Promise<unknown>;
   /** Opens a stream and resolves with its id; each of its mux frames goes to `onBody`, which may be called before this resolves. */
   open(computerId: string, endpoint: string, args: unknown, onBody: (body: Record<string, unknown>) => void): Promise<string>;
   /** Stops delivering a stream; `cancel` also tells the computer, which a stream that already ended does not need. */
@@ -809,11 +809,11 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       return { id: created.sessionId, directory: directoryName(cwd) };
     },
 
-    async fileReferences(computerId, sessionId, query) {
-      return fileReferenceCandidates(await call(computerId, 'fileReferences/list', { agentId: sessionId, query }));
+    async fileReferences(computerId, sessionId, query, signal) {
+      return fileReferenceCandidates(await call(computerId, 'fileReferences/list', { agentId: sessionId, query }, signal));
     },
-    async sessionReferences(computerId, sessionId, query) {
-      return sessionReferenceCandidates(await call(computerId, 'sessionReferenceResolver/candidates', { agentId: sessionId, query }));
+    async sessionReferences(computerId, sessionId, query, signal) {
+      return sessionReferenceCandidates(await call(computerId, 'sessionReferenceResolver/candidates', { agentId: sessionId, query }, signal));
     },
     async skillContext(computerId, sessionId) {
       return SkillContextSchema.parse(await call(computerId, 'teamwork/skillContext', { request: { sessionId } }));

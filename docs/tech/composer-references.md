@@ -1,6 +1,6 @@
 # Composer references
 
-> **Status:** Current · **Updated:** 2026-12-21
+> **Status:** Current · **Updated:** 2026-12-23
 
 How a member points a DSH session at its context with `@` from the web
 console and the phone, as DSH's own composer does: files, folders and other
@@ -87,6 +87,10 @@ other sources do not change the plugin, DSH grammar or `session/prompt`.
 - `@` at the start of input or after whitespace opens it, by DSH's rule, so an
   email address does not. Candidates are grouped — Files, Sessions, Knowledge,
   Artifacts — and the text after `@` filters all groups at once.
+- The current composer's visible session list and recent matches can appear
+  before remote discovery finishes. Each group refreshes independently.
+  Switching computers, sessions, workspaces or teams discards previews.
+  A changed query retires pending results, not the shared DSH connection.
 - Choosing a candidate inserts its token, drawn as a chip of icon and title; a
   chip is deleted whole. A folder keeps the picker open one level down.
 - The web anchors it above the textarea with the `/` palette's keys (arrows,

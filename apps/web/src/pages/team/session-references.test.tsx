@@ -45,18 +45,73 @@ describe('session references', () => {
       files={files} busy={false} rows={2} send={send} placeholder="Message" /></IntlProvider>));
     return host.querySelector('textarea')!;
   }
-  async function type(value: string, caret = value.length) {
+  async function type(value: string, caret = value.length, elapsed = 200) {
     const input = host.querySelector('textarea')!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, value);
       input.setSelectionRange(caret, caret);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    if (elapsed) await act(async () => { await vi.advanceTimersByTimeAsync(elapsed); });
   }
   async function key(key: string) {
     await act(async () => { host.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key })); });
   }
+  it('offers only visible sessions before the first network round trip and shares one binding during typing', async () => {
+    scope.sessions = [{ id: 'current', title: 'Current' }, { id: 'other', title: 'Plan ]' }] as SessionSummary[];
+    scope.relay.sessionReferences = vi.fn(() => new Promise<ReferenceCandidate[]>(() => {}));
+    const input = await mount();
+    await type('@', 1, 0);
+    expect(host.querySelector('[role=option]')?.textContent).toBe('Plan ]');
+    expect(scope.relay.sessionReferences).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    await type('@pl');
+    expect(scope.relay.skillContext).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(scope.relay.sessionReferences).mock.calls[0][3]?.aborted).toBe(true);
+    await type('@plan', 5, 0);
+    await key('Tab');
+    expect(input.value).toContain('Plan ]');
+  });
+  it('renders a bounded shortlist on the input event even for hundreds of sessions', async () => {
+    scope.sessions = Array.from({ length: 626 }, (_, i) => ({ id: `s${i}`, title: `Task ${i}`, updatedAt: new Date(i).toISOString() })) as SessionSummary[];
+    await mount(); await type('@', 1, 0);
+    expect(host.querySelectorAll('[role=option]')).toHaveLength(10);
+    expect(host.querySelector('[role=option]')?.textContent).toBe('Task 625');
+    await type('@624', 4, 0);
+    expect(host.querySelector('[role=option]')?.textContent).toBe('Task 624');
+    expect(scope.relay.sessionReferences).not.toHaveBeenCalled();
+  });
+  it('keeps a keyboard choice when files arrive ahead of the session group', async () => {
+    scope.sessions = ['first', 'visible'].map(id => ({ id, title: id, updatedAt: '2026' })) as SessionSummary[];
+    const input = await mount(); await type('@', 1, 0);
+    await key('ArrowDown');
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    await key('Tab');
+    expect(input.value).toContain('visible');
+  });
+  it('starts previously confirmed team searches in parallel and drops previews after a failed check', async () => {
+    await mount(); await type('@'); await type('');
+    vi.mocked(fetch).mockClear();
+    let deny!: () => void;
+    scope.relay.skillContext = vi.fn(() => new Promise<never>((_, reject) => { deny = reject; }));
+    await type('@de');
+    expect(fetch).toHaveBeenCalledWith('/api/teams/one/knowledge/search?q=de', expect.anything());
+    expect(host.textContent).toContain(doc.label);
+    await act(async () => deny());
+    expect(host.textContent).not.toContain(doc.label);
+    await type('@d', 2, 0);
+    expect(host.textContent).not.toContain(doc.label);
+  });
+  it('reuses recent files locally but not in another workspace or a nested directory', async () => {
+    await mount(); await type('@'); await type('');
+    await type('@ma', 3, 0);
+    expect(host.textContent).toContain('main.ts');
+    await type('@other/', 7, 0);
+    expect(host.textContent).not.toContain('main.ts');
+    scope = { ...scope, workspace: 'changed' };
+    await mount(); await type('@ma', 3, 0);
+    expect(host.textContent).not.toContain('main.ts');
+  });
   it('edits references without a computer and preserves a command prefix and cursor', async () => {
     const open = vi.fn();
     const run = vi.fn(async () => true);
@@ -110,7 +165,7 @@ describe('session references', () => {
     vi.mocked(scope.relay.fileReferences).mockResolvedValueOnce([{ kind: 'directory', id: 'src', label: 'src', token: '@src/' }]);
     await type('Read  now'); await type('Read @ now', 6); await key('Enter');
     await act(async () => { await vi.advanceTimersByTimeAsync(200); });
-    expect(scope.relay.fileReferences).toHaveBeenLastCalledWith('computer', 'current', 'src/');
+    expect(scope.relay.fileReferences).toHaveBeenLastCalledWith('computer', 'current', 'src/', expect.any(AbortSignal));
     await key('Enter');
     expect(input.value).toContain('main.ts now');
     expect(host.querySelector('[role=listbox]')).toBeNull();

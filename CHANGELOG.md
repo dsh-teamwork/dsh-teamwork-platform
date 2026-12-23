@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Show local reference matches while the computer searches
+
+- **What:** The session picker offers visible recent sessions and scoped previews immediately, refreshes groups independently and retires superseded searches.
+- **Why:** Slow computers should not hold up choosing an already visible reference or move a keyboard selection when files arrive.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [Composer references](docs/tech/composer-references.md)
+
 ## 2026-12-23 — Use consistent Chinese labels for Loops
 
 - **What:** Chinese page actions, knowledge guidance and help use the same wording as the Loops list.

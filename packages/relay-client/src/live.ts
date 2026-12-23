@@ -221,6 +221,9 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
   async function sendSecure(id: string, value: unknown) {
     const link = await secureLink(id);
     await link.ready;
+    sendReady(id, link, value);
+  }
+  function sendReady(id: string, link: SecureLink, value: unknown) {
     if (link.failed || channels.get(id) !== link) throw new RelayError('unavailable');
     try { link.channel.send(value); }
     catch { link.channel.close(); throw new RelayError('unavailable'); }
@@ -427,15 +430,29 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
   }
 
 
-  async function call(pairingId: string, method: string, args: unknown): Promise<unknown> {
-    const link = await secureLink(pairingId);
-    await link.ready;
+  async function call(pairingId: string, method: string, args: unknown, signal?: AbortSignal): Promise<unknown> {
+    if (signal?.aborted) throw signal.reason;
     const id = nextId();
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => fail(id, 'unavailable'), method === 'teamwork/readDocument' || method === 'teamwork/readAttachment' ? 75_000 : CALL_TIMEOUT_MS);
-      calls.set(id, { pairingId, at: Date.now(), resolve, reject, timer });
-      void sendSecure(pairingId, { t: 'call', pairingId, id, method, body: { args } }).catch(() => fail(id, 'unavailable'));
-    });
+    let abort: () => void;
+    return new Promise<unknown>((resolve, reject) => {
+      // Unary frames cannot be recalled once sent. Retire only this waiter, not the shared connection.
+      abort = () => {
+        const pending = calls.get(id);
+        if (pending) { clearTimeout(pending.timer); calls.delete(id); }
+        reject(signal?.reason);
+      };
+      signal?.addEventListener('abort', abort);
+      async function start() {
+        const link = await secureLink(pairingId);
+        await link.ready;
+        if (signal?.aborted) return;
+        const timer = setTimeout(() => fail(id, 'unavailable'), method === 'teamwork/readDocument' || method === 'teamwork/readAttachment' ? 75_000 : CALL_TIMEOUT_MS);
+        calls.set(id, { pairingId, at: Date.now(), resolve, reject, timer });
+        try { sendReady(pairingId, link, { t: 'call', pairingId, id, method, body: { args } }); }
+        catch { fail(id, 'unavailable'); }
+      }
+      void start().catch(reject);
+    }).finally(() => signal?.removeEventListener('abort', abort));
   }
 
   async function openStream(pairingId: string, endpoint: string, args: unknown, onBody: (body: Record<string, unknown>) => void) {
