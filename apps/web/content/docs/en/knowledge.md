@@ -102,8 +102,7 @@ has since changed is stale; propose again on the current one.
 
 ## What your agent does with knowledge
 
-Your agent in DSH can search its synced, read-only copy and look up other
-documents you may read on the server. Ask it
+Your agent in DSH searches and reads documents online, within your access to the current team. Ask it
 to record something and it writes too:
 
 - In a space set to **Saved directly** (the default), an approved change can be

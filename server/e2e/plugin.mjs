@@ -4,7 +4,7 @@
 // person's browser. Run by e2e_test.go, which starts the server and a stub
 // provider; see docs/tech/go-server.md, phase 1.
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { mkdir,writeFile,readFile,rm,stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -195,12 +195,11 @@ try {
  console.log('artifact e2e ok: published, versioned, refused a stale base, viewed both versions and opened one');
 } finally {await rm(artifactSpace,{recursive:true,force:true});}
 
-// Knowledge (docs/tech/knowledge.md): the plugin's KnowledgeSync writes the read-only copy, attachments beside each
-// document, and its teamwork_knowledge tool proposes a change, with the files it names, that leaves a space under review
-// as it was until the admin accepts it; set to save directly (ADR 0081), the space takes the admin's agent's change at once.
+// Check both the pinned plugin's read-only mirror and current online reads against the same server.
 const knowledgeSpace=mkdtempSync(join(tmpdir(),'teamwork-knowledge-e2e-'));
 try {
- const {KnowledgeSync}=await import(pathToFileURL(join(PLUGIN,'lib/knowledge-sync.js')).href);
+ const syncModule=join(PLUGIN,'lib/knowledge-sync.js');
+ const knowledge=existsSync(syncModule)?new (await import(pathToFileURL(syncModule).href)).KnowledgeSync(client):undefined;
  const {registerKnowledgeTool}=await import(pathToFileURL(join(PLUGIN,'lib/knowledge-tool.js')).href);
  const space=await browser(`teams/${team.id}/knowledge/spaces`,{name:'Handbook'});
  assert.equal(space.edits,'direct');
@@ -211,17 +210,31 @@ try {
  const diagram=Buffer.from('\x89PNG\r\n\x1a\ndiagram','latin1');
  const uploaded=await client.attachKnowledge(team.id,created.id,'diagram.png',diagram,new AbortController().signal);
  assert.deepEqual(uploaded,{name:'diagram.png',contentType:'image/png',size:diagram.length});
- const knowledge=new KnowledgeSync(client);
- await knowledge.restore();
- await knowledge.sync();
- const file=join(knowledge.root,'Core','Handbook','Ops','Runbook.md');
- assert.equal(await readFile(file,'utf8'),`---\nknowledge: ${created.id}@1\n---\n# Runbook\n\n## Restart\n\nRun the restart script.\n`);
- assert.equal((await stat(file)).mode&0o777,0o444);
- const files=join(knowledge.root,'Core','Handbook','Ops','Runbook.files');
- assert.deepEqual(await readFile(join(files,'diagram.png')),diagram);
- assert.equal((await stat(join(files,'diagram.png'))).mode&0o777,0o444);
+ await knowledge?.restore();
+ const signal=new AbortController().signal;
+ async function verifyDocument(version,text,attachments={}) {
+  const current=await client.readKnowledge(team.id,created.id,undefined,signal);
+  assert.equal(current.version,version);
+  assert.equal(current.text,text);
+  for(const [name,bytes] of Object.entries(attachments)) {
+   const response=await client.knowledgeAttachment(team.id,created.id,name,{headers:{},signal});
+   assert.equal(response.status,200);
+   assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+  }
+  if(!knowledge)return;
+  await knowledge.sync();
+  const stem=join(knowledge.root,'Core','Handbook','Ops','Runbook');
+  assert.equal(await readFile(stem+'.md','utf8'),`---\nknowledge: ${created.id}@${version}\n---\n${text}`);
+  assert.equal((await stat(stem+'.md')).mode&0o777,0o444);
+  for(const [name,bytes] of Object.entries(attachments)) {
+   const file=join(stem+'.files',name);
+   assert.deepEqual(await readFile(file),bytes);
+   assert.equal((await stat(file)).mode&0o777,0o444);
+  }
+ }
+ await verifyDocument(1,created.text,{'diagram.png':diagram});
 
- // The agent copies the synced file into its workspace, changes it, and proposes it through the tool.
+ // Read with the agent tool, edit a workspace file and submit it for review.
  let tool,gate,approve=false;
  const get=name=>name==='approval'?{overrideOf:()=>'ask'}:{ask:async({questions:[q]})=>{
   assert.ok(q.detail.includes('Done.')||q.detail.includes('Glossary'));
@@ -229,12 +242,12 @@ try {
  }};
  registerKnowledgeTool({get,agents:{get:()=>exec.agent},effect:f=>f(),on:(_,fn)=>{gate=fn;return()=>{};},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,team:()=>team.id});
  const copy=join(knowledgeSpace,'Runbook.md');
- await writeFile(copy,(await readFile(file,'utf8')).replace('Run the restart script.','Drain traffic first, then run the restart script.'));
  const exec={agent:{session:{header:{id:'session-e2e',cwd:knowledgeSpace}}},signal:new AbortController().signal};
  const reference=await tool.execute({action:'read',documentId:created.id},exec);
  assert.equal(reference.teamId,team.id);
  assert.equal(reference.version,1);
  assert.match(reference.text,/Run the restart script/);
+ await writeFile(copy,reference.text.replace('Run the restart script.','Drain traffic first, then run the restart script.'));
  const proposed=await tool.execute({action:'propose',documentId:created.id,baseVersion:1,note:'Drain first',path:'Runbook.md'},exec);
  assert.equal(proposed.teamId,team.id);
  assert.equal(proposed.baseVersion,1);
@@ -259,8 +272,7 @@ try {
  assert.equal(stale.version,2);
  assert.equal(stale.text,pending.text);
 
- await knowledge.sync();
- assert.equal(await readFile(file,'utf8'),`---\nknowledge: ${created.id}@2\n---\n${pending.text}`);
+ await verifyDocument(2,pending.text);
 
  // The agent proposes text naming the admin's diagram and a chart of its own, which the tool uploads first.
  const chart=Buffer.from('\x89PNG\r\n\x1a\nchart','latin1');
@@ -273,11 +285,7 @@ try {
  await writeFile(join(knowledgeSpace,'other','diagram.png'),chart);
  await assert.rejects(tool.execute({action:'propose',documentId:created.id,baseVersion:2,note:'Replace',content:'![[diagram.png]]',attachments:['other/diagram.png']},exec),/already has a different file named diagram\.png/);
  await browser(`teams/${team.id}/knowledge/proposals/${charted.proposalId}/accept`,{});
- await knowledge.sync();
- assert.equal(await readFile(file,'utf8'),`---\nknowledge: ${created.id}@3\n---\n${withChart}`);
- assert.deepEqual(await readFile(join(files,'diagram.png')),diagram);
- assert.deepEqual(await readFile(join(files,'chart.png')),chart);
- assert.equal((await stat(join(files,'chart.png'))).mode&0o777,0o444);
+ await verifyDocument(3,withChart,{'diagram.png':diagram,'chart.png':chart});
 
  // Saving directly, the admin's agent's change is version 4 at once, and the tool says so.
  await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'direct'},'PATCH');
@@ -324,7 +332,7 @@ try {
  assert.equal(madeNow.saved,true);
  assert.equal(madeNow.version,1);
  assert.equal((await browser(`teams/${team.id}/knowledge/documents/${madeNow.documentId}`)).text,'# Glossary\n');
- console.log('knowledge e2e ok: synced read-only with attachments, proposed through the tool with a new attachment, unchanged until accepted, stale answered, versions 2 and 3 synced, version 4 saved directly, a new document proposed and accepted, then made directly');
+ console.log('knowledge e2e ok: read documents and attachments, proposed through the tool with a new attachment, unchanged until accepted, stale answered, versions 2 and 3 verified, version 4 saved directly, a new document proposed and accepted, then made directly');
 } finally {await rm(knowledgeSpace,{recursive:true,force:true});}
 
 // Loops (docs/tech/loops.md, ADR 0094): the admin's agent keeps a draft that reaches nobody until the admin's panel,

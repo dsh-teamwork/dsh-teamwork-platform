@@ -2094,7 +2094,7 @@
       "documentTitle": "Title",
       "agent": "Agent",
       "agentOn": "Agent on {computer}",
-      "emptyAgents": "Every member's agent reads a synced copy of the spaces that member may read, and cites the document it answers from. In a space that saves changes directly, an editor's agent saves its change at once and the space's owner is told; elsewhere an agent suggests a change for an editor to accept or decline.",
+      "emptyAgents": "Each member's agent reads permitted documents online and cites the document it answers from. In a space that saves changes directly, an editor's agent saves its change at once and the space's owner is told; elsewhere an agent suggests a change for an editor to accept or decline.",
       "attachments": {
         "title": "Attachments",
         "attach": "Attach",
