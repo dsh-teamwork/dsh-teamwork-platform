@@ -283,16 +283,33 @@
       "feature": "功能",
       "pending": "按方案确认",
       "unavailable": "暂不提供",
+      "sameAsCommunity": "同社区版",
       "comparison": {
         "access": {
           "label": "跨平台接入",
           "open": "支持桌面、网页和手机接入",
           "hosted": "同社区版，另支持手机推送通知"
         },
-        "sharing": {
-          "label": "团队资源共享",
-          "open": "共享和同步团队模型、插件与技能",
-          "hosted": "同社区版"
+        "loops": {
+          "open": "发起、跟进和关闭协作事项"
+        },
+        "artifacts": {
+          "open": "发布页面，管理版本和权限"
+        },
+        "knowledge": {
+          "open": "协同编辑、搜索和查看历史版本"
+        },
+        "team-resources": {
+          "open": "共享和同步团队模型、插件与技能"
+        },
+        "my-dsh": {
+          "open": "从网页或手机连接电脑上的 DSH"
+        },
+        "team-agent": {
+          "hosted": "随云端 DSH 向部分团队开放，可查阅资料、起草文档"
+        },
+        "connectors": {
+          "hosted": "在使用团队预设的会话中连接 GitHub、Linear 等服务"
         },
         "models": {
           "label": "模型使用与预算",

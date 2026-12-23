@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Compare core features across plans
+
+- **What:** Plans and pricing lists the same features and guides as Product overview, with separate entries for Remote DSH and Cloud DSH.
+- **Why:** Teams can check what each edition offers before choosing where to run it.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-22 — Product access and feature guides
 
 - **What:** Product overview groups the plugin, mobile downloads, Teamwork Cloud and web community edition beside core feature guides, including Remote DSH, the team agent and connectors. Docs and Plans and pricing follow it in the header.

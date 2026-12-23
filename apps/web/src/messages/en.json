@@ -283,16 +283,33 @@
       "feature": "Feature",
       "pending": "Confirm with us",
       "unavailable": "Unavailable",
+      "sameAsCommunity": "Same as Community",
       "comparison": {
         "access": {
           "label": "Cross-platform access",
           "open": "Connect from desktop, web, and mobile",
           "hosted": "Same as Community, plus mobile push notifications"
         },
-        "sharing": {
-          "label": "Team resource sharing",
-          "open": "Share and sync team models, plugins and skills",
-          "hosted": "Same as Community"
+        "loops": {
+          "open": "Request help, track replies and close loops"
+        },
+        "artifacts": {
+          "open": "Publish reports and dashboards, manage versions and access"
+        },
+        "knowledge": {
+          "open": "Coedit and search documents, review their history"
+        },
+        "team-resources": {
+          "open": "Share and sync team models, plugins and skills"
+        },
+        "my-dsh": {
+          "open": "Use DSH on your running computer from a browser or phone"
+        },
+        "team-agent": {
+          "hosted": "Available to selected Cloud DSH teams to search knowledge and draft documents"
+        },
+        "connectors": {
+          "hosted": "Use GitHub, Linear and other services in sessions with a team preset"
         },
         "models": {
           "label": "Model usage and budgets",
