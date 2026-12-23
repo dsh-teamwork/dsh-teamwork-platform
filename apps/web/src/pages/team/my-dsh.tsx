@@ -156,6 +156,10 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
   const showConversation = ready && !unreachable && !settings && !tasks;
   const [attempt, retry] = useState(0);
   const active = ready && !unreachable;
+  // An online listing alone does not mean this browser reached the computer.
+  const [answeredPairing, setAnsweredPairing] = useState('');
+  if (active && answeredPairing !== computerId) setAnsweredPairing(computerId);
+  const interrupted = paired !== '' && paired === answeredPairing;
   const configurationSession = settings || tasks ? '' : sessionId;
   const pageConfig = useConfiguration(computerId, configurationSession, active, attempt, true);
   const [,, inventoryFailed, inventory] = pageConfig;
@@ -255,7 +259,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
         <>
           <HostHeader host={host} twin={twin} />
           {!host.online ? (
-            <State icon={WifiOff} title={t('offlineTitle', { name: host.name })} body={t(paired ? 'offlineHelp' : 'offlineUnpairedHelp')}>
+            <State icon={WifiOff} title={t(interrupted ? 'interruptedTitle' : 'offlineTitle', { name: host.name })} body={t(paired ? 'offlineHelp' : 'offlineUnpairedHelp')}>
               <RemoveComputer
                 host={host}
                 removed={() => {

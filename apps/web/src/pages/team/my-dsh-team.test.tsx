@@ -12,6 +12,7 @@ vi.mock('@/lib/relay', () => ({ myComputers:io.hosts, useComputersChanged:io.pre
 vi.mock('./layout', () => ({useTeam: () => ({me:'member', team:{id:'a', name:'Design'}})}));
 vi.mock('./dsh-session', () => ({
   useComputer: (id:string) => { useEffect(() => { io.subscribe(id); return io.stop; },[id]); return {sessions:[],pin:{kind:'unlocked'}}; },
+  Presence: () => null,
   PageConfigurationContext: createContext(null),
   useConfiguration: () => [null, vi.fn(), false, {teamDirectories:{}}], useWorkspaceProjection: () => null,
   Conversation: () => <textarea aria-label="composer" />, DshColumns: ({children}:{children:ReactNode}) => children,
@@ -29,6 +30,19 @@ const show = (path:string) => act(async () => root.render(<IntlProvider locale="
 const refresh = () => act(async () => { await io.presence.mock.lastCall![1](); });
 it.each(['/pc','/pc/session','/pc/session?files=1','/pc/settings','/pc/tasks','/pc/tasks/task'])('does not open or subscribe to a disabled computer at %s', async path => {
   await show(path); expect(el.querySelector('[role="status"]')?.textContent).toContain('Design'); expect(io.subscribe).not.toHaveBeenCalled(); expect(el.querySelector('textarea')).toBeNull();
+});
+it('only reports an interruption after this browser reached the same pairing', async () => {
+  const host = (online: boolean, id = 'pairing') => io.hosts.mockResolvedValue([{
+    id: 'pc', name: 'Computer', online, teams: null, lastSeenAt: new Date().toISOString(),
+    pairings: id ? [{ id, status: 'confirmed', current: true }] : [],
+  }]);
+  host(false); await show('/pc');
+  expect(el.textContent).toContain('Cannot currently reach Computer');
+  expect(el.textContent).toContain(messages.team.myDsh.offlineHelp);
+  host(true); await refresh(); expect(el.querySelector('textarea')).not.toBeNull();
+  host(false); await refresh(); expect(el.textContent).toContain('Lost connection to Computer');
+  host(false, 'different'); await refresh(); expect(el.textContent).toContain('Cannot currently reach Computer');
+  host(false, ''); await refresh(); expect(el.textContent).toContain(messages.team.myDsh.offlineUnpairedHelp);
 });
 it('unmounts live content immediately on a roster change and restores it without leaving the route', async () => {
   teams=null; await show('/pc/session'); expect(el.querySelector('textarea')).not.toBeNull();
