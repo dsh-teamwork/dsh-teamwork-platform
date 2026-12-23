@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { ArchiveToolbar } from '@/components/archive';
-import { Avatar } from '@/components/account';
+import { TeamRow, TeamTable } from '@/components/team/team-table';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,6 @@ type Deleted = Schemas['ArtifactDeleted'];
 
 export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChanged: () => void }) {
   const t = useTranslations('team.artifacts.deleted');
-  const format = useFormatter();
   const archive = useTranslations('team');
   const base = `teams/${encodeURIComponent(teamId)}/artifacts/deleted`;
   const { data, error, reload } = useApi<{ artifacts: Deleted[] }>(base);
@@ -53,25 +52,11 @@ export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChan
       {error ? <p role="alert" className="text-sm text-destructive">{t('failed')}</p> : null}
       {data && matches.length === 0 && <p className="text-sm text-muted-foreground">{query.trim() ? archive('archiveNoMatch') : t('none')}</p>}
       {data && matches.length > 0 && (
-        <ul className="@container divide-y rounded-lg border bg-card">
-          {matches.map((p) => (
-            <li key={p.id} className="grid min-w-0 gap-x-4 gap-y-3 px-4 py-4 @min-[34rem]:grid-cols-[minmax(0,1fr)_auto] @min-[34rem]:items-center">
-              <div className="flex min-w-0 items-start gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted"><ARTIFACT_ICON className="size-4 text-muted-foreground" aria-hidden /></span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="font-medium [overflow-wrap:anywhere]">{p.title}</span>
-                  <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                    <Avatar id={p.deletedBy.id} name={p.deletedBy.name} email={p.deletedBy.handle} image={p.deletedBy.image} size="xs" />
-                    {[
-                      personName(p.deletedBy),
-                      p.owner.id !== p.deletedBy.id && t('owner', { name: personName(p.owner) }),
-                    ].filter(Boolean).join(' · ')}
-                    <span aria-hidden>·</span>
-                    <time dateTime={p.deletedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(p.deletedAt), new Date())}</time>
-                  </span>
-                </span>
-              </div>
-              <span className="flex flex-wrap items-center gap-1">
+        <TeamTable label={t('title')} actions personLabel={archive('table.archiver')} timeLabel={archive('table.archived')}>
+          {matches.map(p => (
+            <TeamRow key={p.id} title={p.title} icon={<ARTIFACT_ICON className="size-4" aria-hidden />}
+              person={p.deletedBy} at={p.deletedAt} meta={t('owner', { name: personName(p.owner) })}
+              actions={<>
                 <Button size="sm" variant="outline" disabled={busy !== ''} onClick={() => void act(p, false)}>
                   <RotateCcw className="size-4" aria-hidden />
                   {t('restore')}
@@ -80,10 +65,9 @@ export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChan
                   <Trash2 className="size-4" aria-hidden />
                   {t('purge')}
                 </Button>
-              </span>
-            </li>
+              </>} />
           ))}
-        </ul>
+        </TeamTable>
       )}
     </div>
   );

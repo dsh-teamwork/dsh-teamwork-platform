@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Consistent workspace tables
+
+- **What:** Knowledge, Loops and Artifacts align titles, member avatars, details and times in tables. Narrow screens put the member and details below the title.
+- **Why:** Members can scan updates across pages without hunting for the person or time.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/components/team/team-table.tsx`
+
 ## 2026-12-22 — Space cards on the Knowledge home
 
 - **What:** Knowledge now shows space cards with document counts above recent updates, with search, mentions, proposals, reviews and archived documents in reach.

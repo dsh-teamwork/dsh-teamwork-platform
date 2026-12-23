@@ -11,7 +11,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { Avatar } from '@/components/account';
+import { TeamTable, TeamRow } from '@/components/team/team-table';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas, type Team } from '@/lib/api';
@@ -42,6 +42,24 @@ function Reading({ space }: { space: KnowledgeSpace }) {
   );
 }
 
+function RecentDocuments({ page, rows, attention }: {
+  page: string;
+  rows: (KnowledgeSpace['documents'][number] & { location?: string })[];
+  attention: DocumentDots;
+}) {
+  const t = useTranslations('team');
+  return (
+    <TeamTable label={t('knowledge.overview.recent')} personLabel={t('table.editor')}>
+      {rows.map(d => (
+        <TeamRow key={d.id} to={`${page}/${d.id}`} person={d.updatedBy} at={d.updatedAt}
+          icon={<PageIcon small icon={d.icon} fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} />}
+          title={<span className="flex min-w-0 items-center gap-2"><span className="truncate">{d.title}</span><DocumentSignal level={attention.get(d.id)} /></span>}
+          meta={[d.location, t('knowledge.home.version', { n: d.currentVersion })].filter(Boolean).join(' · ')} />
+      ))}
+    </TeamTable>
+  );
+}
+
 export function SpacesOverview({ team, me, pending, attention, tree, onNewSpace }: {
   team: Team;
   me: string;
@@ -51,13 +69,12 @@ export function SpacesOverview({ team, me, pending, attention, tree, onNewSpace 
   onNewSpace: () => void;
 }) {
   const t = useTranslations('team.knowledge');
-  const format = useFormatter();
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [tab, setTab] = useState<'recent' | 'mentions'>('recent');
   const page = `/teams/${team.id}/knowledge`;
   const waiting = pending.filter(p => p.canDecide && p.author.id !== me).length;
-  const recent = tree.spaces.flatMap(s => s.documents.map(d => ({ ...d, space: s.name }))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20);
+  const recent = tree.spaces.flatMap(s => s.documents.map(d => ({ ...d, location: s.name }))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20);
   const hasSpaces = tree.spaces.length > 0;
   const tabStyle = 'flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2.5 text-muted-foreground hover:text-foreground';
   return <div className="flex min-w-0 flex-col gap-6 text-sm">
@@ -87,7 +104,7 @@ export function SpacesOverview({ team, me, pending, attention, tree, onNewSpace 
       </section>
       <NewAgentEdits tree={tree} />
       <section>
-        <div className="scrollbar-quiet flex items-center gap-2.5 overflow-x-auto border-b text-[13px] sm:gap-5 sm:text-sm">
+        <div className="scrollbar-quiet mb-4 flex items-center gap-2.5 overflow-x-auto border-b text-[13px] sm:gap-5 sm:text-sm">
           {(['recent', 'mentions'] as const).map(key => <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)} className={cn(tabStyle, tab === key && 'border-foreground font-medium text-foreground')}>{t(key === 'recent' ? 'overview.recent' : 'mentions.title')}</button>)}
           <Link to={`${page}/proposals?list=mine`} className={tabStyle}>{t('proposals.lists.mine')}</Link>
           {waiting > 0 && <Link to={`${page}/proposals?list=review`} className={tabStyle}>
@@ -95,16 +112,9 @@ export function SpacesOverview({ team, me, pending, attention, tree, onNewSpace 
           </Link>}
           <Link to={`${page}/deleted`} className={cn(tabStyle, 'ml-auto')}>{t('deleted.title')}</Link>
         </div>
-        {tab === 'mentions' ? <div className="pt-4"><MentionsView team={team} tree={tree} embedded /></div> : recent.length === 0 ? <p className="py-6 text-muted-foreground">{t('home.noChanges')}</p> : <ul className="divide-y">{recent.map(d => <li key={d.id}>
-          <Link className="flex items-center gap-2 py-3 hover:bg-accent focus-visible:bg-accent" to={`${page}/${d.id}`}>
-            <PageIcon small icon={d.icon} fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} />
-            <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-              <span className="flex min-w-0 items-center gap-2"><span className="truncate">{d.title}</span><DocumentSignal level={attention.get(d.id)} /></span>
-              <span className="truncate text-xs text-muted-foreground sm:ml-auto sm:max-w-[35%] sm:shrink-0">{d.space}</span>
-            </span>
-            <time className="shrink-0 text-right text-xs text-muted-foreground sm:w-24" dateTime={d.updatedAt}>{format.relativeTime(new Date(d.updatedAt), new Date())}</time>
-          </Link>
-        </li>)}</ul>}
+        {tab === 'mentions' ? <MentionsView team={team} tree={tree} embedded /> : recent.length === 0 ? <p className="py-6 text-muted-foreground">{t('home.noChanges')}</p> : (
+          <RecentDocuments page={page} rows={recent} attention={attention} />
+        )}
       </section>
     </>}
   </div>;
@@ -113,7 +123,7 @@ export function SpacesOverview({ team, me, pending, attention, tree, onNewSpace 
 /** The documents a search finds, title matches first, each with the line it found. */
 function SearchResults({ team, tree, query, spaceId = '' }: { team: Team; tree: KnowledgeTree; query: string; spaceId?: string }) {
   const t = useTranslations('team.knowledge');
-  const format = useFormatter();
+  const columns = useTranslations('team.table');
   const [found, setFound] = useState<{ q: string; results: Schemas['KnowledgeFound'][] } | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -131,7 +141,7 @@ function SearchResults({ team, tree, query, spaceId = '' }: { team: Team; tree: 
   }, [team.id, query]);
   const page = `/teams/${team.id}/knowledge`;
   const spaces = new Map(tree.spaces.map((s) => [s.id, s.name]));
-  const icons = new Map(tree.spaces.flatMap((s) => s.documents.map((d) => [d.id, d.icon] as const)));
+  const documents = new Map(tree.spaces.flatMap((s) => s.documents.map((d) => [d.id, d] as const)));
   const nameOf = (id: string) => {
     const member = team.members.find((m) => m.userId === id);
     return member ? personName(member) : null;
@@ -141,23 +151,15 @@ function SearchResults({ team, tree, query, spaceId = '' }: { team: Team; tree: 
   const results = found.results.filter((f) => !spaceId || f.spaceId === spaceId);
   if (results.length === 0) return <p className="text-sm text-muted-foreground">{t('home.noResults')}</p>;
   return (
-    <ul className="flex flex-col divide-y">
+    <TeamTable label={t('home.search')} personLabel={columns('editor')}>
       {results.map((f) => (
-        <li key={f.id}>
-          <Link to={`${page}/${f.id}${f.heading ? `#${encodeURIComponent(headingSlug(f.heading))}` : ''}`} className="flex items-start gap-3 rounded-md px-2 py-3 hover:bg-accent/50">
-            <span className="pt-0.5"><PageIcon icon={icons.get(f.id) ?? ''} small fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} /></span>
-            <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-medium">{f.title}</span>
-                <span className="text-xs text-muted-foreground">{[spaces.get(f.spaceId), f.heading, t('home.version', { n: f.version })].filter(Boolean).join(' · ')}</span>
-                <time dateTime={f.updatedAt} className="ml-auto text-xs text-muted-foreground">{format.relativeTime(new Date(f.updatedAt), new Date())}</time>
-              </span>
-              {f.snippet && <span className="line-clamp-2 text-sm text-muted-foreground">{readableLine(f.snippet, nameOf)}</span>}
-            </span>
-          </Link>
-        </li>
+        <TeamRow key={f.id} to={`${page}/${f.id}${f.heading ? `#${encodeURIComponent(headingSlug(f.heading))}` : ''}`}
+          icon={<PageIcon icon={documents.get(f.id)?.icon ?? ''} small fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} />}
+          title={f.title} person={documents.get(f.id)?.updatedBy} at={f.updatedAt}
+          meta={[spaces.get(f.spaceId), f.heading, t('home.version', { n: f.version })].filter(Boolean).join(' · ')}
+          detail={f.snippet && <span className="line-clamp-2">{readableLine(f.snippet, nameOf)}</span>} />
       ))}
-    </ul>
+    </TeamTable>
   );
 }
 
@@ -360,7 +362,6 @@ export function SpaceHome({ team, me, tree, space, attention, pending, onChanged
   pending: Schemas['KnowledgeProposal'][]; onChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('team.knowledge');
-  const format = useFormatter();
   const page = `/teams/${team.id}/knowledge`;
   const base = `teams/${encodeURIComponent(team.id)}/knowledge`;
   const paths = new Map(folderPaths(space).map((f) => [f.id, f.path.join(' / ')]));
@@ -416,32 +417,9 @@ export function SpaceHome({ team, me, tree, space, attention, pending, onChanged
         space.canEdit ? <SpaceStarter teamId={team.id} space={space} onChanged={reloadSpace} /> : <p className="text-sm text-muted-foreground">{t('emptySpace')}</p>
       ) : query.trim() ? <SearchResults team={team} tree={tree} query={query.trim()} spaceId={space.id} /> : (
         <div className="flex flex-wrap items-start gap-10">
-          <section className="flex min-w-0 flex-[999_1_28rem] flex-col gap-2">
+          <section className="flex min-w-0 flex-[999_1_46rem] flex-col gap-2">
             <h2 className="text-sm font-medium">{t('overview.recent')}</h2>
-            <ul className="flex flex-col divide-y rounded-lg border">
-              {recent.map((d) => (
-                <li key={d.id}>
-                  <Link to={`${page}/${d.id}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50">
-                    <PageIcon icon={d.icon} small fallback={<FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />} />
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate font-medium">{d.title}</span>
-                        <DocumentSignal level={attention.get(d.id)} />
-                      </span>
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <Avatar id={d.updatedBy.id} name={d.updatedBy.name} email={d.updatedBy.handle} image={d.updatedBy.image} size="xs" />
-                          <span className="truncate">{personName(d.updatedBy)}</span>
-                        </span>
-                        <span className="tabular-nums">{t('home.version', { n: d.currentVersion })}</span>
-                        {paths.get(d.folderId) && <span className="truncate">{paths.get(d.folderId)}</span>}
-                      </span>
-                    </span>
-                    <time dateTime={d.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(d.updatedAt), new Date())}</time>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <RecentDocuments page={page} rows={recent.map(d => ({ ...d, location: paths.get(d.folderId) }))} attention={attention} />
           </section>
           <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-8">
             <Waiting team={team} me={me} tree={tree} spaceId={space.id}

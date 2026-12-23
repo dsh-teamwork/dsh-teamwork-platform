@@ -12,7 +12,7 @@ the spaces its member may read, and cites the document its answer rests on.
 
 ## Find a document
 
-- Search documents at the top of **Knowledge**, or open a space from its card. Each card shows the document count. Recent updates list each document’s space and last edit time.
+- Search documents at the top of **Knowledge**, or open a space from its card. Each card shows the document count. The recent updates table shows who last edited each document, its space, version and update time.
 - Check mentions and track your proposals below the cards. When proposals need your review, the review link shows how many.
 - A space, listed under Knowledge in the sidebar, opens its own folders and
   documents. The search button beside **Documents** finds a title, and

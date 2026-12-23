@@ -9,10 +9,10 @@
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { useFormatter, useTranslations } from 'use-intl';
+import { useTranslations } from 'use-intl';
 
 import { ArchiveToolbar } from '@/components/archive';
-import { Avatar } from '@/components/account';
+import { TeamTable, TeamRow } from '@/components/team/team-table';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { useTeamError } from '@/components/team/use-mutation';
@@ -71,7 +71,6 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
   onChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('team.knowledge.deleted');
-  const format = useFormatter();
   const word = useTeamError();
   const archive = useTranslations('team');
   const base = `teams/${encodeURIComponent(team.id)}/knowledge/deleted`;
@@ -106,33 +105,24 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
       {error ? <p role="alert" className="text-sm text-destructive">{word(error)}</p> : null}
       {data && matches.length === 0 && <p className="text-sm text-muted-foreground">{query.trim() ? archive('archiveNoMatch') : t('none')}</p>}
       {data && matches.length > 0 && (
-        <ul className="@container divide-y rounded-lg border bg-card">
+        <TeamTable label={t('title')} personLabel={archive('table.archiver')} timeLabel={archive('table.archived')} actions>
           {matches.map((d) => (
-            <li key={d.id} id={`knowledge-deleted-${d.id}`} className="grid min-w-0 gap-x-4 gap-y-3 px-4 py-4 @min-[34rem]:grid-cols-[minmax(0,1fr)_auto] @min-[34rem]:items-center">
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                  <span className="font-medium [overflow-wrap:anywhere]">{d.title}</span>
-                  <span className="text-xs text-muted-foreground">{[spaces.get(d.spaceId)?.name, folder(d)].filter(Boolean).join(' / ')}</span>
+            <TeamRow key={d.id} id={`knowledge-deleted-${d.id}`} title={d.title} person={d.deletedBy} at={d.deletedAt}
+              meta={[spaces.get(d.spaceId)?.name, folder(d)].filter(Boolean).join(' / ')}
+              actions={
+                <span className="flex flex-wrap items-center gap-1">
+                  <Button size="sm" variant="outline" disabled={busy !== '' || !!d.folderId && !folder(d) && destinations[d.id] === undefined} onClick={() => void act(d, false)}>
+                    <RotateCcw className="size-4" aria-hidden />
+                    {t('restore')}
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={busy !== ''} onClick={() => void act(d, true)}>
+                    <Trash2 className="size-4" aria-hidden />
+                    {t('purge')}
+                  </Button>
                 </span>
-                <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  <Avatar id={d.deletedBy.id} name={d.deletedBy.name} email={d.deletedBy.handle} image={d.deletedBy.image} size="xs" />
-                  {personName(d.deletedBy)}
-                  <span aria-hidden>·</span>
-                  <time dateTime={d.deletedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(d.deletedAt), new Date())}</time>
-                </span>
-              </span>
-              <span className="flex flex-wrap items-center gap-1">
-                <Button size="sm" variant="outline" disabled={busy !== '' || !!d.folderId && !folder(d) && destinations[d.id] === undefined} onClick={() => void act(d, false)}>
-                  <RotateCcw className="size-4" aria-hidden />
-                  {t('restore')}
-                </Button>
-                <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={busy !== ''} onClick={() => void act(d, true)}>
-                  <Trash2 className="size-4" aria-hidden />
-                  {t('purge')}
-                </Button>
-              </span>
-              {d.folderId && !folder(d) && (
-                <div className="grid gap-1.5 rounded-md bg-muted/60 p-3 @min-[34rem]:col-span-2">
+              }
+              detail={d.folderId && !folder(d) && (
+                <div className="grid min-w-0 gap-1.5 rounded-md bg-muted/60 p-3">
                   <label htmlFor={`restore-folder-${d.id}`} className="text-sm font-medium">{t('destination')}</label>
                   <select id={`restore-folder-${d.id}`} aria-describedby={`restore-access-${d.id}`} value={destinations[d.id] ?? '-'}
                     onChange={e => setDestinations(old => ({ ...old, [d.id]: e.target.value }))}
@@ -144,9 +134,9 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
                   <p id={`restore-access-${d.id}`} className="text-xs text-muted-foreground">{t(spaces.get(d.spaceId)?.reading === 'team' ? 'teamAccess' : 'memberAccess')}</p>
                 </div>
               )}
-            </li>
+            />
           ))}
-        </ul>
+        </TeamTable>
       )}
     </div>
   );

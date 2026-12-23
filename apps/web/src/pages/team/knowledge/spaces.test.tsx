@@ -43,7 +43,10 @@ it('keeps the mentions summary but does not label a previously read document as 
     <MentionsView team={team} tree={{ canCreateSpace: false, spaces: [] }} />
   </MemoryRouter></IntlProvider>);
   expect(html).toContain('knowledgeMentions');
-  const rows = html.split('<li>');
-  expect(rows[1]).not.toContain('New mention');
-  expect(rows[2]).toContain('New mention');
+  const rows = html.split('</tr>');
+  const read = rows.find(row => row.includes('href="/teams/t/knowledge/read"'));
+  const unread = rows.find(row => row.includes('href="/teams/t/knowledge/unread"'));
+  expect(read).toBeDefined();
+  expect(read).not.toContain('New mention');
+  expect(unread).toContain('New mention');
 });

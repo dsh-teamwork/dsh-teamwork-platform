@@ -86,6 +86,8 @@ whoever could read it still opens its link, read only, until it is restored.
 
 ### Admins
 
+Use **Table** to compare the latest editors, versions, sharing details and update times. Switch to the grid to preview pages.
+
 The lists show an admin only their own artifacts and those shared with them,
 like anyone's. From an artifact's link, the team's admin can still open any of
 the team's artifacts, private ones included, and narrow who reads it, archive

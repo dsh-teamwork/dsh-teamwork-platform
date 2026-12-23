@@ -498,6 +498,19 @@
     "deviceScope": "{access, select, read {Read only} other {Read and write}} · {teams}"
   },
   "team": {
+    "table": {
+      "name": "Name",
+      "member": "Member",
+      "meta": "Details",
+      "actions": "Actions",
+      "updated": "Updated",
+      "created": "Submitted",
+      "archived": "Archived",
+      "editor": "Updated by",
+      "archiver": "Archived by",
+      "author": "Submitted by",
+      "sharing": "Version and access"
+    },
     "list": {
       "title": "Your teams",
       "members": "{count, plural, one {# member} other {# members}}",
@@ -2007,7 +2020,7 @@
       },
       "layout": {
         "label": "Show as",
-        "list": "List",
+        "list": "Table",
         "grid": "Grid"
       },
       "rename": "Rename",

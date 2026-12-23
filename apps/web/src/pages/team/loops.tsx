@@ -19,6 +19,7 @@ import { useFormatter, useNow, useTranslations } from 'use-intl';
 import { Avatar } from '@/components/account';
 import { Failure } from '@/components/page';
 import { PageHeader } from '@/components/team/console-shell';
+import { TeamTable, TeamRow } from '@/components/team/team-table';
 import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -142,7 +143,7 @@ function LoopList() {
         action={solo ? undefined : <Button asChild><Link to={`${base}/new`}><Plus className="size-4" aria-hidden />{t('new')}</Link></Button>} />
       {solo && box !== 'archived' && <FirstLoop />}
       {solo && !!error && <Failure message={word(error)} />}
-      {(!solo || box === 'archived' || (counts?.archived ?? 0) > 0 || loops.length > 0 || mine.length > 0) && <div className={cn('grid min-w-0 items-start gap-10', !solo && box !== 'archived' && 'xl:grid-cols-[minmax(0,1fr)_16rem]')}>
+      {(!solo || box === 'archived' || (counts?.archived ?? 0) > 0 || loops.length > 0 || mine.length > 0) && <div className="flex min-w-0 flex-col gap-10">
         <div className="flex min-w-0 flex-col gap-7">
           <nav className="flex flex-wrap gap-x-6 border-b" aria-label={t('title')}>
             {LOOP_BOXES.map((b) => <Link key={b} to={b === 'waiting' ? base : `${base}?box=${b}`}
@@ -165,13 +166,13 @@ function LoopList() {
               <h2 className="text-xl font-semibold tracking-tight">{t(active + mine.length > 0 ? 'workspace.needsYou' : 'workspace.caughtUp')}</h2>
               <p className="text-sm text-muted-foreground">{t(active + mine.length > 0 ? 'workspace.next' : 'workspace.laterHint')}</p>
             </div>}
-            {mine.length > 0 && <Tier title={t('tier.drafts', { count: mine.length })}>{mine.map((d) => <DraftRow key={d.id} d={d} base={base} />)}</Tier>}
-            {box !== 'waiting' && <ul className={cn('divide-y', box === 'archived' && 'rounded-lg border bg-card px-4')}>{loops.map(row)}</ul>}
+            {box === 'waiting' && mine.length > 0 && <Tier drafts title={t('tier.drafts', { count: mine.length })}>{mine.map((d) => <DraftRow key={d.id} d={d} base={base} />)}</Tier>}
+            {box !== 'waiting' && loops.length > 0 && <TeamTable label={t(`box.${box}`)} personLabel={t('role.owner')} actions>{loops.map(row)}</TeamTable>}
             {soon.length > 0 && <Tier title={t('tier.soon')}>{soon.map(row)}</Tier>}
             {rest.length > 0 && <Tier title={soon.length > 0 || mine.length > 0 ? t('tier.rest') : undefined}>{rest.map(row)}</Tier>}
             {later.length > 0 && <details>
               <summary className="py-2 text-sm text-muted-foreground hover:text-foreground">{t('tier.later', { count: later.length })}</summary>
-              <ul className="divide-y">{later.map(row)}</ul>
+              <TeamTable label={t('tier.later', { count: later.length })} personLabel={t('role.owner')} actions>{later.map(row)}</TeamTable>
             </details>}
           </>}
         </div>
@@ -246,13 +247,13 @@ function LoopMembers({ base }: { base: string }) {
   const others = team.members.filter((m) => m.userId !== me);
   const shown = others.filter((m) => personMatches(m, query));
   return (
-    <aside id="loop-members" className="flex min-w-0 scroll-mt-6 flex-col gap-4 border-t pt-6 xl:sticky xl:top-6 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6" aria-label={t('members.title')}>
+    <aside id="loop-members" className="flex min-w-0 scroll-mt-6 flex-col gap-4 border-t pt-6" aria-label={t('members.title')}>
       <div className="flex flex-col gap-1"><h2 className="font-medium">{t('members.title')}</h2><p className="text-xs leading-relaxed text-muted-foreground">{t('members.hint')}</p></div>
       {others.length > 0 ? <>
         <label className="flex h-9 items-center gap-2 border-b text-muted-foreground"><Search className="size-3.5 shrink-0" aria-hidden />
           <input type="search" aria-label={t('members.search')} placeholder={t('members.search')} value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         </label>
-        <ul className="max-h-80 overflow-y-auto scrollbar-quiet">
+        <ul className="grid max-h-80 overflow-y-auto scrollbar-quiet sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((m) => <li key={m.userId}><Link to={`${base}/new?${new URLSearchParams({ to: m.userId })}`} aria-label={t('members.ask', { name: personName(m) })} className="group flex min-h-14 items-center gap-2.5 rounded-md px-2 py-2 hover:bg-accent/50">
             <Avatar id={m.userId} name={personName(m)} image={m.image} />
             <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-sm">{personName(m)}</span><span className="truncate text-xs text-muted-foreground">@{m.handle}</span></span>
@@ -267,11 +268,12 @@ function LoopMembers({ base }: { base: string }) {
   );
 }
 
-function Tier({ title, children }: { title?: string; children: ReactNode }) {
+function Tier({ title, drafts, children }: { title?: string; drafts?: boolean; children: ReactNode }) {
+  const t = useTranslations('team.loops');
   return (
     <section className="flex flex-col gap-2">
       {title && <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>}
-      <ul className="divide-y">{children}</ul>
+      <TeamTable label={title ?? t('box.waiting')} personLabel={drafts ? undefined : t('role.owner')} actions={!drafts}>{children}</TeamTable>
     </section>
   );
 }
@@ -284,40 +286,35 @@ function LoopRow({ l, base, me, archived, waiting, handle, reload }: { l: Summar
   const path = `${teamPath(team.id)}/loops/${encodeURIComponent(l.id)}`;
   const snooze = (until: Date | null) => void run(() => api(`${path}/snooze`, { method: 'POST', body: { until: until?.toISOString() ?? null } }), until ? t('snoozed') : undefined);
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-3 py-5 text-sm">
-      <Link to={`${base}/${l.id}`} className="flex min-w-0 basis-full items-start gap-3 sm:flex-1 sm:basis-0 hover:opacity-80">
-        <Avatar id={l.owner.id} name={personName(l.owner)} image={l.owner.image} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-xs text-muted-foreground">{t(l.owner.id === me ? 'workspace.yours' : 'workspace.from', { name: personName(l.owner) })}</span>
-          <span className="line-clamp-2 font-medium">{l.title}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {t(l.state === 'done' ? 'workspace.closed' : l.state === 'declined' ? 'workspace.declined' : l.owner.id === me ? (l.state === 'awaiting' ? 'workspace.reviewReply' : 'workspace.waitingReply') : answering(l, me) ? 'workspace.replyNeeded' : 'workspace.following')}
-          </span>
-        </span>
-      </Link>
-      {l.audience === 'everyone' && <span className="text-xs text-muted-foreground tabular-nums">{t('progress', l.progress)}</span>}
-      {(l.owner.id === me || team.role === 'admin') && <ActionMenu label={t('more')} items={[
-        { icon: <Archive className="size-4" aria-hidden />, label: t(archived ? 'restore' : 'archive'), onSelect: () => void run(async () => {
-          await api(`${path}/${archived ? 'restore' : 'archive'}`, { method: 'POST' });
-          if (!archived) toast.success(t('box.archived'), { action: { label: t('undo'), onClick: () => void run(() => api(`${path}/restore`, { method: 'POST' })) } });
-        }) },
-        { icon: <Trash2 className="size-4" aria-hidden />, label: t('remove'), destructive: true, onSelect: async () => { if (await confirmAction(t('removeConfirm', { title: l.title }), { destructive: true, action: t('remove') })) await run(() => api(`${path}?revision=${encodeURIComponent(l.revision)}`, { method: 'DELETE' })); } },
-      ]} />}
-      {!waiting && <StateBadge state={l.state} />}
-      {!waiting && <When at={l.updatedAt} />}
+    <TeamRow to={`${base}/${l.id}`} title={l.title} at={l.updatedAt}
+      person={l.owner}
+      detail={t(l.state === 'done' ? 'workspace.closed' : l.state === 'declined' ? 'workspace.declined' : l.owner.id === me ? (l.state === 'awaiting' ? 'workspace.reviewReply' : 'workspace.waitingReply') : answering(l, me) ? 'workspace.replyNeeded' : 'workspace.following')}
+      meta={<span className="flex flex-wrap items-center gap-1.5">
+        <StateBadge state={l.state} />
+        {l.audience === 'everyone' && <span className="text-xs text-muted-foreground tabular-nums">{t('progress', l.progress)}</span>}
+        {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
+      </span>}
+      actions={<>
       {waiting && answering(l, me) && (
         <ComputerPicker label={t('handle')} computers={handle.computers} disabled={pending} pick={(id) => void handle.start(l, id, run)}
           none={<Button type="button" variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('handle')}</Link></Button>} />
       )}
       {waiting && !answering(l, me) && <Button type="button" variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('readReplies')}</Link></Button>}
-      {waiting && (
-        <ActionMenu label={t('more')} items={[
+      <ActionMenu label={t('more')} items={[
+        ...(l.owner.id === me || team.role === 'admin' ? [
+          { icon: <Archive className="size-4" aria-hidden />, label: t(archived ? 'restore' : 'archive'), onSelect: () => void run(async () => {
+            await api(`${path}/${archived ? 'restore' : 'archive'}`, { method: 'POST' });
+            if (!archived) toast.success(t('box.archived'), { action: { label: t('undo'), onClick: () => void run(() => api(`${path}/restore`, { method: 'POST' })) } });
+          }) },
+          { icon: <Trash2 className="size-4" aria-hidden />, label: t('remove'), destructive: true, onSelect: async () => { if (await confirmAction(t('removeConfirm', { title: l.title }), { destructive: true, action: t('remove') })) await run(() => api(`${path}?revision=${encodeURIComponent(l.revision)}`, { method: 'DELETE' })); } },
+        ] : []),
+        ...(waiting ? [
           ...(l.snoozedUntil ? [{ label: t('snooze.wake'), icon: <Clock className="size-4" aria-hidden />, onSelect: () => snooze(null) }] : []),
           ...snoozeChoices().map((c) => ({ label: t(`snooze.${c.key}`), icon: <Clock className="size-4" aria-hidden />, onSelect: () => snooze(c.until), heading: c.key === 'hour' ? t('snooze.heading') : undefined })),
-        ]} />
-      )}
-      {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
-    </li>
+        ] : []),
+      ]} />
+      </>}
+    />
   );
 }
 
@@ -336,18 +333,18 @@ export function snoozeChoices(now = new Date()) {
 
 function DraftRow({ d, base }: { d: Draft; base: string }) {
   const t = useTranslations('team.loops');
+  const { team, me } = useTeam();
+  const author = team.members.find(m => m.userId === me);
   return (
-    <li>
-      <Link to={`${base}/drafts/${d.id}`} className="flex flex-wrap items-center gap-3 rounded-md px-2 py-4 text-sm hover:bg-accent/50">
+    <TeamRow to={`${base}/drafts/${d.id}`} at={d.updatedAt}
+      title={d.loop ? t('draft.replyTo', { title: d.loop.title }) : d.title} detail={d.body}
+      person={author && { id: me, name: personName(author), image: author.image }}
+      meta={<span className="flex flex-wrap items-center gap-1.5">
         <Origin draft={d} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium">{d.loop ? t('draft.replyTo', { title: d.loop.title }) : d.title}</span>
-          <span className="truncate text-xs text-muted-foreground">{d.body}</span>
-        </span>
+        {d.dueAt && <DueChip at={d.dueAt} />}
         {d.unreadable.length > 0 && <CircleAlert className="size-4 shrink-0 text-warning" aria-label={t('draft.warn')} />}
-        <When at={d.updatedAt} />
-      </Link>
-    </li>
+      </span>}
+    />
   );
 }
 

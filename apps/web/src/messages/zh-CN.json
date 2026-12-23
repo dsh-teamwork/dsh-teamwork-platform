@@ -498,6 +498,19 @@
     "deviceScope": "{access, select, read {只读} other {读写}} · {teams}"
   },
   "team": {
+    "table": {
+      "name": "名称",
+      "member": "成员",
+      "meta": "相关信息",
+      "actions": "操作",
+      "updated": "更新时间",
+      "created": "提交时间",
+      "archived": "归档时间",
+      "editor": "更新人",
+      "archiver": "归档人",
+      "author": "提交人",
+      "sharing": "版本与共享范围"
+    },
     "list": {
       "title": "我的团队",
       "members": "{count} 人",
@@ -2007,7 +2020,7 @@
       },
       "layout": {
         "label": "显示方式",
-        "list": "列表",
+        "list": "表格",
         "grid": "网格"
       },
       "rename": "重命名",
