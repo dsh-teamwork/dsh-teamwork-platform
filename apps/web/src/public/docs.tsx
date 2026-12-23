@@ -17,15 +17,14 @@
 import type { ComponentProps, ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { createTranslator, IntlProvider } from 'use-intl';
+import { createTranslator } from 'use-intl';
 
-import { SiteFooter } from '@/components/site-footer';
 import { LOCALES, type Locale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
-import { LocaleMenu, PublicHeader, ThemeButton } from './controls';
+import { PublicFooter, PublicHeader } from './controls';
 
 export const CORE_FEATURES = ['loops', 'artifacts', 'knowledge', 'team-resources', 'cloud-dsh', 'team-agent', 'connectors'] as const;
 
@@ -129,7 +128,6 @@ function DocLink({ href, children, ...rest }: ComponentProps<'a'>) {
 export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; legal: boolean }) {
   const messages = locale === 'zh-CN' ? zhCN : en;
   const t = createTranslator({ locale, messages, namespace: 'docs' });
-  const tc = createTranslator({ locale, messages, namespace: 'common' });
   const doc = loadDoc(locale, slug);
   const toc = headings(doc.body);
   const at = SLUGS.indexOf(slug);
@@ -225,18 +223,7 @@ export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; 
         )}
       </div>
 
-      {/* The shared footer reads its words through use-intl, as in the app. */}
-      <IntlProvider locale={locale} messages={messages}>
-        <SiteFooter
-          legal={legal}
-          controls={
-            <>
-              <ThemeButton label={tc('theme.toggle')} />
-              <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} />
-            </>
-          }
-        />
-      </IntlProvider>
+      <PublicFooter locale={locale} legal={legal} />
     </>
   );
 }

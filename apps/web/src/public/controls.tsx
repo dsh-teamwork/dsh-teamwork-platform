@@ -8,6 +8,9 @@
 
 import { Check, ChevronDown, Languages, Moon, Sun } from 'lucide-react';
 
+import { IntlProvider } from 'use-intl';
+
+import { SiteFooter } from '@/components/site-footer';
 import { LOCALES, type Locale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
 import en from '@/messages/en.json';
@@ -30,6 +33,24 @@ export function PublicHeader({ locale }: { locale: Locale }) {
         </div>
       </div>
     </header>
+  );
+}
+
+export function PublicFooter({ locale, legal }: { locale: Locale; legal: boolean }) {
+  const messages = locale === 'zh-CN' ? zhCN : en;
+  const { common } = messages;
+  return (
+    <IntlProvider locale={locale} messages={messages} timeZone="UTC">
+      <SiteFooter
+        legal={legal}
+        controls={
+          <>
+            <ThemeButton label={common.theme.toggle} />
+            <LocaleMenu locale={locale} label={common.language} names={(l) => common.localeNames[l]} />
+          </>
+        }
+      />
+    </IntlProvider>
   );
 }
 
