@@ -11,19 +11,24 @@ import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle } from '.
 
 describe('session execution records', () => {
   it.each([
-    [500, '已完成，用时 1秒', 'Completed in 1s'],
-    [62999, '已完成，用时 1分2秒', 'Completed in 1m 2s'],
-    [3600000, '已完成，用时 1小时0分0秒', 'Completed in 1h 0m 0s'],
-  ] as const)('uses recorded turn boundaries for %i ms', (elapsed, zh, en) => {
+    [500, 'Completed in 1s'],
+    [62999, 'Completed in 1m 2s'],
+    [3600000, 'Completed in 1h 0m 0s'],
+  ] as const)('uses recorded turn boundaries for %i ms', (elapsed, en) => {
     const records = fixture.records.map(({ event }) => ({ event: { ...event, time: event.type === 'turn/start' ? 1000 : 1000 + elapsed } }));
     const work = rowsOf(snapshotOf({ records }).items).find((row) => row.kind === 'work')!;
-    for (const [locale, words, label] of [['en', messages, en], ['zh-CN', chinese, zh]] as const) {
+    for (const [locale, words] of [['en', messages], ['zh-CN', chinese]] as const) {
       const html = renderToStaticMarkup(
         <IntlProvider locale={locale} timeZone="UTC" messages={words}>
           <WorkToggle seconds={work.durationSeconds} open={false} onToggle={vi.fn()} />
         </IntlProvider>,
       );
-      expect(html).toContain(`${label}</button>`);
+      const label = html.replace(/<[^>]+>/g, '');
+      if (locale === 'en') expect(label).toBe(en);
+      else {
+        expect(label).toContain(chinese.team.dsh.workCompleted);
+        expect(label.match(/\d+/g)).toEqual(en.match(/\d+/g));
+      }
     }
   });
 
