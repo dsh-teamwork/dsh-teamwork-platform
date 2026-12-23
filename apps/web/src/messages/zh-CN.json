@@ -178,7 +178,7 @@
       "mobileHint": "远程访问 DSH 并执行任务",
       "community": "Web 开源社区版",
       "communityHint": "在自己的服务器上部署团队工作台",
-      "hosting": "自托管指南",
+      "cloudHint": "无需部署，在线创建团队协作空间",
       "communityEdition": "开源社区版",
       "docs": "文档"
     },

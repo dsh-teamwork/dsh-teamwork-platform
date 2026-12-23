@@ -1,5 +1,5 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Boxes, ChevronDown, ExternalLink, Github, LibraryBig, MessagesSquare, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
+import { BatteryFull, Boxes, ChevronDown, Cloud, ExternalLink, Github, LibraryBig, MessagesSquare, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
@@ -271,7 +271,7 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
               </span>
               <span className={menuHint}>{t('nav.pluginHint')}</span>
             </a>
-            <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 p-2 lg:my-2">
+            <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 p-2">
               <div className={menuTitle}>
                 <span className="grid size-5 shrink-0 place-items-center"><img src="/logo.svg" alt="" className="size-[86%]" /></span>
                 <span className={locale === 'zh-CN' ? 'ms-px' : undefined}>{t('nav.mobile')}</span>
@@ -279,13 +279,16 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
               <StoreLinks iconsOnly label={t('everywhere.phone.platformsLabel')} />
               <p className="text-xs leading-5 text-muted-foreground">{t('nav.mobileHint')}</p>
             </div>
+            <a href={workspace?.cloudLink?.href ?? 'https://www.dshteamwork.com/cloud'} className={menuLink}>
+              <span className={menuTitle}><Cloud aria-hidden className="size-5 p-0.5" />{t('pricing.hostedTitle')}</span>
+              <span className={menuHint}>{t('nav.cloudHint')}</span>
+            </a>
             <a href={COMMUNITY_REPO} target="_blank" rel="noopener noreferrer" className={menuLink}>
               <span className={menuTitle}>
                 <Github aria-hidden className="size-5 p-0.5" />{t('nav.community')}<ExternalLink aria-hidden className="size-3.5" />
               </span>
               <span className={menuHint}>{t('nav.communityHint')}</span>
             </a>
-            <a href={docPath('self-hosting')} className="inline-block px-2 py-1 text-xs font-medium text-brand hover:underline dark:text-foreground">{t('nav.hosting')} →</a>
           </div>
           <div className="py-2 lg:px-2">
             <p className={menuHeading}>{t('nav.features')}</p>

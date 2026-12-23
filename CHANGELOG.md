@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-22 — Product access and feature guides
 
-- **What:** Products groups the plugin, mobile downloads and web community edition together, beside guides to loops, artifacts, knowledge and team asset management.
+- **What:** Products groups the plugin, mobile downloads, Teamwork Cloud and web community edition together, beside guides to loops, artifacts, knowledge and team asset management.
 - **Why:** Visitors can choose how to use Teamwork or go straight to a feature guide.
 - **Breaking:** None
 - **Upgrade:** Nothing
