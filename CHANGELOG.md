@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Keep command and team previews ready on reopen
+
+- **What:** Slash menus share unfinished preview reads and retain command names and the confirmed team label within a composer. A refreshed list keeps the keyboard choice by command name.
+- **Why:** Reopening a menu on a slow computer should not restart the same lookup or grant permission to execute from stale data.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Session composer and command catalog
+
 ## 2026-12-23 — Show local reference matches while the computer searches
 
 - **What:** The session picker offers visible recent sessions and scoped previews immediately, refreshes groups independently and retires superseded searches.

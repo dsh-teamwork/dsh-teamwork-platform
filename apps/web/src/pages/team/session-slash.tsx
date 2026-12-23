@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useTranslations } from 'use-intl';
-import { parseReferences, referenceTeam, parseSlashInput, slashActionNames, slashCandidates, type CommandCatalog, type SessionConfiguration, type SkillContext, type SlashActionName, type SlashPort } from '@dsh-teamwork/relay-client';
+import { createPreviewRead, parseReferences, referenceTeam, parseSlashInput, slashActionNames, slashCandidates, type CommandCatalog, type SessionConfiguration, type SkillContext, type SlashActionName, type SlashPort } from '@dsh-teamwork/relay-client';
 import { Check, ChevronDown, LockKeyhole, Users } from 'lucide-react';
 import { TeamIcon } from '@/components/team-icon';
 import { DropdownMenu } from 'radix-ui';
@@ -26,14 +26,12 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   area: RefObject<HTMLTextAreaElement | null>, disabled: boolean, files: boolean) {
   const t = useTranslations('team.dsh.slash');
   const id = useId();
-  const [index, setIndex] = useState(0);
+  const [highlight, setHighlight] = useState<string>();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState('');
   const [explicit, setExplicit] = useState(false);
   const [literal, setLiteral] = useState(false);
-  const [commands, setCommands] = useState<CommandCatalog['commands']>([]);
-  const [binding, setBinding] = useState<SkillContext>();
   const [chosen, setChosen] = useState('');
   const [choosing, setChoosing] = useState(false);
   const [crossId, setCrossId] = useState('');
@@ -50,6 +48,16 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   const native = !!(config?.nativeCommandsV1 && relay?.commandCatalog && relay.executeCommand);
   const model = config?.current?.model;
   const readContext = skill && available;
+  const scope = useMemo(() => ({ relay, computerId, sessionId, native, available, model: model?.model, provider: model?.provider,
+    cwd: config?.current?.cwd, preset: config?.current?.agentPreset,
+    catalog: createPreviewRead<CommandCatalog['commands']>(), context: createPreviewRead<SkillContext>() }),
+  [relay, computerId, sessionId, native, available, model?.model, model?.provider, config?.current?.cwd, config?.current?.agentPreset]);
+  const [catalogPreview, setCatalogPreview] = useState<{ scope: typeof scope; names: CommandCatalog['commands'] }>();
+  const commands = catalogPreview?.scope === scope ? catalogPreview.names : [];
+  const opening = useMemo(() => ({ scope, readContext, refresh }), [scope, readContext, refresh]);
+  const [confirmed, setConfirmed] = useState<{ opening: typeof opening; context: SkillContext }>();
+  const binding = confirmed?.opening === opening ? confirmed.context : undefined;
+  const preview = confirmed?.opening.scope === scope && confirmed.context.fixed ? referenceTeam(confirmed.context) : undefined;
   const openAfterPrepare = useRef(false);
   async function prepareTeam() {
     if (submitting.current || !options || files) return;
@@ -62,29 +70,30 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   }
   useEffect(() => {
     let active = true;
-    setBinding(undefined);
     setChoosing(false);
     setCrossId('');
     setChosen('');
     if (readContext && relay?.skillContext && computerId && sessionId) {
-      void relay.skillContext(computerId, sessionId).then(context => {
+      void scope.context(() => relay.skillContext!(computerId, sessionId)).then(context => {
         if (!active) return;
-        setBinding(context);
+        setConfirmed({ opening, context });
         if (openAfterPrepare.current && ((!context.fixed && context.teams.length > 1) ||
           (relay.crossTeamTask && otherTeams(context).length))) setChoosing(true);
         openAfterPrepare.current = false;
         setChosen(context.teamId ?? (!context.fixed && context.teams.length === 1 ? context.teams[0].id : ''));
-      }, () => { if (active) setNotice(t('contextFailed')); });
+      }, () => { if (active) { setConfirmed(undefined); setNotice(t('contextFailed')); } });
     }
     return () => { active = false; };
-  }, [readContext, computerId, sessionId, relay, model?.model, model?.provider, refresh, t]);
+  }, [readContext, computerId, sessionId, relay, scope, opening, t]);
   useEffect(() => {
     let active = true;
     if (open && native && computerId && sessionId && relay?.commandCatalog) {
-      void relay.commandCatalog(computerId, sessionId).then(value => { if (active) setCommands(value.commands); }, () => { if (active) setCommands([]); });
+      void scope.catalog(async () => (await relay.commandCatalog!(computerId, sessionId)).commands).then(
+        names => { if (active) setCatalogPreview({ scope, names }); },
+        () => { if (active) setCatalogPreview(undefined); });
     }
     return () => { active = false; };
-  }, [open, native, computerId, sessionId, relay]);
+  }, [open, native, computerId, sessionId, relay, scope]);
 
   const catalog = [
     { name: 'teamwork', group: 'skills' },
@@ -93,7 +102,7 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
     ...slashActionNames.filter(name => name === 'help' || actions?.[name]).map(name => ({ name, group: 'actions' })),
   ].map(item => ({ ...item, description: t(`names.${item.name}`) }));
   const matches = open ? slashCandidates(special && /^\/\S*$/.test(text) ? text : '/', catalog) : [];
-  const selected = index < matches.length ? index : 0;
+  const selected = Math.max(0, matches.findIndex(item => item.name === highlight));
   useEffect(() => {
     if (open) document.getElementById(`${id}-${selected}`)?.scrollIntoView?.({ block: 'nearest' });
   }, [id, open, selected]);
@@ -102,7 +111,7 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
     setLiteral(false);
     setExplicit(selectedSkill || (explicit && value.startsWith('/teamwork ')));
     setNotice('');
-    setIndex(0);
+    setHighlight(undefined);
     setOpen(value !== '/teamwork' && /^\/[^\s/\\]*$/.test(value));
   }
   function pick(name: string) {
@@ -116,7 +125,7 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
     if (!open || event.shiftKey || disabled || pending) return false;
     if (event.key === 'Escape') setOpen(false);
     else if (!matches.length) return false;
-    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') setIndex((selected + (event.key === 'ArrowUp' ? -1 : 1) + matches.length) % matches.length);
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') setHighlight(matches[(selected + (event.key === 'ArrowUp' ? -1 : 1) + matches.length) % matches.length].name);
     else if (event.key === 'Tab' || event.key === 'Enter') pick(matches[selected].name);
     else return false;
     event.preventDefault();
@@ -190,7 +199,10 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
         const name = input.name;
         if (name === 'teamwork-cli') return setNotice(t('cli'));
         if (name === 'permission' || !native || !sessionId || !relay.commandCatalog || !relay.executeCommand) return setNotice(t('unavailable'));
+        scope.catalog.clear();
+        setCatalogPreview(undefined);
         const catalog = await relay.commandCatalog(computerId, sessionId);
+        setCatalogPreview({ scope, names: catalog.commands });
         if (!catalog.commands.includes(name)) return setNotice(t('unavailable'));
         dispatched = true;
         const result = await relay.executeCommand(computerId, sessionId, { name, ticket: catalog.ticket, rawInput: input.rawInput });
@@ -211,8 +223,9 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   const others = binding && relay?.crossTeamTask ? otherTeams(binding) : [];
   const target = others.find(item => item.id === crossId);
   const canChoose = binding && (binding.fixed ? others.length > 0 : binding.teams.length > 1);
-  const caption = team?.name || t('choose');
-  const teamLabel = <>{team ? <TeamIcon team={{ ...team, icon: team.icon ?? null }} className="size-4 rounded" /> : <Users className="size-4 shrink-0" aria-hidden />}<span className="truncate">{caption}</span></>;
+  const displayed = binding ? team : preview;
+  const caption = displayed?.name || t('choose');
+  const teamLabel = <>{displayed ? <TeamIcon team={{ ...displayed, icon: displayed.icon ?? null }} className="size-4 rounded" /> : <Users className="size-4 shrink-0" aria-hidden />}<span className="truncate">{caption}</span></>;
   return {
     edit, special, pending, submit, keyDown, dismiss: () => setOpen(false),
     inline: readContext,

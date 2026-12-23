@@ -110,6 +110,18 @@ export const CommandResultSchema = z.object({ name: z.enum(commands), kind: z.en
 export type CommandCatalog = z.infer<typeof CommandCatalogSchema>;
 export type CommandResult = z.infer<typeof CommandResultSchema>;
 
+/** One concurrent menu read per composer scope. Execution never borrows a preview ticket. */
+export function createPreviewRead<T>() {
+  let pending: Promise<T> | undefined;
+  function preview(read: () => Promise<T>) {
+    if (pending) return pending;
+    const current = read().finally(() => { if (pending === current) pending = undefined; });
+    return pending = current;
+  }
+  preview.clear = () => { pending = undefined; };
+  return preview;
+}
+
 export interface SlashPort {
   skillContext(computerId: string, sessionId: string): Promise<SkillContext>;
   crossTeamTask(computerId: string, sessionId: string, input: CrossTeamRequest): Promise<CrossTeamResult>;
