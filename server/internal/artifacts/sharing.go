@@ -285,7 +285,7 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 	if err != nil {
 		return Published{}, err
 	}
-	return Published{ID: p.ID, TeamID: teamID, Version: next, Title: p.Title, Kind: string(p.Kind)}, nil
+	return Published{ID: p.ID, TeamID: teamID, Version: next, Title: p.Title, Kind: string(p.Kind), Sharing: string(p.Sharing)}, nil
 }
 
 func restoredNote(n int) string { return "Restored version " + strconv.Itoa(n) }

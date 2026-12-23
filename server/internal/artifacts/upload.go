@@ -41,6 +41,7 @@ type Meta struct {
 
 // Published is what an upload answers: the artifact and its new version.
 type Published struct {
+	Sharing string `json:"sharing"`
 	ID      string `json:"id"`
 	TeamID  string `json:"teamId"`
 	Version int    `json:"version"`
@@ -251,7 +252,7 @@ func (s *Service) Create(ctx context.Context, c Caller, teamID string, r *http.R
 	if err != nil {
 		return Published{}, err
 	}
-	return Published{ID: id, TeamID: teamID, Version: 1, Title: u.meta.Title, Kind: u.meta.Kind}, nil
+	return Published{ID: id, TeamID: teamID, Version: 1, Title: u.meta.Title, Kind: u.meta.Kind, Sharing: string(artifact.DefaultSharing)}, nil
 }
 
 // AddVersion adds a version on top of meta.baseVersion, by a member who may
@@ -295,7 +296,7 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, artifactID s
 	if err != nil {
 		return Published{}, err
 	}
-	return Published{ID: p.ID, TeamID: teamID, Version: next, Title: title, Kind: u.meta.Kind}, nil
+	return Published{ID: p.ID, TeamID: teamID, Version: next, Title: title, Kind: u.meta.Kind, Sharing: string(p.Sharing)}, nil
 }
 
 // commit stores the files the team does not hold yet, then writes the artifact

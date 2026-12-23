@@ -14,12 +14,25 @@ package edition
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"io"
 	"io/fs"
 	"net/http"
 	"net/url"
 	"sync"
 	"time"
+)
+
+// Capabilities are installed at mount time. They report team availability,
+// never permission to invoke an operation on a particular resource.
+type Capabilities struct {
+	Premium                                       bool
+	CloudDSH, Assistant, ArtifactState, WebSearch func(ctx context.Context, userID, teamID string) (bool, error)
+}
+
+var (
+	ErrAgentReadOnly = errors.New("read-only agent grant")
+	ErrAgentTeam     = errors.New("team outside agent grant")
 )
 
 // Identity is who a request or a token is: the account, its email, and the
@@ -129,15 +142,16 @@ type Host struct {
 	// HMAC with it as sign-in codes are.
 	AuthSecret string
 	// Mux is the server's router; Handle and HandleFunc add routes to it.
-	Mux *http.ServeMux
+	Mux          *http.ServeMux
+	Capabilities *Capabilities
 	// Bearer opens a token the plugin or the app holds: its account, or nil
 	// for a token that does not open or whose account is gone.
 	Bearer func(ctx context.Context, token string) (*Identity, error)
 	// AgentBearer opens what an agent's DSH holds: a plugin's token, as Bearer
 	// does, or a cloud computer's token (ADR 0038), whose Identity names its
 	// one team in Team. The caller re-reads that membership as it would any
-	// other. The Teamwork CLI's token opens neither, except on a route
-	// registered with CLIRoute.
+	// other. Scoped grants require CLIRoute or ArtifactStateRoute. The latter
+	// distinguishes ErrAgentTeam and ErrAgentReadOnly from an expired session.
 	AgentBearer func(ctx context.Context, token string) (*Identity, error)
 	// AppGrantActive checks a phone notification subscription without extending the grant.
 	AppGrantActive func(ctx context.Context, userID, grantID string) (bool, error)

@@ -400,7 +400,19 @@ func (s *Server) open(ctx context.Context, purpose auth.Purpose, token string) (
 	case purpose != auth.PluginBearer:
 	case claims.Client == auth.ClientCLI || claims.Client == auth.ClientMCP:
 		route, ok := ctx.Value(cliAdmitted{}).(cliRouteScope)
-		if !ok || (claims.Client == auth.ClientMCP && !route.mcp) || !open.Scope.Reaches(route.team) || (!route.read && open.Scope.Access != auth.AccessWrite) {
+		if !ok || (claims.Client == auth.ClientMCP && !route.mcp) {
+			return nil, nil
+		}
+		if !open.Scope.Reaches(route.team) {
+			if route.mcp {
+				return nil, edition.ErrAgentTeam
+			}
+			return nil, nil
+		}
+		if !route.read && open.Scope.Access != auth.AccessWrite {
+			if route.mcp {
+				return nil, edition.ErrAgentReadOnly
+			}
 			return nil, nil
 		}
 		client = claims.Client

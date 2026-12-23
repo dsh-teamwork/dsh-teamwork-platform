@@ -206,6 +206,9 @@ func TestMCPRegisteredClient(t *testing.T) {
 		access := tokens["access_token"].(string)
 
 		// What it reaches: reads alone, in team A alone.
+		if out, failed := tool(t, e, access, "get_team", map[string]any{"teamId": teamA}); failed || !strings.Contains(out, `"access":"read"`) {
+			t.Fatal(out)
+		}
 		if status, v := rpc(t, e, access, "initialize", map[string]any{"protocolVersion": "2025-06-18"}); status != 200 || v["result"].(map[string]any)["protocolVersion"] != "2025-06-18" {
 			t.Fatalf("initialize: %d %v", status, v)
 		}
@@ -214,9 +217,10 @@ func TestMCPRegisteredClient(t *testing.T) {
 			t.Fatal(names)
 		}
 		args := map[string]any{"teamId": teamA, "artifactId": "page", "collection": "metrics"}
-		if out, failed := tool(t, e, access, "artifact_state_query", args); failed || out != `{"request":"::{\"collection\":\"metrics\"}","url":"`+e.url+`/teams/`+teamA+`/artifacts/page"}` {
+		if out, failed := tool(t, e, access, "artifact_state_query", args); failed || out != `{"artifactId":"page","request":"::{\"collection\":\"metrics\"}","teamId":"`+teamA+`","url":"`+e.url+`/teams/`+teamA+`/artifacts/page"}` {
 			t.Fatal(out)
 		}
+		delete(args, "collection")
 		args["teamId"] = teamB
 		if _, failed := tool(t, e, access, "artifact_state_get", args); !failed {
 			t.Fatal("read another team")
@@ -341,7 +345,7 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		if !strings.Contains(strings.Join(toolNames(t, e, access), ","), "artifact_publish") {
 			t.Fatal("a write client lacks its write tools")
 		}
-		if out, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamID, "artifactId": "page", "path": "metrics/today", "version": 2, "rev": 0, "data": map[string]any{"amount": 9007199254740993}}); failed || out != `{"request":"metrics/today:version=2:{\"data\":{\"amount\":9007199254740993},\"rev\":0}","url":"`+e.url+`/teams/`+teamID+`/artifacts/page"}` {
+		if out, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamID, "artifactId": "page", "path": "metrics/today", "version": 2, "rev": 0, "data": map[string]any{"amount": 9007199254740993}}); failed || out != `{"artifactId":"page","request":"metrics/today:version=2:{\"data\":{\"amount\":9007199254740993},\"rev\":0}","teamId":"`+teamID+`","url":"`+e.url+`/teams/`+teamID+`/artifacts/page","version":2}` {
 			t.Fatal(out)
 		}
 		// Every input schema is one a strict client accepts: ChatGPT refuses
@@ -367,7 +371,7 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 			args["teamId"] = teamID
 			out, failed := tool(t, e, access, name, args)
 			var obj map[string]any
-			if failed || json.Unmarshal([]byte(out), &obj) != nil || obj["url"] == nil {
+			if failed || json.Unmarshal([]byte(out), &obj) != nil || obj["url"] == nil || obj["teamId"] != teamID {
 				t.Fatalf("%s: %s", name, out)
 			}
 			return obj
@@ -386,13 +390,24 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 			}
 			return rows[0].(map[string]any)
 		}
-		check(call("get_team", map[string]any{}), "/home")
+		info := call("get_team", map[string]any{})
+		check(info, "/home")
+		flags := info["capabilities"].(map[string]any)
+		if info["edition"] != "community" || info["access"] != "write" || flags["knowledge"] != true || flags["cloudDsh"] != false || flags["assistant"] != false || len(flags) != 7 {
+			t.Fatal(info)
+		}
+		if shared := call("artifact_list", map[string]any{"list": "shared"}); shared["list"] != "shared" {
+			t.Fatal(shared)
+		}
 		doc := call("knowledge_propose_document", map[string]any{"spaceId": space, "title": "Deploys", "text": "v1"})
 		if doc["actor"] != "agent" || doc["state"] != "accepted" {
 			t.Fatal(doc)
 		}
 		docID := doc["documentId"].(string)
 		docPath := "/knowledge/" + docID
+		if page := call("knowledge_search", map[string]any{"query": "Deploys", "before": docID}); page["total"] != float64(1) || page["next"] != nil || len(page["results"].([]any)) != 0 {
+			t.Fatal(page)
+		}
 		check(doc, docPath)
 		check(call("knowledge_propose_change", map[string]any{"documentId": docID, "baseVersion": 1, "text": "v2"}), docPath)
 		pending := call("knowledge_propose_document", map[string]any{"spaceId": space, "title": "Review", "text": "draft", "reviewOnly": true})

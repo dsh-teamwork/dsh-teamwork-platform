@@ -37,8 +37,6 @@ here**, **Follow latest** and **Uninstall** for this computer alone.
 
 - **Plugins** are pinned to an exact version, so everyone runs the same build.
   DSH shows the exact version and asks before it runs plugin code.
-  `/teamwork-cli plugins` and `/teamwork-cli install <id>` do the same from the
-  command input.
 - **Skills** are folders an agent reads when their description fits the task.
   Once installed, every session on that computer that works for the team can
   use one.

@@ -281,6 +281,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	var webFiles fs.FS
 	var adminRoutes []edition.AdminRoute
 	host := edition.Host{
+		Capabilities:              &srv.Capabilities,
 		SendAccountSecurityNotice: sendSecurityNotice,
 		AuthenticateMember:        srv.AuthenticateMember,
 		ServiceRole:               cfg.ServiceRole,

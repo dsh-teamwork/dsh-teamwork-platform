@@ -12,7 +12,10 @@ import { KnowledgeTreePanel } from './tree';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const team = { id: 'team', name: 'Team', icon: null, role: 'admin', members: [] } as Team;
+const team: Team = {
+  id: 'team', name: 'Team', icon: null, role: 'admin', members: [], edition: 'community', access: 'write',
+  capabilities: { knowledge: true, artifacts: true, loops: true, artifactState: false, assistant: false, webSearch: false, cloudDsh: false },
+};
 const tree = {
   canCreateSpace: false,
   spaces: [{ id: 'sp1', name: 'Handbook', reading: 'team', canEdit: true, canManage: true, description: '', templatesFolderId: '', ownerId: 'u2', edits: 'direct', folders: [], documents: [{ id: 'd1', folderId: '', title: 'Runbook', icon: '', currentVersion: 1, updatedAt: new Date().toISOString(), updatedBy: { id: 'u2', name: 'Lee', handle: 'lee', image: null } }] }],

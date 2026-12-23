@@ -30,6 +30,7 @@ const maxMCPBody = 16 << 20
 
 const mcpInstructions = "DSH Teamwork is a team's shared space: its knowledge base, the artifacts its members publish, and loops, " +
 	"the requests members send each other. Call list_teams first: every other tool takes a teamId. " +
+	"Check get_team for that team's capabilities and grant before choosing a method. Availability does not override resource permissions. " +
 	"Use the returned url to link the member to the result or each listed item. A link does not grant access. " +
 	"Knowledge is changed by proposing, which an editor of the space may need to accept. " +
 	"A loop is only ever drafted here; its person reads and sends it."
@@ -166,6 +167,17 @@ func toolText(text string, failed bool) map[string]any {
 // runTool calls the route a tool names with the client's own token, as the
 // CLI would.
 func (s *Server) runTool(mux *http.ServeMux, r *http.Request, t mcpTool, args map[string]any) map[string]any {
+	for k, v := range args {
+		prop, ok := t.props[k].(map[string]any)
+		if !ok {
+			return toolText("Unknown argument: "+k, true)
+		}
+		if prop["type"] == "string" {
+			if _, ok := v.(string); !ok {
+				return toolText("Expected text for "+k, true)
+			}
+		}
+	}
 	call, err := t.build(toolArgs(args))
 	if err != nil {
 		return toolText(err.Error(), true)
@@ -283,6 +295,7 @@ func textProp(description string) map[string]any {
 }
 
 var teamID = textProp("The team's id, from list_teams.")
+var pageCursor = map[string]any{"type": "string", "minLength": 1, "maxLength": 64, "description": "Use the previous next with the same team and query. Omit on the first page; stop when next is empty."}
 
 // mcpTools are the tools, each one route of cliRoutes but the skills',
 // which move archives a chat client has no use for.
@@ -295,7 +308,7 @@ var mcpTools = []mcpTool{
 	},
 	{
 		name: "get_team", title: "Get a team",
-		description: "One team: its members and their handles, which a loop draft names.",
+		description: "Team edition, access (read or write), enabled capabilities, member role and handles for drafts. cloudDsh means the team is admitted, not that a computer is running. assistant and webSearch are team features, not additional MCP tools.",
 		props:       map[string]any{"teamId": teamID}, required: []string{"teamId"},
 		build: func(a toolArgs) (toolCall, error) {
 			t, err := a.team()
@@ -313,15 +326,19 @@ var mcpTools = []mcpTool{
 	},
 	{
 		name: "knowledge_search", title: "Search knowledge",
-		description: "Search the team's knowledge documents by words in their title or text.",
-		props:       map[string]any{"teamId": teamID, "query": textProp("The words to find.")}, required: []string{"teamId", "query"},
+		description: "Search readable document titles and text. Returns up to 30 results, total and next. Continue with before for more matches.",
+		props:       map[string]any{"teamId": teamID, "query": map[string]any{"type": "string", "minLength": 1, "maxLength": 100, "description": "The words to find."}, "before": pageCursor}, required: []string{"teamId", "query"},
 		build: func(a toolArgs) (toolCall, error) {
 			t, err := a.team()
 			if err != nil {
 				return toolCall{}, err
 			}
 			q, err := a.str("query")
-			return getCall(t + "/knowledge/search?q=" + url.QueryEscape(q)), err
+			params := url.Values{"q": {q}}
+			if before := a.optional("before"); before != "" {
+				params.Set("before", before)
+			}
+			return getCall(t + "/knowledge/search?" + params.Encode()), err
 		},
 	},
 	{
@@ -405,16 +422,22 @@ var mcpTools = []mcpTool{
 	},
 	{
 		name: "artifact_list", title: "List artifacts",
-		description: "The artifacts this member can open in the team: pages and pictures members published.",
-		props:       map[string]any{"teamId": teamID}, required: []string{"teamId"},
+		description: "List published pages and pictures, 50 per page. Query mine and shared separately; counts covers both.",
+		props:       map[string]any{"teamId": teamID, "list": map[string]any{"type": "string", "enum": []string{"mine", "shared"}, "default": "mine"}, "before": textProp("Previous next from this list and team. Omit for the first page.")}, required: []string{"teamId"},
 		build: func(a toolArgs) (toolCall, error) {
 			t, err := a.team()
-			return getCall(t + "/artifacts"), err
+			params := url.Values{}
+			for _, key := range []string{"list", "before"} {
+				if value := a.optional(key); value != "" {
+					params.Set(key, value)
+				}
+			}
+			return getCall(t + "/artifacts?" + params.Encode()), err
 		},
 	},
 	{
 		name: "artifact_read", title: "Read an artifact",
-		description: "One artifact: its title, versions, files and the address that shows it.",
+		description: "Page metadata, access, version history and viewing link. File contents are not included.",
 		props:       map[string]any{"teamId": teamID, "artifactId": textProp("The artifact's id.")}, required: []string{"teamId", "artifactId"},
 		build: func(a toolArgs) (toolCall, error) {
 			t, err := a.team()

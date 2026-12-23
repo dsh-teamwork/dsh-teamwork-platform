@@ -1060,6 +1060,20 @@ describe('the native-shaped Web session list', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it.each([['/teamwork members', 'members'], ['/teamwork-cli authorize secret', '']])('only edits the retired draft %s on request', async (line, expected) => {
+    const invokeSkill = vi.fn(), executeCommand = vi.fn();
+    const { input, type, submit, send } = await slashComposer({ config: { ...scopedConfig(true), teamworkSkillV1: true, nativeCommandsV1: true },
+      relay: { skillContext: vi.fn(async () => ({ revision: 'r', teams: [], fixed: false, modelLabel: 'model', requiresDisclosure: false })), selectSkillTeam: vi.fn(), invokeSkill, commandCatalog: vi.fn(), executeCommand } });
+    await type(line);
+    await submit();
+    expect(container.textContent).not.toContain('Keep as plain text');
+    await click(Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Edit as a Teamwork task')!);
+    expect(input.value).toBe(expected);
+    expect(send).not.toHaveBeenCalled();
+    expect(invokeSkill).not.toHaveBeenCalled();
+    expect(executeCommand).not.toHaveBeenCalled();
+  });
+
   it('keeps unknown, legacy and unavailable submissions out of ordinary chat on an older host', async () => {
     const { input, type, submit, send } = await slashComposer();
     for (const line of ['/unknown', '/teamwork members', '/teamwork-cli list', '/teamwork find a document', '/compact']) {

@@ -112,6 +112,14 @@ CLI 以你的身份通过浏览器登录，和 DSH 插件一样。
 
 它能做的与 CLI 相同，并且限于你选择的范围。技能和 MCP 服务器仍由 CLI 负责，因为它们要安装到你的电脑上。这个应用会以 **MCP 客户端** 出现在 **账户** → **已授权设备** 中，可以在那里让它退出登录。
 
+## 确认团队能力和查看后续结果
+
+用 `teamwork status --json` 或 MCP 的 `get_team` 查看服务版本、成员角色、当前连接的读写权限和团队已开通的功能。`assistant` 表示团队助手可用，`cloudDsh` 表示团队已开通云端 DSH，不代表当前连接能操作助手或已有云电脑在运行。共享数据需要团队启用 `artifactState` 并具备相应的页面权限，无需启动云电脑。
+
+- 知识搜索每个团队每页最多 30 条。查看下一页可用 `teamwork knowledge search "发布" --team TEAM --before CURSOR`，或在 `knowledge_search` 里传入 `before`，保持团队和关键词不变。
+- 用 `teamwork artifact list --team TEAM` 查自己的页面，加 `--list shared` 查别人分享的页面。翻页时保留原列表并加 `--before`。`teamwork artifact read PAGE --team TEAM` 查看页面信息和版本，不返回文件正文。MCP 对应 `artifact_list` 的 `list`、`before` 参数和 `artifact_read`。
+- 知识搜索和共享记录查询都会返回总数 `total` 和下一页标记 `next`。查询记录时，将 `next` 填入查询对象的 `before`，保持集合、筛选和排序不变。`next` 为空时已到最后一页。
+
 ## 从结果打开网页
 
 MCP 和 CLI 的内容查询和写入结果会带上网页链接。CLI 直接显示地址；使用 `--json` 或 MCP 时，读取结果的 `url`，搜索时每条命中都有自己的链接。可以告诉 Agent：“把查到的文档标题和链接一起给我。”

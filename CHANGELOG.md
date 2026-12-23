@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing
 - **Refs:** `apps/web/src/public/home.tsx`
 
+## 2026-12-23 — Report team capabilities and simplify Teamwork in sessions
+
+- **What:** Team details and configuration show the edition, grant access and enabled features, including `assistant`. Knowledge search returns a total and a next cursor. MCP can browse shared pages separately and follow cursors. The session picker offers `/teamwork` for tasks, not a second command shell.
+- **Why:** Agents can choose an available method and distinguish partial lists from complete results without inferring permissions from the server address.
+- **Breaking:** Describe tasks after `/teamwork`; run standalone CLI commands in a terminal. Old commands are not forwarded as chat messages by the console.
+- **Upgrade:** Update the plugin and CLI with the server, re-export the CLI skill and refresh MCP tools.
+- **Refs:** `api/openapi.yaml`, `apps/web/content/docs/en/commands.md`
+
 ## 2026-12-23 — Group core features in the product menu
 
 - **What:** Each product menu heading pairs “Core features” with its group on one line. Links cover roles, budgets and remote access to local DSH.

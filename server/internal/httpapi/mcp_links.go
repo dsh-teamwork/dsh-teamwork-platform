@@ -38,6 +38,9 @@ func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) 
 	linkList := func(key, base string) {
 		items(obj[key], func(row map[string]any) { row["url"] = base + "/" + id(row) })
 	}
+	if obj != nil {
+		obj["teamId"] = args.optional("teamId")
+	}
 	switch name {
 	case "list_teams":
 		items(value, func(row map[string]any) { row["url"] = teams + id(row) + "/home" })
@@ -52,6 +55,7 @@ func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) 
 		})
 	case "knowledge_search":
 		obj["url"] = knowledge
+		items(obj["results"], func(row map[string]any) { row["teamId"] = obj["teamId"] })
 		linkList("results", knowledge)
 	case "knowledge_read":
 		link := knowledge + "/" + id(obj)
@@ -66,11 +70,19 @@ func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) 
 			obj["url"] = knowledge + "/proposals/" + id(obj)
 		}
 	case "artifact_list":
+		obj["list"] = "mine"
+		if list := args.optional("list"); list != "" {
+			obj["list"] = list
+		}
 		obj["url"] = pages
 		linkList("artifacts", pages)
 	case "artifact_read", "artifact_publish":
 		obj["url"] = pages + "/" + id(obj)
 	case "artifact_state_get", "artifact_state_query", "artifact_state_put":
+		obj["artifactId"] = args.optional("artifactId")
+		if version, ok := args["version"]; ok {
+			obj["version"] = version
+		}
 		obj["url"] = pages + "/" + url.PathEscape(args.optional("artifactId"))
 	case "loop_list":
 		obj["url"] = loops

@@ -210,7 +210,6 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
         edit('');
       } else {
         const name = input.name;
-        if (name === 'teamwork-cli') return setNotice(t('cli'));
         if (name === 'permission' || !native || !sessionId || !relay.commandCatalog || !relay.executeCommand) return setNotice(t('unavailable'));
         scope.catalog.clear();
         setCatalogPreview(undefined);
@@ -294,7 +293,7 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
       {menu && <SlashMenu id={id} label={t('title')} matches={matches} selected={selected} locked={locked} above={!!sessionId}
         heading={(group) => t(group)} pick={pick} />}
       {special && input.kind === 'unknown' && !menu && <p className="text-xs" role="status">{t('unknown')} <button type="button" className={link} onClick={() => setLiteral(true)}>{t('literal')}</button></p>}
-      {input.kind === 'legacy' && <p className="text-xs" role="status">{t('legacy')} <button type="button" className={link} onClick={() => edit(input.replacement)}>/teamwork-cli</button> <button type="button" className={link} onClick={() => edit(text.replace(/^\/teamwork\s+/, '/teamwork '), true)}>{t('asSkill')}</button></p>}
+      {input.kind === 'legacy' && <p className="text-xs" role="status">{t('legacy')} {available && <button type="button" className={link} onClick={() => edit(input.draft, true)}>{t('asSkill')}</button>}</p>}
       {readContext && binding && !binding.teams.length && !notice && <p role="status" className="text-xs">{t('noTeam')}</p>}
       {notice && <p role="status" className="px-1 text-xs text-muted-foreground">{notice}</p>}
     </>,

@@ -48,9 +48,11 @@ func (s *Server) getTeam(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	// The CLI and a computer's agent read the team only for the handles a
-	// loop draft names (ADR 0097): an agent is never handed the admin's view
-	// of members' emails (ADR 0088).
+	return s.writeTeam(w, r, c, v)
+}
+
+func (s *Server) writeTeam(w http.ResponseWriter, r *http.Request, c *caller, v team.View) error {
+	// Keep member email addresses out of scoped agent responses (ADR 0088).
 	if c.cli || c.team != "" {
 		for i := range v.Members {
 			v.Members[i].Email = nil
@@ -58,7 +60,14 @@ func (s *Server) getTeam(w http.ResponseWriter, r *http.Request) error {
 	}
 	// The admin's view carries members' emails (ADR 0088); no cache may hand it to another caller.
 	noStore(w)
-	writeJSON(w, http.StatusOK, v)
+	a, err := s.teamAccess(r, c, r.PathValue("teamId"))
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, struct {
+		team.View
+		teamAccess
+	}{v, a})
 	return nil
 }
 
@@ -76,8 +85,7 @@ func (s *Server) setTeamName(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, v)
-	return nil
+	return s.writeTeam(w, r, c, v)
 }
 
 // setTeamIcon is the admin choosing one of the clients' backgrounds for the
@@ -95,8 +103,7 @@ func (s *Server) setTeamIcon(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, v)
-	return nil
+	return s.writeTeam(w, r, c, v)
 }
 
 // uploadTeamPicture is PUT /api/teams/{teamId}/icon/picture: the body is the
@@ -114,8 +121,7 @@ func (s *Server) uploadTeamPicture(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, v)
-	return nil
+	return s.writeTeam(w, r, c, v)
 }
 
 // deleteTeam is an admin deleting their team, with everyone in it.
