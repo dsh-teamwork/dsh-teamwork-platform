@@ -48,7 +48,7 @@ export type Row =
   | Extract<ConversationItem, { kind: 'artifact' }>
   | Deliverable
   | Extract<ConversationItem, { kind: 'failed' }>
-  | { kind: 'work'; id: string; count: number }
+  | { kind: 'work'; id: string; count: number; durationSeconds?: number }
   | { kind: 'steps'; id: string; entries: ProcessEntry[]; count: number; status: 'running' | 'done'; workId?: string };
 
 /** Tools whose work the member answers on a card instead of reading about. */
@@ -81,6 +81,7 @@ export function rowsOf(items: readonly ConversationItem[]): Row[] {
   const ended = new Set(items.flatMap((item) => item.kind === 'turn-end' ? [item.turn] : []));
   const turns = new Map<number, { first: string; count: number; inputs: number }>();
   const folded = new Map<number, Row & { kind: 'work' }>();
+  const starts = new Map<number, number>();
   const deliveries = new Map<number, Deliverable[]>();
   let inputs = 0;
 
@@ -103,10 +104,17 @@ export function rowsOf(items: readonly ConversationItem[]): Row[] {
 
   for (const item of items) {
     switch (item.kind) {
+      case 'turn-start':
+        starts.set(item.turn, item.time);
+        break;
       case 'turn-end': {
         const turn = turns.get(item.turn);
         if (item.completed && turn && turn.inputs === inputs) {
-          folded.set(item.turn, { kind: 'work', id: `work-${item.turn}`, count: turn.count });
+          const start = starts.get(item.turn);
+          folded.set(item.turn, {
+            kind: 'work', id: `work-${item.turn}`, count: turn.count,
+            ...(start !== undefined && item.time !== undefined ? { durationSeconds: Math.max(1, Math.floor((item.time - start) / 1000)) } : {}),
+          });
         }
         rows.push(...(deliveries.get(item.turn) ?? []));
         deliveries.delete(item.turn);

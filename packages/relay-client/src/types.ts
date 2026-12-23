@@ -247,7 +247,8 @@ export type ConversationItem =
       added?: number; removed?: number }
   /** A result whose call was outside the loaded history window. */
   | { kind: 'tool-result'; id: string; callId: string; result: ToolResult }
-  | { kind: 'turn-end'; id: string; turn: number; completed: boolean }
+  | { kind: 'turn-start'; id: string; turn: number; time: number }
+  | { kind: 'turn-end'; id: string; turn: number; completed: boolean; time?: number }
   /** An artifact the agent published with `teamwork_artifact` (the platform's docs/tech/artifacts.md), after the tool that did. */
   | { kind: 'artifact'; id: string; artifact: PublishedArtifact }
   /**

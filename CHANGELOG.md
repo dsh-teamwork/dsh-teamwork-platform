@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Open a completed web turn in one click
+
+- **What:** Completed turns show elapsed time when recorded. Opening one reveals all actions, with individual details still folded.
+- **Why:** Avoid two consecutive summaries of the same steps.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Web session view and relay conversation rows
+
 ## 2026-12-22 — Switch languages from the docs header
 
 - **What:** The shared public header places the language menu beside the theme control.

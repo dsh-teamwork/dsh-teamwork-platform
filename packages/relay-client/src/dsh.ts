@@ -464,12 +464,15 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Pa
       return todos === undefined ? [] : [{ type: 'todos', todos }];
     }
     case 'turn/start':
-      return [{ type: 'status', status: 'running' }, { type: 'todos', todos: null }];
+      return [
+        ...(typeof data.turn === 'number' && createdAt ? [{ type: 'item' as const, item: { kind: 'turn-start' as const, id: `turn-start-${data.turn}`, turn: data.turn, time: Number(event.time) } }] : []),
+        { type: 'status', status: 'running' }, { type: 'todos', todos: null },
+      ];
     case 'turn/end': {
       const reason = isObject(data.reason) ? data.reason : {};
       const failure = reason.kind === 'error' && isObject(reason.error) ? reason.error : null;
       const end: SessionChange[] = typeof data.turn === 'number'
-        ? [{ type: 'item', item: { kind: 'turn-end', id: `turn-end-${data.turn}`, turn: data.turn, completed: reason.kind === 'completed' } }]
+        ? [{ type: 'item', item: { kind: 'turn-end', id: `turn-end-${data.turn}`, turn: data.turn, completed: reason.kind === 'completed', ...(createdAt ? { time: Number(event.time) } : {}) } }]
         : [];
       if (!failure) return [...end, { type: 'status', status: 'idle' }];
       const message = typeof failure.message === 'string' ? failure.message : '';

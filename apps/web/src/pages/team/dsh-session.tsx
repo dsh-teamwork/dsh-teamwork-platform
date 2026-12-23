@@ -1430,7 +1430,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                   <Button type="button" size="sm" variant="outline" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
                 </div>
               ) : row.kind === 'work' ? (
-                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle count={row.count} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} /></div>
+                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} /></div>
               ) : row.kind === 'steps' ? (
                 <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} openFile={openFile} /></div>
               ) : null;

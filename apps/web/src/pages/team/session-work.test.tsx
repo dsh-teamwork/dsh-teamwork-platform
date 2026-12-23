@@ -5,21 +5,41 @@ import { describe, expect, it, vi } from 'vitest';
 import { rowsOf, snapshotOf } from '@dsh-teamwork/relay-client';
 import fixture from '../../../../../packages/relay-client/src/__tests__/fixtures/execution-records.json';
 import messages from '@/messages/en.json';
+import chinese from '@/messages/zh-CN.json';
 import thinkingFixture from '../../../../../packages/relay-client/src/__tests__/fixtures/thinking-deliverables.json';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle } from './session-work';
 
 describe('session execution records', () => {
-  it('renders the shared fixture with collapsed groups, file links, exit status and bounded output', () => {
+  it.each([
+    [500, '已完成，用时 1秒', 'Completed in 1s'],
+    [62999, '已完成，用时 1分2秒', 'Completed in 1m 2s'],
+    [3600000, '已完成，用时 1小时0分0秒', 'Completed in 1h 0m 0s'],
+  ] as const)('uses recorded turn boundaries for %i ms', (elapsed, zh, en) => {
+    const records = fixture.records.map(({ event }) => ({ event: { ...event, time: event.type === 'turn/start' ? 1000 : 1000 + elapsed } }));
+    const work = rowsOf(snapshotOf({ records }).items).find((row) => row.kind === 'work')!;
+    for (const [locale, words, label] of [['en', messages, en], ['zh-CN', chinese, zh]] as const) {
+      const html = renderToStaticMarkup(
+        <IntlProvider locale={locale} timeZone="UTC" messages={words}>
+          <WorkToggle seconds={work.durationSeconds} open={false} onToggle={vi.fn()} />
+        </IntlProvider>,
+      );
+      expect(html).toContain(`${label}</button>`);
+    }
+  });
+
+  it('shows actions directly under the turn with individual details collapsed', () => {
     const rows = rowsOf(snapshotOf(fixture).items);
     const work = rows.find((row) => row.kind === 'work')!;
     const groups = rows.filter((row) => row.kind === 'steps');
     const html = renderToStaticMarkup(
       <IntlProvider locale="en" timeZone="UTC" messages={messages}>
-        <WorkToggle count={work.count} open={false} onToggle={vi.fn()} />
+        <WorkToggle seconds={work.durationSeconds} open onToggle={vi.fn()} />
         {groups.map((row) => <SessionSteps key={row.id} row={row} openFile={vi.fn()} />)}
       </IntlProvider>,
     );
-    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('Completed');
+    expect(html).toContain('</button><ul');
     expect(html).not.toMatch(/<details[^>]* open/);
     expect(html).toContain('src/check notes.ts:120</button>');
     expect(html).toContain('report.md</button>');

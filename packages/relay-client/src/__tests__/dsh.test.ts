@@ -57,10 +57,10 @@ describe('reading DSH', () => {
 
   it('shows what was said and done, and none of DSH’s own messages', () => {
     const state = snapshotOf(fixture.followSnapshot);
-    expect(state.items.map((i) => i.kind)).toEqual(['user', 'tool', 'assistant', 'turn-end']);
-    expect(state.items[0]).toMatchObject({ kind: 'user', text: 'Should I deploy?' });
-    expect(state.items[1]).toMatchObject({ kind: 'tool', id: 'call_q', name: 'ask_user_question', status: 'done' });
-    expect(state.items[2]).toMatchObject({ kind: 'assistant', text: expect.stringContaining('The phone answered') });
+    expect(state.items.map((i) => i.kind)).toEqual(['turn-start', 'user', 'tool', 'assistant', 'turn-end']);
+    expect(state.items[1]).toMatchObject({ kind: 'user', text: 'Should I deploy?' });
+    expect(state.items[2]).toMatchObject({ kind: 'tool', id: 'call_q', name: 'ask_user_question', status: 'done' });
+    expect(state.items[3]).toMatchObject({ kind: 'assistant', text: expect.stringContaining('The phone answered') });
     expect(state.status).toBe('idle');
   });
 
@@ -97,7 +97,7 @@ describe('reading DSH', () => {
       }
     }
     expect(statuses).toEqual(['running', 'idle']);
-    expect(state.items.map((i) => i.kind)).toEqual(['user', 'tool', 'assistant', 'turn-end']);
+    expect(state.items.map((i) => i.kind)).toEqual(['turn-start', 'user', 'tool', 'assistant', 'turn-end']);
   });
 
   it('turns a question waterfall into one card per question, and the answers into DSH’s shape', () => {
@@ -148,7 +148,7 @@ describe('reading DSH', () => {
     expect(replies[0]).toBe('The phone answered: ');
     expect(replies[1]).toMatch(/^\+\["\{/);
     expect(state.items.filter((i) => i.kind === 'assistant')).toHaveLength(1);
-    expect(state.items.map((i) => i.kind)).toEqual(['user', 'tool', 'assistant', 'turn-end']);
+    expect(state.items.map((i) => i.kind)).toEqual(['turn-start', 'user', 'tool', 'assistant', 'turn-end']);
   });
 
   it('opens a session with the reply being written so far', () => {
