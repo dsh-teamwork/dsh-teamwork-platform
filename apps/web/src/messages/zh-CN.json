@@ -170,7 +170,7 @@
       "openSource": "开源与部署",
       "plugin": "DSH 插件",
       "pluginHint": "在 DSH 中使用团队模型和技能",
-      "mobile": "手机 App",
+      "mobile": "移动端 APP",
       "mobileHint": "支持 iOS 和 Android",
       "community": "开源社区",
       "communityHint": "在 GitHub 查看源码、反馈问题",
@@ -188,8 +188,8 @@
       "search": { "title": "快速找回常用会话", "body": "按关键词搜索会话。长按把常用会话置顶，也可以重命名或归档已经完成的任务。" },
       "setup": "首次使用",
       "connect": "把手机和电脑连起来",
-      "install": { "title": "用同一账号登录", "body": "在电脑上安装并登录 Teamwork 插件，再用同一账号登录手机 App。自托管团队请先填入服务器地址。" },
-      "pair": { "title": "扫描配对码", "body": "在电脑上打开「远程访问」，选择「配对新设备」，用手机 App 扫描显示的二维码。" },
+      "install": { "title": "用同一账号登录", "body": "在电脑上安装并登录 Teamwork 插件，再用同一账号登录移动端 APP。自托管团队请先填入服务器地址。" },
+      "pair": { "title": "扫描配对码", "body": "在电脑上打开「远程访问」，选择「配对新设备」，用移动端 APP 扫描显示的二维码。" },
       "verify": { "title": "核对安全码", "body": "确认两端显示的安全码一致，再在电脑上确认配对。之后设备之间的通信端到端加密。" },
       "pluginGuide": "安装电脑插件",
       "download": "下载 DSH Teamwork",
@@ -217,10 +217,10 @@
         "description": "在网页里管理团队：模型、成员、插件和用量。"
       },
       "phone": {
-        "title": "手机 · 随时跟进",
+        "title": "移动端 APP · 随时跟进",
         "platformsLabel": "支持的平台",
         "storeSearch": "应用商店搜索 <strong>{appName}</strong>",
-        "alt": "手机 App 的会话列表，一个会话在等你批准",
+        "alt": "移动端 APP 的会话列表，一个会话在等你批准",
         "description": "在手机上连到自己的电脑，查看进度、发消息和处理审批。"
       }
     },

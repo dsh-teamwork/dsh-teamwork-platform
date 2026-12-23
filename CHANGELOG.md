@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Keep the product page open when visiting the plugin
+
+- **What:** The plugin repository opens in a new tab. The Chinese mobile entry and page title use the same product name.
+- **Why:** Visitors can explore the plugin without losing their place.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-22 — Shared navigation and mobile walkthrough
 
 - **What:** The mobile page shares the home navigation, shows session controls and explains pairing. Products pairs the plugin sidebar glyph with the matching-size mobile app icon.

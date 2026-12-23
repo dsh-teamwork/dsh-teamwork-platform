@@ -339,7 +339,7 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
             <div key={title} className="py-2 lg:px-2">
               <p className="mb-1 px-2 text-xs font-medium text-muted-foreground">{t(`nav.${title}`)}</p>
               {links.map(([key, href]) => (
-                <a key={key} href={href} className="block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent">
+                <a key={key} href={href} target={key === 'plugin' ? '_blank' : undefined} rel={key === 'plugin' ? 'noopener noreferrer' : undefined} className="block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent">
                   <span className="flex items-center gap-1.5 font-semibold text-foreground">
                     {(key === 'plugin' || key === 'mobile') && (
                       <span className="grid size-5 shrink-0 place-items-center">
