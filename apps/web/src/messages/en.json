@@ -300,7 +300,7 @@
         },
         "my-dsh": {
           "label": "Cross-platform access",
-          "open": "Use desktop, web or mobile, including remote access to DSH on your computer",
+          "open": "Access DSH on your computer remotely from a browser or phone",
           "hosted": "Same as Community, plus mobile push notifications"
         },
         "loops": {
@@ -327,7 +327,7 @@
           "hosted": "Same as Community, plus Teamwork-hosted models"
         },
         "cloud-dsh": {
-          "hosted": "Run DSH in the cloud and keep working even when your computer is off. Trial available to selected teams."
+          "hosted": "Run DSH in the cloud and keep working even when your computer is off."
         },
         "operations": {
           "label": "Deployment and operations",
