@@ -15,7 +15,7 @@ describe('laying out a conversation', () => {
       tool('c', 'bash', 'running'),
     ]);
     expect(rows.map((r) => r.kind)).toEqual(['user', 'steps', 'assistant', 'steps']);
-    expect(rows[1]).toMatchObject({ kind: 'steps', status: 'failed', entries: [{ id: 'a' }, { id: 'b' }] });
+    expect(rows[1]).toMatchObject({ kind: 'steps', status: 'done', entries: [{ id: 'a' }, { id: 'b', status: 'failed' }] });
     expect(rows[3]).toMatchObject({ status: 'running' });
   });
 

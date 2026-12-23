@@ -19,7 +19,7 @@ export type Row =
   | Deliverable
   | Extract<ConversationItem, { kind: 'failed' }>
   | { kind: 'work'; id: string; count: number }
-  | { kind: 'steps'; id: string; entries: ProcessEntry[]; count: number; status: ToolStatus; workId?: string };
+  | { kind: 'steps'; id: string; entries: ProcessEntry[]; count: number; status: 'running' | 'done'; workId?: string };
 
 /** Tools whose work the member answers on a card instead of reading about. */
 const ASKING = new Set(['ask_user_question']);
@@ -56,9 +56,11 @@ export function rowsOf(items: readonly ConversationItem[]): Row[] {
 
   function addProcess(entry: ProcessEntry) {
     const last = rows.at(-1);
-    const group = last?.kind === 'steps' && last.entries[0]?.turn === entry.turn ? last
-      : { kind: 'steps' as const, id: `steps-${entry.id}`, entries: [], count: 0, status: entry.status };
+    const group: Extract<Row, { kind: 'steps' }> = last?.kind === 'steps' && last.entries[0]?.turn === entry.turn ? last
+      : { kind: 'steps', id: `steps-${entry.id}`, entries: [], count: 0, status: 'done' };
     if (group !== last) rows.push(group);
+    // The header reports activity, not the outcome of individual attempts.
+    if (entry.status === 'running') group.status = 'running';
     group.entries.push(entry);
     const count = entry.kind === 'tool' ? 1 : 0;
     group.count += count;
@@ -123,7 +125,6 @@ export function rowsOf(items: readonly ConversationItem[]): Row[] {
 
   return rows.flatMap((row): Row[] => {
     if (row.kind !== 'steps') return [row];
-    row.status = groupStatus(row.entries);
     const turn = row.entries[0]?.turn;
     if (turn === undefined) return [row];
     const work = folded.get(turn);
@@ -135,13 +136,6 @@ export function rowsOf(items: readonly ConversationItem[]): Row[] {
 /** Keep reply and input order while hiding the process groups of closed disclosures. */
 export function visibleConversationRows(rows: readonly Row[], isWorkOpen: (id: string) => boolean): Row[] {
   return rows.filter((row) => row.kind !== 'steps' || !row.workId || isWorkOpen(row.workId));
-}
-
-function groupStatus(entries: readonly ProcessEntry[]): ToolStatus {
-  for (const status of ['running', 'failed', 'denied', 'stopped'] as const) {
-    if (entries.some((entry) => entry.status === status)) return status;
-  }
-  return 'done';
 }
 
 /**
