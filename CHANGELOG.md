@@ -15,7 +15,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-22 — Compare core features across plans
 
-- **What:** Plans and pricing lists the same features and guides as Product overview, with separate entries for Remote DSH and Cloud DSH.
+- **What:** Plans and pricing and Product overview link to the Cloud DSH guide. Remote access to a local computer is covered under cross-platform access.
 - **Why:** Teams can check what each edition offers before choosing where to run it.
 - **Breaking:** None
 - **Upgrade:** Nothing
@@ -23,7 +23,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-22 — Product access and feature guides
 
-- **What:** Product overview groups the plugin, mobile downloads, Teamwork Cloud and web community edition beside core feature guides, including Remote DSH, the team agent and connectors. Docs and Plans and pricing follow it in the header.
+- **What:** Product overview groups the plugin, mobile downloads, Teamwork Cloud and web community edition beside core feature guides, including Cloud DSH, the team agent and connectors. Docs and Plans and pricing follow it in the header.
 - **Why:** Visitors can choose how to use Teamwork or go straight to a feature guide.
 - **Breaking:** None
 - **Upgrade:** Nothing

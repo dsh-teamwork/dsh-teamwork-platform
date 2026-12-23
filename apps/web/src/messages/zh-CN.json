@@ -172,8 +172,7 @@
       "artifactsHint": "发布报告、演示文稿和看板",
       "knowledgeHint": "共同编写文档，让智能体随时查阅",
       "resourcesHint": "管理团队模型、插件和技能",
-      "remote": "远端 DSH",
-      "remoteHint": "从手机或网页操作电脑上的 DSH",
+      "cloudDshHint": "在云电脑上运行任务，部分团队试用",
       "agentHint": "查阅团队资料，起草文档",
       "connectorsHint": "在会话中使用外部服务",
       "plugin": "DSH 插件",
@@ -287,7 +286,7 @@
       "comparison": {
         "access": {
           "label": "跨平台接入",
-          "open": "支持桌面、网页和手机接入",
+          "open": "支持桌面、网页和手机接入，可远程访问本机 DSH",
           "hosted": "同社区版，另支持手机推送通知"
         },
         "loops": {
@@ -302,9 +301,6 @@
         "team-resources": {
           "open": "共享和同步团队模型、插件与技能"
         },
-        "my-dsh": {
-          "open": "从网页或手机连接电脑上的 DSH"
-        },
         "team-agent": {
           "hosted": "随云端 DSH 向部分团队开放，可查阅资料、起草文档"
         },
@@ -316,8 +312,7 @@
           "open": "支持自带模型 API Key、用量统计和团队预算",
           "hosted": "同社区版，另支持 Teamwork 托管模型"
         },
-        "cloudDsh": {
-          "label": "云端 DSH",
+        "cloud-dsh": {
           "hosted": "在云端运行 DSH，关掉本地电脑也能继续工作。向部分团队开放试用"
         },
         "operations": {
@@ -329,7 +324,7 @@
         "payment": {
           "label": "付费模式",
           "open": "无",
-          "hosted": "托管模型按实际用量从团队预付余额扣费，无订阅费或席位费",
+          "hosted": "托管模型按用量、云电脑按运行时长扣费，无订阅费或席位费",
           "enterprise": "联系咨询，按方案报价"
         }
       }

@@ -1,5 +1,5 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Bot, Boxes, ChevronDown, Cloud, ExternalLink, Github, Laptop, LibraryBig, MessagesSquare, Plug, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
+import { BatteryFull, Bot, Boxes, ChevronDown, Cloud, ExternalLink, Github, LibraryBig, MessagesSquare, Plug, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
@@ -238,13 +238,13 @@ function coreFeatures(locale: Locale) {
     ['artifacts', Shapes, 'artifactsHint'],
     ['knowledge', LibraryBig, 'knowledgeHint'],
     ['team-resources', Boxes, 'resourcesHint'],
-    ['my-dsh', Laptop, 'remoteHint'],
+    ['cloud-dsh', Cloud, 'cloudDshHint'],
     ['team-agent', Bot, 'agentHint'],
     ['connectors', Plug, 'connectorsHint'],
   ] as const;
   return features.map(([slug, Icon, hint]) => ({
     slug, Icon, hint: nav[hint], href: docPath(slug),
-    title: slug === 'my-dsh' ? nav.remote : slug === 'team-resources' && locale === 'en' ? nav.assets : loadDoc(locale, slug).title,
+    title: slug === 'team-resources' && locale === 'en' ? nav.assets : loadDoc(locale, slug).title,
   }));
 }
 
@@ -422,7 +422,7 @@ export function HomePage(props: HomeProps) {
       label: <a href={href} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">{title}</a>,
       ...comparison[slug],
     })),
-    comparison.access, comparison.models, comparison.cloudDsh,
+    comparison.access, comparison.models,
   ];
 
   return (

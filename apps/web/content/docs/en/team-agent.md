@@ -13,6 +13,6 @@ Once Cloud DSH and the team agent are enabled, select your team on the web or ph
 2. Check the sources. Type `@` to add relevant context.
 3. To share the result, ask the assistant to save the reviewed text in [Knowledge](/docs/knowledge) or publish an [artifact](/docs/artifacts). Specify the destination and check who can see it after publishing.
 
-## When to use Remote DSH
+## When to connect to your own computer
 
 To run tools on your computer or work on a local project, [pair with DSH](/docs/my-dsh) and open a session on that computer.

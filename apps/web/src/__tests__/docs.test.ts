@@ -70,6 +70,11 @@ describe('the published documentation', () => {
       expect(header).toContain('https://apps.apple.com/app/id6836742245');
       expect(header).toContain('https://play.google.com/store/apps/details?id=com.dshteamwork.app');
       expect(html).not.toContain('href="/mobile"');
+      const pricing = html.match(/<table[^>]*aria-labelledby="pricing-title".*?<\/table>/s)?.[0];
+      for (const section of [header, pricing]) {
+        expect(section, 'Link Cloud DSH to its cloud guide, not local computer pairing').toContain('href="/docs/cloud-dsh"');
+        expect(section).not.toContain('href="/docs/my-dsh"');
+      }
       expect(html).toContain('/src/public/client.ts');
       expect(html).toContain('%APP_URL%');
       expect(html).not.toContain('/src/main.tsx');

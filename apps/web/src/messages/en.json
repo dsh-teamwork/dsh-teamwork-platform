@@ -172,8 +172,7 @@
       "artifactsHint": "Share reports and dashboards",
       "knowledgeHint": "Share docs with your team",
       "resourcesHint": "Models, plugins and skills",
-      "remote": "Remote DSH",
-      "remoteHint": "Run tasks from any device",
+      "cloudDshHint": "Run cloud tasks · Limited trial",
       "agentHint": "Search and draft team docs",
       "connectorsHint": "Connect external tools",
       "plugin": "DSH plugin",
@@ -287,7 +286,7 @@
       "comparison": {
         "access": {
           "label": "Cross-platform access",
-          "open": "Connect from desktop, web, and mobile",
+          "open": "Use desktop, web or mobile, including remote access to DSH on your computer",
           "hosted": "Same as Community, plus mobile push notifications"
         },
         "loops": {
@@ -302,9 +301,6 @@
         "team-resources": {
           "open": "Share and sync team models, plugins and skills"
         },
-        "my-dsh": {
-          "open": "Use DSH on your running computer from a browser or phone"
-        },
         "team-agent": {
           "hosted": "Available to selected Cloud DSH teams to search knowledge and draft documents"
         },
@@ -316,8 +312,7 @@
           "open": "Bring your own model API key, track usage, and set team budgets",
           "hosted": "Same as Community, plus Teamwork-hosted models"
         },
-        "cloudDsh": {
-          "label": "Cloud DSH",
+        "cloud-dsh": {
           "hosted": "Run DSH in the cloud and keep working even when your computer is off. Trial available to selected teams."
         },
         "operations": {
@@ -329,7 +324,7 @@
         "payment": {
           "label": "Payment model",
           "open": "None",
-          "hosted": "Hosted model usage is deducted from your team’s prepaid balance. No subscription or per-seat fee.",
+          "hosted": "Pay for hosted model usage and cloud computer runtime. No subscription or per-seat fee.",
           "enterprise": "Contact us for a quote"
         }
       }
