@@ -178,7 +178,7 @@
       "costs": "Usage & costs",
       "costsHint": "Track usage and set budgets",
       "remote": "Local DSH access",
-      "remoteHint": "Resume sessions remotely on web or mobile",
+      "remoteHint": "Resume sessions remotely",
       "loopsHint": "Ask for reviews or help",
       "artifactsHint": "Share reports and dashboards",
       "knowledgeHint": "Share docs with your team",
