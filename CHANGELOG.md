@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Move web conversation navigation to the left
+
+- **What:** Message markers sit on the left of the conversation and previews open to their right.
+- **Why:** Keep quick navigation separate from the scrollbar and right sidebar.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/globals.css`
+
 ## 2026-12-22 — Recall prompts in the session composer
 
 - **What:** Up and Down browse sent prompts from the current session and return to the unsent draft.
