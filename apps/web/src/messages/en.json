@@ -171,6 +171,7 @@
       "plugin": "DSH plugin",
       "pluginHint": "Use team models and skills in DSH",
       "mobile": "Mobile app",
+      "mobileHint": "Track tasks and approve requests on the go",
       "community": "Open-source community",
       "communityHint": "Browse code and report issues on GitHub",
       "hosting": "Self-hosting guide",

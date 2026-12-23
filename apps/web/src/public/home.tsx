@@ -137,22 +137,22 @@ function SidebarIcon() {
   );
 }
 
-function StoreLinks({ label }: { label: string }) {
-  const link = 'inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-accent lg:min-h-8';
+function StoreLinks({ label, iconsOnly = false }: { label: string; iconsOnly?: boolean }) {
+  const link = `inline-flex items-center justify-center rounded-md font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-accent ${iconsOnly ? 'size-10 lg:size-8 [&>svg]:size-5' : 'min-h-10 gap-1.5 px-2 lg:min-h-8'}`;
   return (
-    <div role="group" aria-label={label} className="-mx-2 flex flex-wrap gap-x-1 text-sm">
-      <a href="https://apps.apple.com/app/id6836742245" target="_blank" rel="noopener noreferrer" className={link}>
+    <div role="group" aria-label={label} className={iconsOnly ? 'ml-auto -my-2 -mr-2 flex shrink-0 gap-1' : '-mx-2 flex flex-wrap gap-x-1 text-sm'}>
+      <a href="https://apps.apple.com/app/id6836742245" title="iOS · App Store" target="_blank" rel="noopener noreferrer" className={link}>
         <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
           <path d="M16.8 1c.12 2.8-2.2 5.5-4.94 5.33C11.7 3.68 14.2 1.2 16.8 1ZM20.7 8.36c-3.45 2.1-3.35 7.04.65 8.73-1 2.51-2.83 5.91-5.06 5.91-1.5 0-2.28-.99-4.16-.99-1.86 0-2.85.99-4.17.99C5.43 23 2.3 16.8 2.3 12.68c0-3.82 2.56-6.41 5.65-6.41 1.52 0 3.08 1.02 4 1.02 1.04 0 2.69-1.13 4.5-1.13 1.69 0 3.15.72 4.25 2.2Z" />
         </svg>
-        iOS<ExternalLink aria-hidden className="size-3" />
+        <span className={iconsOnly ? 'sr-only' : undefined}>iOS</span>{!iconsOnly && <ExternalLink aria-hidden className="size-3" />}
       </a>
-      <a href="https://play.google.com/store/apps/details?id=com.dshteamwork.app" target="_blank" rel="noopener noreferrer" className={link}>
+      <a href="https://play.google.com/store/apps/details?id=com.dshteamwork.app" title="Android · Google Play" target="_blank" rel="noopener noreferrer" className={link}>
         <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
           <path d="M1 18a11 11 0 0 1 22 0ZM7 13a1 1 0 1 0 2 0 1 1 0 1 0-2 0m8 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0" fillRule="evenodd" />
           <path d="m5 4 3 5m11-5-3 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
-        Android<ExternalLink aria-hidden className="size-3" />
+        <span className={iconsOnly ? 'sr-only' : undefined}>Android</span>{!iconsOnly && <ExternalLink aria-hidden className="size-3" />}
       </a>
     </div>
   );
@@ -269,12 +269,13 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
                 </a>
               ))}
               {title === 'clients' && (
-                <div className="px-2 pt-2">
-                  <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                <div className="p-2">
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
                     <span className="grid size-5 shrink-0 place-items-center"><img src="/logo.svg" alt="" className="size-[86%]" /></span>
                     <span className={locale === 'zh-CN' ? 'ms-px' : undefined}>{t('nav.mobile')}</span>
-                  </span>
-                  <StoreLinks label={t('everywhere.phone.platformsLabel')} />
+                    <StoreLinks iconsOnly label={t('everywhere.phone.platformsLabel')} />
+                  </div>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{t('nav.mobileHint')}</p>
                 </div>
               )}
             </div>

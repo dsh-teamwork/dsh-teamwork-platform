@@ -171,6 +171,7 @@
       "plugin": "DSH 插件",
       "pluginHint": "在 DSH 中使用团队模型和技能",
       "mobile": "移动端 APP",
+      "mobileHint": "在手机上跟进任务、回复会话和处理审批",
       "community": "开源社区",
       "communityHint": "在 GitHub 查看源码、反馈问题",
       "hosting": "自托管指南",

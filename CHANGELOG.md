@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-22 — Direct downloads in Products
 
-- **What:** Products shows the plugin sidebar glyph and mobile app icon. The plugin repository and both app stores open in new tabs. The phone section links to the same stores.
+- **What:** Products shows the plugin sidebar glyph and describes the mobile app with iOS and Android links beside its name. The plugin repository and both app stores open in new tabs. The phone section links to the same stores.
 - **Why:** Visitors can install the app without going through another page.
 - **Breaking:** None
 - **Upgrade:** Nothing
