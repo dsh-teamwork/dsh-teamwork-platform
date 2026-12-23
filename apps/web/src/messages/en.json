@@ -171,13 +171,21 @@
       "plugin": "DSH plugin",
       "pluginHint": "Use team models and skills in DSH",
       "mobile": "Mobile app",
-      "mobileHint": "Pair a computer and reply on the go",
+      "mobileHint": "Available on iOS and Android",
       "community": "Open-source community",
       "communityHint": "Browse code and report issues on GitHub",
       "hosting": "Self-hosting guide",
       "hostingHint": "Run the community edition on your server",
       "communityEdition": "Community edition",
       "docs": "Docs"
+    },
+    "mobilePage": {
+      "title": "Keep working away from your desk",
+      "description": "Start tasks, check progress and approve actions from your phone. DSH keeps running on your computer with the same files and tools.",
+      "guide": "See how to pair your phone",
+      "pair": { "title": "Scan to connect", "body": "Open Remote access on your computer, scan the QR code and verify the security code. Paired devices communicate with end-to-end encryption." },
+      "reply": { "title": "Pick up a session", "body": "Open a running task to see how far DSH has got. Send a follow-up in the same conversation to change direction." },
+      "approve": { "title": "Review requests", "body": "When DSH asks to run a command, expand the details on your phone before you allow or deny it." }
     },
     "shift": {
       "depth": "−5 m",

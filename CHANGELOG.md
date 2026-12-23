@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Mobile app introduction and plugin source
+
+- **What:** Products links to the plugin repository and a mobile page with iOS and Android downloads and pairing help.
+- **Why:** Visitors can find the right app and connect their computer.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-22 — Products menu on the home page
 
 - **What:** Desktop and mobile navigation now link to the DSH plugin, mobile app, open-source community and self-hosting guide.

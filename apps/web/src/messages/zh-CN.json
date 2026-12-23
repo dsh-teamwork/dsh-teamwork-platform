@@ -171,13 +171,21 @@
       "plugin": "DSH 插件",
       "pluginHint": "在 DSH 中使用团队模型和技能",
       "mobile": "手机 App",
-      "mobileHint": "配对电脑，随时跟进和回复会话",
+      "mobileHint": "支持 iOS 和 Android",
       "community": "开源社区",
       "communityHint": "在 GitHub 查看源码、反馈问题",
       "hosting": "自托管指南",
       "hostingHint": "在自己的服务器上部署社区版",
       "communityEdition": "开源社区版",
       "docs": "文档"
+    },
+    "mobilePage": {
+      "title": "离开电脑，也能接着做",
+      "description": "用手机发起任务、查看进度，或批准下一步操作。DSH 仍在你的电脑上运行，用的还是原来的文件和工具。",
+      "guide": "查看手机配对指南",
+      "pair": { "title": "扫码连接电脑", "body": "在电脑上打开「远程访问」，用手机扫码并核对安全码。配对后，设备之间的通信端到端加密。" },
+      "reply": { "title": "接着上次的会话", "body": "打开正在进行的任务，查看 DSH 做到了哪一步。想改方向，直接在会话里补充一句。" },
+      "approve": { "title": "在手机上审批", "body": "DSH 请求运行命令时，先展开详情查看具体操作，再决定允许还是拒绝。" }
     },
     "shift": {
       "depth": "−5 m",

@@ -18,7 +18,7 @@ import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { DOC_PAGES, DocsPage, docPath, loadDoc } from './docs';
-import { HomePage, type HomeWorkspace } from './home';
+import { HomePage, MobilePage, type HomeWorkspace } from './home';
 import { LegalDocument } from './legal-document';
 import { SITE_ORIGIN } from './site';
 
@@ -100,6 +100,12 @@ export function renderPages(
   for (const locale of LOCALES) {
     const workspace = homeWorkspace?.(locale);
     const tagline = (locale === 'zh-CN' ? zhCN : en).home.tagline;
+    const mobile = (locale === 'zh-CN' ? zhCN : en).home;
+    pages[`mobile.${locale}.html`] = page(
+      <Document locale={locale} title={`${mobile.nav.mobile} · ${APP_NAME}`} description={mobile.mobilePage.description} path="/mobile" assets={assets}>
+        <MobilePage locale={locale} />
+      </Document>,
+    );
     for (const signedIn of [false, true]) {
       pages[`home.${locale}${signedIn ? '.signed-in' : ''}.html`] = page(
         <Document locale={locale} title={APP_NAME} description={tagline} path="/" assets={assets}>

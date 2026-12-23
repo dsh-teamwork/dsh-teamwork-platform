@@ -1,5 +1,5 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Check, ChevronDown, ExternalLink, Github, MessagesSquare, Signal, UserRound, Wifi } from 'lucide-react';
+import { BatteryFull, Check, ChevronDown, ExternalLink, Github, MessagesSquare, Puzzle, ShieldCheck, Signal, Smartphone, UserRound, Wifi } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
@@ -117,6 +117,58 @@ function Shot({ src, alt, width, height, bar }: { src: string; alt: string; widt
   );
 }
 
+export function MobilePage({ locale }: { locale: Locale }) {
+  const messages = locale === 'zh-CN' ? zhCN : en;
+  const tc = createTranslator({ locale, messages, namespace: 'common' });
+  const copy = messages.home.mobilePage;
+  return (
+    <>
+      <header className="relative z-10 mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-8">
+        <a href="/" className="mr-auto flex items-center gap-2 text-sm font-bold sm:text-lg">
+          <img src="/logo.svg" alt="" width={30} height={30} />{tc('appName')}
+        </a>
+        <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} placement="header" />
+        <ThemeButton label={tc('theme.toggle')} />
+      </header>
+      <main>
+        <section className="border-y bg-gradient-to-br from-background via-primary/5 to-primary/15">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-14 text-center md:grid-cols-[1.3fr_1fr] md:px-8 md:py-20 md:text-left">
+            <div>
+              <p className="font-semibold text-primary">{tc('appName')} · {messages.home.nav.mobile}</p>
+              <h1 className="mt-5 text-balance text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl">{copy.title}</h1>
+              <p className="mx-auto mt-5 max-w-lg text-pretty leading-relaxed text-muted-foreground md:mx-0 sm:text-lg">{copy.description}</p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
+                {[
+                  ['iOS', 'App Store', 'https://apps.apple.com/app/id6836742245'],
+                  ['Android', 'Google Play', 'https://play.google.com/store/apps/details?id=com.dshteamwork.app'],
+                ].map(([platform, store, href]) => (
+                  <a key={platform} href={href} className="flex w-36 items-center justify-between rounded-xl bg-foreground px-3 py-2 text-left text-sm text-background hover:opacity-85 sm:w-44 sm:px-4 sm:text-base">
+                    <span><span className="block text-xs opacity-80">{platform}</span><strong>{store}</strong></span>
+                    <ExternalLink aria-hidden className="size-4" />
+                  </a>
+                ))}
+              </div>
+              <a href="/docs/my-dsh" className="mt-6 inline-block text-sm font-semibold text-primary hover:underline">{copy.guide} →</a>
+            </div>
+            <div className="mx-auto w-full max-w-[18rem] overflow-hidden rounded-[2.5rem] border-[7px] border-slate-950 bg-white py-4 shadow-2xl ring-1 ring-border">
+              <img src={`/home/phone-${locale === 'zh-CN' ? 'zh' : 'en'}.webp`} width={560} height={953} alt={messages.home.everywhere.phone.alt} />
+            </div>
+          </div>
+        </section>
+        <section className="mx-auto grid max-w-6xl gap-10 px-6 py-16 md:grid-cols-3 md:px-8">
+          {([['pair', Smartphone], ['reply', MessagesSquare], ['approve', ShieldCheck]] as const).map(([key, Icon]) => (
+            <div key={key}>
+              <Icon aria-hidden className="mb-4 size-6 text-primary" />
+              <h2 className="text-xl font-bold">{copy[key].title}</h2>
+              <p className="mt-2 leading-relaxed text-muted-foreground">{copy[key].body}</p>
+            </div>
+          ))}
+        </section>
+      </main>
+    </>
+  );
+}
+
 /** The phone app's screen, in a phone frame cut off at the bottom of its panel. */
 function PhoneShot({ src, alt, platformsLabel, storeSearch }: {
   src: string; alt: string; platformsLabel: string; storeSearch: ReactNode;
@@ -226,7 +278,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
     { href: '/docs', label: t('nav.docs') },
   ];
   const groups = [
-    { title: 'clients', links: [['plugin', '/docs/install'], ['mobile', '/docs/my-dsh']] },
+    { title: 'clients', links: [['plugin', 'https://github.com/dsh-teamwork/dsh-teamwork'], ['mobile', '/mobile']] },
     { title: 'openSource', links: [['community', COMMUNITY_REPO], ['hosting', '/docs/self-hosting']] },
   ] as const;
   const products = (
@@ -242,7 +294,9 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
               {links.map(([key, href]) => (
                 <a key={key} href={href} className="block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent">
                   <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                    {t(`nav.${key}`)}{href === COMMUNITY_REPO && <ExternalLink aria-hidden className="size-3.5" />}
+                    {key === 'plugin' && <Puzzle aria-hidden className="size-4 text-primary" />}
+                    {key === 'mobile' && <Smartphone aria-hidden className="size-4 text-primary" />}
+                    {t(`nav.${key}`)}{href.startsWith('https:') && <ExternalLink aria-hidden className="size-3.5" />}
                   </span>
                   <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(`nav.${key}Hint`)}</span>
                 </a>
@@ -384,7 +438,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
             </div>
             <div className="grid min-w-0 gap-4 lg:row-span-2 lg:grid-rows-subgrid">
               <div>
-                <h3 className="text-lg font-bold">{t('everywhere.phone.title')}</h3>
+                <h3 className="text-lg font-bold"><a href="/mobile" className="hover:underline">{t('everywhere.phone.title')} →</a></h3>
                 <p className="mt-2 text-sm text-muted-foreground">{workspace?.phoneDescription ?? t('everywhere.phone.description')}</p>
               </div>
               <PhoneShot
