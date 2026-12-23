@@ -44,6 +44,8 @@ sign-in screen first and enters the address members open.
 
 ## Start a session
 
+In the message box, press ↑ to recall an earlier prompt from this session and ↓ to move forward to your draft. Only text is recalled. Review it before sending.
+
 Type `/` in the web composer to see shortcuts for this session. Use the arrow keys and Tab to complete a choice, or Escape to close the list. Selecting an item does not run it. On a compatible computer, `/teamwork Find the design notes` explicitly asks the Teamwork skill to handle one task. Review the team and model before submitting. A new session is set up first. Commands and skills cannot take attachments here. If the computer does not support the request, the console keeps the draft instead of sending it as a message.
 
 ![A new session in the browser: the team workspace, the preset and the first message](/docs-media/en/my-dsh-new-session.webp)

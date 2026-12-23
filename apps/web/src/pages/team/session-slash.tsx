@@ -214,7 +214,7 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   const caption = team?.name || t('choose');
   const teamLabel = <>{team ? <TeamIcon team={{ ...team, icon: team.icon ?? null }} className="size-4 rounded" /> : <Users className="size-4 shrink-0" aria-hidden />}<span className="truncate">{caption}</span></>;
   return {
-    edit, special, pending, submit, keyDown,
+    edit, special, pending, submit, keyDown, dismiss: () => setOpen(false),
     inline: readContext,
     teamControl: readContext && (!binding ? (
       <button type="button" disabled={locked || files} onClick={() => sessionId ? setRefresh(n => n + 1) : void prepareTeam()}
@@ -351,7 +351,7 @@ export function useCommands(options: ComposerCommands | undefined, text: string,
   }
   const menu = open && matches.length > 0;
   return {
-    edit, special: !!command, pending, submit, keyDown, inline: false, teamControl: null, hint: undefined,
+    edit, special: !!command, pending, submit, keyDown, dismiss: () => setOpen(false), inline: false, teamControl: null, hint: undefined,
     aria: menu ? { 'aria-controls': id, 'aria-activedescendant': `${id}-${selected}`, 'aria-autocomplete': 'list' as const } : {},
     panel: menu && <SlashMenu id={id} label={t('title')} matches={matches} selected={selected} locked={disabled || pending} above heading={(group) => group} pick={pick} />,
   };

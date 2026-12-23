@@ -1,10 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { fileReference, isThinking, rowsOf, toolKey, touchedFiles } from '../conversation';
+import { fileReference, isThinking, recallPrompt, rowsOf, toolKey, touchedFiles } from '../conversation';
 import type { ConversationItem } from '../types';
 
 const tool = (id: string, name: string, status: 'running' | 'done' | 'failed' | 'denied' = 'done'): ConversationItem => ({ kind: 'tool', id, name, summary: '', status });
 
 describe('laying out a conversation', () => {
+  it('extends recall backwards without including new replies or newly sent prompts', () => {
+    const user = (text: string) => ({ id: text, text, kind: 'user' });
+    const up = (rows: ReturnType<typeof user>[], cursor: ReturnType<typeof recallPrompt>) => recallPrompt(rows, cursor?.cursor ?? null, cursor?.text ?? '', 'ArrowUp');
+    const latest = up([user('b')], null);
+    expect(up([user('b')], latest)).toBeNull();
+    expect(up([user('a'), user('b'), user('c')], latest)?.text).toBe('a');
+  });
+
+  it('leaves selections and multiline navigation alone and recalls only sent text', () => {
+    const rows = [{ kind: 'user', text: 'one\ntwo' }, { kind: 'user', text: '' }, { kind: 'assistant', text: 'reply' }];
+    const up = (start: number, end = start) => recallPrompt(rows, null, 'a\nb', 'ArrowUp', { start, end });
+    expect(up(0, 1)).toBeUndefined();
+    expect(up(3)).toBeUndefined();
+    const previous = up(0)!;
+    expect(previous.text).toBe('one\ntwo');
+    expect(recallPrompt(rows, previous.cursor, previous.text, 'ArrowDown', { start: 7, end: 7 })?.text).toBe('a\nb');
+    expect(recallPrompt(rows, previous.cursor, 'edited', 'ArrowDown', { start: 6, end: 6 })).toBeUndefined();
+  });
+
   it('folds consecutive tool calls into one row of steps, and drops the question tool its card replaces', () => {
     const rows = rowsOf([
       { kind: 'user', id: 'u', text: 'fix it' },
@@ -15,7 +34,7 @@ describe('laying out a conversation', () => {
       tool('c', 'bash', 'running'),
     ]);
     expect(rows.map((r) => r.kind)).toEqual(['user', 'steps', 'assistant', 'steps']);
-    expect(rows[1]).toMatchObject({ kind: 'steps', status: 'failed', entries: [{ id: 'a' }, { id: 'b' }] });
+    expect(rows[1]).toMatchObject({ kind: 'steps', status: 'done', entries: [{ id: 'a' }, { id: 'b', status: 'failed' }] });
     expect(rows[3]).toMatchObject({ status: 'running' });
   });
 

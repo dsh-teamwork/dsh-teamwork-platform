@@ -124,11 +124,11 @@ describe('execution records', () => {
     const rows = rowsOf(live.items);
     expect(rows.map((row) => row.kind)).toEqual(['user', 'work', 'steps', 'assistant', 'steps', 'assistant', 'user', 'steps', 'failed']);
     expect(rows[1]).toMatchObject({ kind: 'work', id: 'work-1', count: 4 });
-    expect(rows[2]).toMatchObject({ status: 'failed', workId: 'work-1', entries: [
+    expect(rows[2]).toMatchObject({ status: 'done', workId: 'work-1', entries: [
       { id: 'read', file: { path: 'src/check notes.ts', line: 120 }, status: 'done' },
       { id: 'test', summary: 'pnpm test', description: 'Run tests', status: 'failed', detail: { exitCode: 2, truncated: true, output: expect.stringContaining('Sample test output') } },
     ] });
-    expect(rows[4]).toMatchObject({ status: 'denied', workId: 'work-1', entries: [
+    expect(rows[4]).toMatchObject({ status: 'done', workId: 'work-1', entries: [
       { id: 'write', file: { path: 'report.md' }, status: 'done' },
       { id: 'declined', status: 'denied', detail: { output: 'Error: the user rejected tool "bash"' } },
     ] });
@@ -151,6 +151,7 @@ describe('execution records', () => {
       expect(rowsOf(snapshotOf({ records }).items).some((row) => row.kind === 'work')).toBe(false);
     }
     expect(rowsOf(snapshotOf({ records: [...process, end('aborted')] }).items)[1]).toMatchObject({
+      status: 'done',
       entries: [{ id: 'read' }, { id: 'test', status: 'stopped' }],
     });
   });
