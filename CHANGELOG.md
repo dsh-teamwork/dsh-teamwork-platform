@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Use consistent Chinese labels for Loops
+
+- **What:** Chinese page actions, knowledge guidance and help use the same wording as the Loops list.
+- **Why:** Readers should recognize the same collaboration feature across entry points.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Web console and knowledge UI
+
 ## 2026-12-23 — Name session actions in the reader's language
 
 - **What:** Session steps now name goal changes, subagents, jobs, schedules, terminals and other built-in actions in English and Chinese. External tools retain their provider identity.

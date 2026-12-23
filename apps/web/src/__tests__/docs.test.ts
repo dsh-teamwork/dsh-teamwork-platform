@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { createServer } from 'vite';
@@ -7,6 +7,20 @@ import { describe, expect, it } from 'vitest';
 import { DOC_PAGES, SLUGS, anchor, loadDoc, parseDoc } from '@/public/docs';
 
 describe('the published documentation', () => {
+  it('uses the localized collaboration name in Chinese help, screenshots and interface text', () => {
+    const check = (value: unknown, path: string) => {
+      if (typeof value === 'string') {
+        expect(value, `${path}: use the Chinese name from the collaboration list`).not.toMatch(/\bLoops?\b/);
+      } else if (value && typeof value === 'object') {
+        for (const [key, child] of Object.entries(value)) check(child, `${path}.${key}`);
+      }
+    };
+    for (const file of ['../messages/zh-CN.json', '../../scripts/docs-shots/content/zh-CN.json', '../../../../packages/knowledge-ui/messages/zh-CN.json']) {
+      check(JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')), file);
+    }
+    for (const slug of SLUGS) check(loadDoc('zh-CN', slug).body.replace(/`[^`]*`/g, ''), slug);
+  });
+
   it('has every page in every language, each with a title and a description', () => {
     for (const { locale, slug } of DOC_PAGES) {
       const doc = loadDoc(locale, slug);
