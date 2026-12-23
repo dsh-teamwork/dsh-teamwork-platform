@@ -1,9 +1,9 @@
 ---
-title: Connectors
+title: MCP connectors
 description: Bring tools from services such as GitHub and Linear into team sessions and manage your own connections.
 ---
 
-Connectors let DSH use tools from external services. For example, connect GitHub to list your assigned issues in a repository. Your hosted team needs connectors enabled, and the session must use that team's preset.
+MCP connectors let DSH use tools from external services. For example, connect GitHub to list your assigned issues in a repository. Your hosted team needs MCP connectors enabled, and the session must use that team's preset.
 
 ## Connect your account
 

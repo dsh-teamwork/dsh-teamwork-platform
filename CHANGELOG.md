@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Name the feature MCP connectors
+
+- **What:** Use MCP connectors consistently in feature names and page references.
+- **Why:** Readers can distinguish MCP tools from other integrations.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/content/docs`
+
 ## 2026-12-22 — Compare core features across plans
 
 - **What:** Plans and pricing lists the same features and guides as Product overview, with separate entries for Remote DSH and Cloud DSH.
