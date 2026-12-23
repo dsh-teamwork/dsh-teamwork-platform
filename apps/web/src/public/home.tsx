@@ -346,7 +346,9 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
                         {key === 'plugin' ? <SidebarIcon /> : <img src="/logo.svg" alt="" className="size-[86%]" />}
                       </span>
                     )}
-                    {t(`nav.${key}`)}{href.startsWith('https:') && <ExternalLink aria-hidden className="size-3.5" />}
+                    {/* Match the first CJK stroke to the inset left edge of the D in DSH. */}
+                    <span className={key === 'mobile' && locale === 'zh-CN' ? 'ms-px' : undefined}>{t(`nav.${key}`)}</span>
+                    {href.startsWith('https:') && <ExternalLink aria-hidden className="size-3.5" />}
                   </span>
                   <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(`nav.${key}Hint`)}</span>
                 </a>
