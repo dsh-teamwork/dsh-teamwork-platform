@@ -65,7 +65,7 @@ export function DocumentBody({ rail, headings, version, children }: {
   const visible = !rail && headings.length > 1;
   return <div className={cn('grid min-w-0 gap-6', visible && '@3xl:grid-cols-[minmax(0,1fr)_13rem]')}>
     {children}
-    {visible && <Outline headings={headings} key={version} className="sticky top-24 order-first max-h-[calc(100dvh-7rem)] min-w-0 self-start overflow-auto @max-3xl:z-10 @max-3xl:flex-row @max-3xl:items-center @max-3xl:bg-background @max-3xl:py-1 @max-3xl:*:shrink-0 @max-3xl:[&>span]:pb-0 @3xl:order-last" />}
+    {visible && <Outline headings={headings} key={version} className="sticky top-[var(--body-top)] order-first max-h-[calc(100dvh-var(--body-top))] min-w-0 self-start overflow-auto @max-3xl:z-10 @max-3xl:flex-row @max-3xl:items-center @max-3xl:bg-background @max-3xl:py-1 @max-3xl:*:shrink-0 @max-3xl:[&>span]:pb-0 @3xl:order-last" />}
   </div>;
 }
 
@@ -74,7 +74,7 @@ export function DocumentRail({ tab, change, close, list, source, children, place
   source: DocumentSubject; children: React.ReactNode; placed: boolean; onStart: () => void; archived: boolean;
 }) {
   const t = useTranslations(words);
-  return <aside className="sticky top-0 z-30 order-first flex max-h-[60dvh] w-full min-w-0 flex-col self-start border-b bg-background text-sm @3xl:top-24 @3xl:z-10 @3xl:order-last @3xl:max-h-[calc(100dvh-6rem)] @3xl:w-80 @3xl:shrink-0 @3xl:border-b-0 @3xl:border-l">
+  return <aside className="sticky top-[var(--body-top)] z-10 order-first flex max-h-[60dvh] w-full min-w-0 flex-col self-start border-b bg-background text-sm @3xl:order-last @3xl:max-h-[calc(100dvh-var(--body-top))] @3xl:w-80 @3xl:shrink-0 @3xl:border-b-0 @3xl:border-l">
     <div className="flex shrink-0 items-center gap-5 border-b px-4">
       {(['details', 'related'] as const).map(key => <button key={key} className={cn('shrink-0 border-b-2 py-3 font-medium', tab === key ? 'border-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')} aria-pressed={tab === key} onClick={() => change(key)}>{t(key)}</button>)}
       <button className="ml-auto rounded-md p-1.5 hover:bg-accent" aria-label={t('close')} onClick={close}><X className="size-4" aria-hidden /></button>

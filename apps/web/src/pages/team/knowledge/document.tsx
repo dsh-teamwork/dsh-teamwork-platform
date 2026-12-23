@@ -634,11 +634,11 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
 
   return (
     // A width container, so a cover spans the whole page while the title stays in the column (page-top.tsx).
-    <article ref={article} className="@container flex min-w-0 flex-1 flex-col">
+    <article ref={article} className="@container flex min-w-0 flex-1 flex-col [--shell-top:65px] md:[--shell-top:0px]">
       <AttachmentPicker picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
       {/* Laid out as a DSH session's header: where the document lives and what it is now, and what to do with it,
           pinned while the text scrolls under it. */}
-      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-background/95 px-3 py-2.5 backdrop-blur md:px-4">
+      <header ref={measureHeader} className="sticky top-[var(--shell-top)] z-20 flex flex-wrap items-center gap-2 border-b bg-background/95 px-3 py-2.5 backdrop-blur md:px-4">
         {/* One row, as an artifact's stage heads its page: back to the space, then where the document is and what it is now. */}
         {space && (
           <>
@@ -1110,4 +1110,14 @@ function Backlinks({ tree, page, links }: { tree: KnowledgeTree; page: string; l
       </ul>
     </section>
   );
+}
+
+// The title and actions can wrap independently of the viewport width.
+function measureHeader(header: HTMLElement | null) {
+  if (!header) return;
+  const observer = new ResizeObserver(() => {
+    header.parentElement?.style.setProperty('--body-top', `calc(var(--shell-top) + ${header.offsetHeight}px)`);
+  });
+  observer.observe(header);
+  return () => observer.disconnect();
 }
