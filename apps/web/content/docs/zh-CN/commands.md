@@ -19,6 +19,9 @@ description: DSH 中所有 /teamwork-cli 命令，以及为 DSH 登录的 teamwo
 | `/teamwork-cli knowledge add --space <id> --title <title> --file <path> --note <why>` | 新增一篇文档；在需要复查 agent 修改的空间里以修改建议提交。 |
 | `/teamwork-cli artifact create --title <title> --directory <dir>` | 把一个文件夹发布为共享页面。 |
 | `/teamwork-cli artifact update <id> --base-version <n> --directory <dir>` | 发布它的新版本。 |
+| `/teamwork-cli artifact state get <id> [--path <path>]` | 读取共享记录，省略路径时查看字段说明和页面版本。 |
+| `/teamwork-cli artifact state query <id> --file <query.json>` | 按条件查询共享数据。 |
+| `/teamwork-cli artifact state put <id> --path <path> --base-version <n> --rev <n> --file <record.json>` | 新增或替换一条完整记录，新增时修订号填 0。 |
 | `/teamwork-cli loop list \| read <id> \| drafts` | 查看团队的协作事项和你的草稿。 |
 | `/teamwork-cli loop open \| reply` | 起草新事项或回复，由你在面板中发出。 |
 | `/teamwork-cli list` | 列出你可用的模型，以及会话所属团队的插件和技能。 |

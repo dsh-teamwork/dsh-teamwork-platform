@@ -87,7 +87,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0094 — Agents draft loops, and the platform briefs them](0094-agents-draft-loops-and-the-platform-briefs-them.md) — an agent keeps drafts its person sends; an operator-configured model writes briefs and digests.
 - [0095 — Teamwork serves coding agents other than DSH](0095-teamwork-serves-other-harnesses.md) — gateway keys and a CLI, Chat Completions only, supported once a pinned run passes.
 - [0096 — Gateway keys](0096-gateway-keys.md) — superseded by 0101: a member's key, billed as theirs.
-- [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway; an edition's routes only through `CLIRoute` (0110).
+- [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway; edition grants follow 0110 and 0127.
 - [0098 — Installs are per computer](0098-installs-are-per-computer.md) — only models and the assistant arrive unasked (the assistant removed by 0112); a computer has what was installed on it.
 - [0099 — The CLI publishes and installs skills](0099-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
 - [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — superseded by 0108: headers named credentials each member kept locally.
@@ -111,6 +111,8 @@ or the hosted service, kept with the closed edition rather than here.
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 
 - [0096 — Invitations apply before admission](0096-invitations-apply-before-admission.md) — every invited applicant needs final admin identity review, including admin-issued links.
+
+- [0127 — Shared page data for agents](0127-shared-page-data-for-agents.md) — scoped reads and revision-checked updates without publishing.
 
 The template:
 

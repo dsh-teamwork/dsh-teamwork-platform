@@ -97,7 +97,7 @@
   "grantScope": {
     "access": "访问级别",
     "write": "读写",
-    "writeHint": "还可以提交修改建议、共享页面和草稿",
+    "writeHint": "还可以提交建议、发布页面、更新可编辑的共享数据和保存草稿",
     "read": "只读",
     "readHint": "只能读取，不能提交任何内容",
     "readAsked": "它只请求了读取权限。",

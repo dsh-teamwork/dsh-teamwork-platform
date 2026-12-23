@@ -104,9 +104,24 @@ func toolNames(t *testing.T, e *env, token string) []string {
 // A connector that registers itself signs its person in through the consent
 // page, gets only what the person let it reach, refreshes by rotation, and
 // stops when its sign-in is revoked.
+func mountState(s *httpapi.Server) {
+	const base = "/api/teams/{teamId}/artifacts/{id}/state"
+	for _, pattern := range []string{"GET " + base + ":dictionary", "GET " + base + "/{path...}", "POST " + base + ":query", "PUT " + base + "/{path...}"} {
+		s.ArtifactStateRoute(pattern, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			who, err := s.AgentBearerIdentity(r.Context(), strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+			if err != nil || who == nil || who.Client != "mcp" {
+				http.Error(w, "refused", 403)
+				return
+			}
+			io.WriteString(w, r.PathValue("path")+":"+r.URL.RawQuery+":")
+			io.Copy(w, r.Body)
+		}))
+	}
+}
+
 func TestMCPRegisteredClient(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
-		e := start(t, d, options{})
+		e := start(t, d, options{mount: mountState})
 		admin := e.admin("admin@mcp.test")
 		teamA := must(t, admin.post("/api/teams", map[string]string{"name": "A"}), 201)["id"].(string)
 		teamB := must(t, admin.post("/api/teams", map[string]string{"name": "B"}), 201)["id"].(string)
@@ -195,6 +210,20 @@ func TestMCPRegisteredClient(t *testing.T) {
 			t.Fatalf("initialize: %d %v", status, v)
 		}
 		names := strings.Join(toolNames(t, e, access), ",")
+		if !strings.Contains(names, "artifact_state_get") || !strings.Contains(names, "artifact_state_query") || strings.Contains(names, "artifact_state_put") {
+			t.Fatal(names)
+		}
+		args := map[string]any{"teamId": teamA, "artifactId": "page", "collection": "metrics"}
+		if out, failed := tool(t, e, access, "artifact_state_query", args); failed || out != `::{"collection":"metrics"}` {
+			t.Fatal(out)
+		}
+		args["teamId"] = teamB
+		if _, failed := tool(t, e, access, "artifact_state_get", args); !failed {
+			t.Fatal("read another team")
+		}
+		if _, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamA, "artifactId": "page", "path": "a/b", "version": 1, "rev": 0, "data": map[string]any{}}); !failed {
+			t.Fatal("read grant wrote state")
+		}
 		if !strings.Contains(names, "knowledge_read") || strings.Contains(names, "artifact_publish") || strings.Contains(names, "propose") {
 			t.Fatalf("a read-only client's tools: %s", names)
 		}
@@ -289,7 +318,7 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		docURL = docs.URL + "/client.json"
 		trust := x509.NewCertPool()
 		trust.AddCert(docs.Certificate())
-		e := start(t, d, options{allowPrivate: true, trust: trust})
+		e := start(t, d, options{allowPrivate: true, trust: trust, mount: mountState})
 		admin := e.admin("admin@cimd.test")
 		teamID := must(t, admin.post("/api/teams", map[string]string{"name": "A"}), 201)["id"].(string)
 		space := must(t, admin.post("/api/teams/"+teamID+"/knowledge/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
@@ -311,6 +340,9 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		access := tokens["access_token"].(string)
 		if !strings.Contains(strings.Join(toolNames(t, e, access), ","), "artifact_publish") {
 			t.Fatal("a write client lacks its write tools")
+		}
+		if out, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamID, "artifactId": "page", "path": "metrics/today", "version": 2, "rev": 0, "data": map[string]any{"amount": 9007199254740993}}); failed || out != `metrics/today:version=2:{"data":{"amount":9007199254740993},"rev":0}` {
+			t.Fatal(out)
 		}
 		// Every input schema is one a strict client accepts: ChatGPT refuses
 		// the whole list over a null, or a required field with no property.

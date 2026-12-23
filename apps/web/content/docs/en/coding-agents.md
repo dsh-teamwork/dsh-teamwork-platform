@@ -108,6 +108,7 @@ teams you chose, the CLI can:
   which a space that reviews its agents' changes holds for an editor;
 - publish artifacts and add versions to them, private to you until you share
   them in the console;
+- On pages with shared data, both CLI and MCP can inspect fields and query records. With write access and page permission, create or replace a complete record without republishing. Read the page version and record revision first (revision 0 for creation). Stop on conflicts. The tools are `artifact_state_get`, `artifact_state_query` and `artifact_state_put`;
 - read loops and keep drafts, which you send yourself in the console or DSH;
 - list, publish and install team skills;
 - list the team's members with `teamwork members`, so a document can name one

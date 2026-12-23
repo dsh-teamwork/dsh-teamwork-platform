@@ -336,19 +336,24 @@ func (s *Server) SessionIdentity(r *http.Request) (*edition.Identity, error) {
 // CLIRoute, where the CLI's token opens (ADR 0110).
 type cliAdmitted struct{}
 type cliRouteScope struct {
+	mcp  bool
 	team string
 	read bool
 }
 
 // CLIRoute adds an edition's route that the CLI's token may open as well.
 func (s *Server) CLIRoute(pattern string, h http.Handler) {
+	s.agentRoute(pattern, h, false, strings.HasPrefix(pattern, "GET "))
+}
+
+func (s *Server) agentRoute(pattern string, h http.Handler, mcp, read bool) {
 	s.Mux.Handle(pattern, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), cliAdmitted{}, cliRouteScope{team: r.PathValue("teamId"), read: strings.HasPrefix(pattern, "GET ")})))
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), cliAdmitted{}, cliRouteScope{team: r.PathValue("teamId"), read: read, mcp: mcp})))
 	}))
 }
 
 // BearerIdentity opens a token the plugin or the app holds, or is nil: the
-// CLI's opens only on a scoped CLIRoute, and an MCP client's never does.
+// agent grants open only on explicitly registered routes.
 func (s *Server) BearerIdentity(ctx context.Context, token string) (*edition.Identity, error) {
 	if token == "" {
 		return nil, nil
@@ -386,19 +391,19 @@ func (s *Server) SameOrigin(r *http.Request) bool { return s.sameOrigin(r) }
 
 func (s *Server) open(ctx context.Context, purpose auth.Purpose, token string) (*edition.Identity, error) {
 	open, err := s.openToken(ctx, purpose, token)
-	if err != nil || open == nil || open.Claims.Client == auth.ClientMCP {
+	if err != nil || open == nil {
 		return nil, err
 	}
 	claims, lapses := open.Claims, open.Lapses
 	client := origin.Console
 	switch {
 	case purpose != auth.PluginBearer:
-	case claims.Client == auth.ClientCLI:
+	case claims.Client == auth.ClientCLI || claims.Client == auth.ClientMCP:
 		route, ok := ctx.Value(cliAdmitted{}).(cliRouteScope)
-		if !ok || !open.Scope.Reaches(route.team) || (!route.read && open.Scope.Access != auth.AccessWrite) {
+		if !ok || (claims.Client == auth.ClientMCP && !route.mcp) || !open.Scope.Reaches(route.team) || (!route.read && open.Scope.Access != auth.AccessWrite) {
 			return nil, nil
 		}
-		client = auth.ClientCLI
+		client = claims.Client
 	case claims.Client == auth.ClientApp:
 		client = origin.App
 	default:

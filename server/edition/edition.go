@@ -143,9 +143,11 @@ type Host struct {
 	AppGrantActive func(ctx context.Context, userID, grantID string) (bool, error)
 	// CLIRoute adds a route, as Mux.Handle does, that the Teamwork CLI's token
 	// may open too (ADR 0110): on it, Bearer and AgentBearer open that token,
-	// with Client "cli". Everywhere else they read it as nobody (ADR 0097).
+	// with Client "cli" (ADR 0097).
 	// Mount-only.
 	CLIRoute func(pattern string, h http.Handler)
+	// ArtifactStateRoute mounts the shared data handlers for scoped CLI and MCP grants.
+	ArtifactStateRoute func(pattern string, h http.Handler)
 	// Session is the browser's session on r, or nil.
 	Session func(r *http.Request) (*Identity, error)
 	// MintComputerToken seals a token for the plugin in a cloud computer

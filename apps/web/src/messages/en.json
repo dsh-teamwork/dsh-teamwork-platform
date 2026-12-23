@@ -97,7 +97,7 @@
   "grantScope": {
     "access": "Access",
     "write": "Read and write",
-    "writeHint": "Can also propose changes, publish pages and save drafts",
+    "writeHint": "Can also propose changes, publish pages, update editable shared data and save drafts",
     "read": "Read only",
     "readHint": "Can read, cannot submit anything",
     "readAsked": "It asked to read only.",

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Read and update shared page data from MCP and CLI
+
+- **What:** On servers with shared page data, agents can inspect fields, query records and create or replace one record with write permission.
+- **Why:** Refresh a report without publishing a new page version.
+- **Breaking:** None. Existing grants still require the selected team, access level and page permissions.
+- **Upgrade:** Update the server and CLI together; refresh the MCP tool list.
+- **Refs:** ADR 0127.
+
 ## 2026-12-23 — Rename the landing page product menu
 
 - **What:** The header now says “Product” in English and uses the Chinese term for “Product overview”.

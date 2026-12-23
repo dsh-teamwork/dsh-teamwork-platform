@@ -28,6 +28,9 @@ from a shell on that computer.
 | `/teamwork-cli knowledge add --space <id> --title <title> --file <path> --note <why>` | Add a document, proposed where the space reviews an agent's change. |
 | `/teamwork-cli artifact create --title <title> --directory <dir>` | Publish a folder as a shared page. |
 | `/teamwork-cli artifact update <id> --base-version <n> --directory <dir>` | Publish a new version of it. |
+| `/teamwork-cli artifact state get <id> [--path <path>]` | Read a shared record or omit the path for the dictionary and page version. |
+| `/teamwork-cli artifact state query <id> --file <query.json>` | Filter shared records. |
+| `/teamwork-cli artifact state put <id> --path <path> --base-version <n> --rev <n> --file <record.json>` | Create (revision 0) or replace a complete record. |
 | `/teamwork-cli loop list \| read <id> \| drafts` | Read the team's loops and your drafts. |
 | `/teamwork-cli loop open \| reply` | Draft a new loop or a reply, to send from the panel. |
 | `/teamwork-cli list` | List the models you may use, and the session's team's plugins and skills. |

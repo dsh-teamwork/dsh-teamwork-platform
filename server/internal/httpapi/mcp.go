@@ -9,7 +9,6 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
-	"strconv"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 )
@@ -127,7 +126,7 @@ func (s *Server) mcpCall(mux *http.ServeMux, r *http.Request, c *caller, msg rpc
 		return map[string]any{}, nil
 	case "tools/list":
 		list := []map[string]any{}
-		for _, t := range mcpTools {
+		for _, t := range s.tools() {
 			if t.write && c.scope.Access != auth.AccessWrite {
 				continue
 			}
@@ -142,10 +141,12 @@ func (s *Server) mcpCall(mux *http.ServeMux, r *http.Request, c *caller, msg rpc
 			Name      string         `json:"name"`
 			Arguments map[string]any `json:"arguments"`
 		}
-		if err := json.Unmarshal(msg.Params, &p); err != nil {
+		dec := json.NewDecoder(bytes.NewReader(msg.Params))
+		dec.UseNumber()
+		if err := dec.Decode(&p); err != nil {
 			return nil, &rpcError{Code: -32602, Message: "Invalid params"}
 		}
-		for _, t := range mcpTools {
+		for _, t := range s.tools() {
 			if t.name == p.Name {
 				return s.runTool(mux, r, t, p.Arguments), nil
 			}
@@ -328,8 +329,8 @@ var mcpTools = []mcpTool{
 			}
 			id, err := a.seg("documentId")
 			path := t + "/knowledge/documents/" + id
-			if v, ok := a["version"].(float64); ok {
-				path += "?version=" + strconv.Itoa(int(v))
+			if v, ok := a["version"].(json.Number); ok {
+				path += "?version=" + v.String()
 			}
 			return getCall(path), err
 		},
@@ -352,12 +353,12 @@ var mcpTools = []mcpTool{
 				return toolCall{}, err
 			}
 			body, err := a.str("text")
-			base, ok := a["baseVersion"].(float64)
+			base, ok := a["baseVersion"].(json.Number)
 			if !ok {
 				err = missingArg("baseVersion")
 			}
 			return sendJSON(http.MethodPost, t+"/knowledge/documents/"+id+"/proposals",
-				map[string]any{"baseVersion": int(base), "text": body, "note": a.optional("note"), "reviewOnly": a["reviewOnly"]}), err
+				map[string]any{"baseVersion": base, "text": body, "note": a.optional("note"), "reviewOnly": a["reviewOnly"]}), err
 		},
 	},
 	{
@@ -543,8 +544,8 @@ func buildArtifactUpload(a toolArgs) (toolCall, error) {
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
 	meta := map[string]any{"title": title, "kind": kind, "note": a.optional("note")}
-	if base, ok := a["baseVersion"].(float64); ok {
-		meta["baseVersion"] = int(base)
+	if base, ok := a["baseVersion"].(json.Number); ok {
+		meta["baseVersion"] = base
 	}
 	mb, _ := json.Marshal(meta)
 	if err := mw.WriteField("meta", string(mb)); err != nil {

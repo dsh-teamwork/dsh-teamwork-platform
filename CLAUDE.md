@@ -494,10 +494,10 @@ no member's, and opens that team's chat completions route and model list
 alone (`completions` and `models` in `internal/httpapi/team_routes.go`). The **Teamwork CLI's** token (ADR 0097)
 is a plugin grant with `client` `cli`, for that agent: it opens `cliRoutes`
 in `internal/httpapi/identity.go` and an edition's routes mounted with
-`Host.CLIRoute` (ADR 0110), nothing else, never the gateway. An
+`Host.CLIRoute` (ADR 0110), never the gateway. An
 **MCP client** (ADR 0108) signs in to the instance's own OAuth server and
 calls `/mcp`, whose tools are `cliRoutes` routes run with its token; its
-grant has `client` `mcp`. An agent's grant (the CLI's or an MCP client's)
+grant has `client` `mcp`. Both also reach shared page data where the edition mounts `Host.ArtifactStateRoute` (ADR 0127). An agent's grant (the CLI's or an MCP client's)
 reaches what its person chose: read only or read and write, every team or
 the teams listed.
 
