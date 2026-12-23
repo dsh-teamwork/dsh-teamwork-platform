@@ -35,7 +35,7 @@ vi.mock('./layout', () => ({
 }));
 vi.mock('./connect-dsh', () => ({ useOwnDsh: () => ({ hosts: [{ id: 'mac', name: 'Mac', online: true, pairings: [{ id: 'pair-mac', current: true, status: 'confirmed' }] }] }) }));
 
-const { Actions, LoopsPage, tiers, snoozeChoices, useAskPersonal, useStartArtifactLoop } = await import('./loops');
+const { Actions, LoopsPage, tiers, snoozeChoices, usePageAsk, useStartArtifactLoop } = await import('./loops');
 const selection = { type: 'artifact' as const, id: 'report', version: 3, anchor: '{"start":0,"end":7}', quote: 'private' };
 const passage = { ...selection, type: 'document' as const };
 
@@ -307,7 +307,7 @@ describe('an action-first loops workspace', () => {
   afterEach(() => { act(() => root.unmount()); container.remove(); });
   function HandoffActions() {
     const start = useStartArtifactLoop('t1');
-    const ask = useAskPersonal('t1');
+    const { ask } = usePageAsk('t1', 'Example');
     return <><button onClick={() => start(selection, 'Review this number')}>Loop</button>
       <button onClick={() => start(passage, 'Check this clause')}>Document</button>
       <button onClick={() => ask(passage, 'Explain this')}>Question</button>

@@ -31,11 +31,11 @@ import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'rea
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { useStartArtifactLoop, type DocumentSubject } from '../page-handoff';
+import { usePageAsk, useStartArtifactLoop, type DocumentSubject } from '../page-handoff';
 import { PAGE_COLUMN } from '@/components/page';
 import { ArchivedBadge, ArchivedNotice } from '@/components/archive';
 import { confirmAction } from '@/components/confirm';
-import { coverLook, headingsOf, KnowledgeDiff, KnowledgeEditor, Outline, PageTop, PropertiesForm, PropertiesRow, type AttachmentResolver, type KnowledgeEditorHandle, type Linkable, type MemberResolver, type Quote } from '@dsh-teamwork/knowledge-ui';
+import { coverLook, headingsOf, KnowledgeDiff, KnowledgeEditor, PageTop, PropertiesForm, PropertiesRow, type AttachmentResolver, type KnowledgeEditorHandle, type Linkable, type MemberResolver, type Quote } from '@dsh-teamwork/knowledge-ui';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -52,7 +52,7 @@ import { cn, personName } from '@/lib/utils';
 
 import { useDocumentMention } from '../layout';
 import { AttachmentPicker, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
-import { Actions, DocumentRail, useDocumentLoops, type Rail } from './collaboration';
+import { Actions, DocumentBody, DocumentRail, usePageLoops, type Rail } from './collaboration';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
 import { CompareView, HistoryList, OriginBadge } from './history';
@@ -216,9 +216,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   const [rail, setRail] = useState<Rail | null>(selected ? 'related' : null);
   const [placed, setPlaced] = useState(true);
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [asked, setAsked] = useState<DocumentSubject>();
+  const { ask, label: askLabel } = usePageAsk(team.id, doc?.title ?? '');
   const startLoop = useStartArtifactLoop(team.id);
-  const list = useDocumentLoops(team.id, documentId, selected, !!rail);
+  const list = usePageLoops(team.id, documentId, selected, rail === 'related', 'document');
   const cited = list.subject;
   const collaboration = useTranslations('team.knowledge.collaboration');
   const { attach, dialog: attachDialog } = useAttach({
@@ -627,8 +627,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     window.getSelection()?.removeAllRanges();
     setQuote(null);
     if (type === 'loop') return startLoop(subject);
-    setAsked(subject);
-    setRail('ask');
+    ask(subject);
   };
   const look = !showHistory && !compare ? coverLook(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null)) : null;
   const coverEdit = { cover: top.cover, onCover: (cover: string) => setProperty({ cover }), onUpload: (file: File) => void coverUpload.attach([file], false), uploading: coverUpload.busy };
@@ -704,7 +703,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                 {t('edit')}
               </Button>
             )}
-            {!showHistory && !compare && <Actions act={collaborate} toggle={() => setRail(rail ? null : 'related')} />}
+            {!showHistory && !compare && <Actions label={askLabel} archived={doc.archived} act={collaborate} open={!!rail} toggle={() => setRail(rail ? null : 'details')} />}
             <Button
               size="icon"
               variant="ghost"
@@ -743,6 +742,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
         )}
       </header>
 
+      <div className="flex min-w-0 flex-1 flex-col @3xl:flex-row">
+      <div className="@container min-w-0 flex-1">
       <div className={cn(PAGE_COLUMN, 'gap-4')}>
       {!showHistory && !compare && (
         <PageTop
@@ -813,7 +814,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           )}
         </div>
       ) : (
-        <div className={cn('grid min-w-0 gap-6', (rail || outline.length > 1) && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
+        <DocumentBody rail={rail} headings={outline} version={doc.version}>
         {/* Reading, a heading offers a link to itself; editing, the block handle's menu does instead. */}
         <div
           className="relative min-w-0"
@@ -861,7 +862,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           passage={selected && cited?.version === doc.version && cited.anchor && cited.quote ? { anchor: cited.anchor, quote: cited.quote } : undefined}
           onPlaced={setPlaced}
           onQuote={editing ? undefined : setQuote}
-          selectionActions={ours ? ({ selection }) => <Actions compact act={type => collaborate(type, selection())} /> : undefined}
+          selectionActions={ours ? ({ selection }) => <Actions label={askLabel} compact act={type => collaborate(type, selection())} /> : undefined}
           onChange={editing && doc.canEdit ? changed : undefined}
           documents={documents}
           headings={headingsOfTitle}
@@ -878,18 +879,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           className={editing ? 'min-h-[40vh]' : undefined}
         />
         </div>
-        {rail && <DocumentRail tab={rail} change={setRail} close={() => setRail(null)} list={list} placed={placed}
-          source={rail === 'ask' && asked ? asked : source} clear={() => setAsked(source)}>
-          <h2 className="font-medium">{doc.title}</h2>
-          {latest && <span>{collaboration('updatedBy', {name: personName(latest.author)})}</span>}
-          {doc.versions.filter(v => v.number === 1).map(v => <span key={v.number}>{collaboration('createdBy', {name: personName(v.author)})}</span>)}
-          {space && <Link className="hover:underline" to={`${page}/spaces/${space.id}`}>{space.name}</Link>}
-          {outline.length > 1 && <Outline headings={outline} />}
-        </DocumentRail>}
-        {!rail && outline.length > 1 && <Outline headings={outline} key={doc.version} className="hidden self-start xl:sticky xl:top-[76px] xl:flex" />}
-        </div>
+        </DocumentBody>
       )}
-      {quote && !editing && <Actions selected={quote} act={type => collaborate(type, quote)} />}
+      {quote && !editing && !doc.archived && <Actions label={askLabel} selected={quote} act={type => collaborate(type, quote)} />}
       {pickingArtifact && (
         <ArtifactPicker
           teamId={team.id}
@@ -919,6 +911,18 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           }}
         />
       )}
+      </div>
+      </div>
+      {rail && !showHistory && !compare && <DocumentRail tab={rail} change={setRail} close={() => setRail(null)} list={list} placed={placed}
+        source={source} onStart={() => collaborate('loop')} archived={doc.archived}>
+        <h2 className="font-medium">{doc.title}</h2>
+        {space && <Link className="hover:underline" to={`${page}/spaces/${space.id}`}>{[space.name, ...(folder?.path ?? [])].join(' / ')}</Link>}
+        {latest && <>
+          <span>{collaboration('updatedBy', { name: personName(latest.author) })}</span>
+          <span className="text-xs text-muted-foreground">{t('versionLine', { n: latest.number, at: format.relativeTime(new Date(latest.createdAt), new Date()) })}</span>
+        </>}
+        {doc.versions.filter(v => v.number === 1).map(v => <span key={v.number}>{collaboration('createdBy', { name: personName(v.author) })}</span>)}
+      </DocumentRail>}
       </div>
     </article>
   );

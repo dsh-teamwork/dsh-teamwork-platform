@@ -33,7 +33,7 @@ publishes a deck that presents full screen and exports to PDF and PowerPoint;
 
 ## Read and compare versions
 
-Open the side panel beside the artifact to see:
+The sidebar starts closed. Open **Related loops** to find your requests and follow citations to the original version. Open **Details** to see:
 
 - **Where it came from:** whose agent made the version shown, on which
   computer, and what it changed. On your own, **Open the session that made
@@ -55,9 +55,7 @@ return to the cited version even after a newer one is published. The link
 does not share the page. Everyone in the loop can read what you type in the
 request, so avoid copying restricted text there.
 
-If your hosted team has the team assistant and your role permits it, you can
-ask it privately even when your computer is offline. Review a proposed page
-edit before approving it. Use loops to discuss the page.
+Teams with Cloud DSH see **Ask AI assistant** instead. It opens the assistant with an unsent draft, even when your computer is offline. This action is hidden if the team disables assistant questions on artifacts.
 
 ## Share it
 

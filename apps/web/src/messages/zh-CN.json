@@ -1968,8 +1968,8 @@
       "compareRight": "右侧版本",
       "readersTitle": "谁能看",
       "readersNote": "能看的人也能让自己的智能体基于它出新版本。页面从不对团队之外开放。",
-      "showRail": "显示来历",
-      "hideRail": "收起来历",
+      "showRail": "展开侧栏",
+      "hideRail": "收起侧栏",
       "first": {
         "title": "这里会放你的智能体做出来的页面",
         "how": "页面不在这里新建。在会话里让智能体做一份报告、一个看板或一张图解并发布，它就会出现在这里；在你分享之前，只有你能看到。",
@@ -2402,13 +2402,9 @@
         "other": "有改动（{action}）"
       },
       "collaboration": {
-        "ask": "问助手",
         "loop": "发起 Loop",
         "related": "相关 Loop",
         "details": "详情",
-        "question": "私下提问或描述修改需求",
-        "personal": "在个人 DSH 中打开",
-        "whole": "移除选中原文",
         "noLoops": "暂无相关 Loop。",
         "lost": "无法在此版本中定位引用的原文。",
         "unavailable": "无法查看所引用的 Loop。",
@@ -2631,6 +2627,8 @@
         "review": "要看什么，什么时候之前",
         "handoff": "要接手什么，目前进展到哪一步"
       },
+      "askAssistant": "问 AI 助手",
+      "selectionLocation": "引用位置：{anchor}",
       "askPersonal": "问我的 DSH",
       "startLoop": "发起 Loop",
       "pageVersion": "第 {n} 版",

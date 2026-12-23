@@ -388,7 +388,7 @@ export function SpaceHome({ team, me, tree, space, attention, pending, onChanged
             <span className="text-xs text-muted-foreground">{t('overview.holds', { documents: space.documents.length, folders: space.folders.length })}</span>
           </span>
         </div>
-        <SpaceAsk teamId={team.id} id={space.id} />
+        <SpaceAsk teamId={team.id} id={space.id} title={space.name} />
         {space.canEdit && <div className="flex flex-wrap items-center justify-end gap-1">
           <Button size="sm" variant="outline" onClick={() => setNaming('document')}>
             <FilePlus className="size-4" aria-hidden />{t('newDocument')}

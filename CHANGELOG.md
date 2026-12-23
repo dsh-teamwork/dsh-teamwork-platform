@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Page sidebars and private questions
+
+- **What:** Documents and artifacts share a collapsed sidebar for details and related loops. Questions open a private draft directly. Document outlines stay with the text until the sidebar opens.
+- **Why:** Review a citation or ask about a version without a second question form.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/page-handoff.ts`, `docs/tech/artifacts.md`
+
 ## 2026-12-22 — Group artifact actions in the header
 
 - **What:** The top-right menu holds link copying, opening a new tab and permitted archive, restore and permanent delete actions.

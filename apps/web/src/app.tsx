@@ -25,7 +25,7 @@ import {
   type EditionSecurity,
   replacing,
   setEditionArtifacts,
-  setEditionKnowledgeAsk,
+  setEditionPageAssistant,
   setEditionLoopAsk,
   setEditionCommunity,
   setEditionModels,
@@ -141,11 +141,11 @@ export interface WebExtension {
   community?: (locale: Locale) => EditionCommunity;
   /** What it adds to an artifact's frame, the stage's rail and its header (`EditionArtifacts`). */
   artifacts?: EditionArtifacts;
-  knowledgeAsk?: Parameters<typeof setEditionKnowledgeAsk>[0];
+  usePageAssistant?: Parameters<typeof setEditionPageAssistant>[0];
   loopAsk?: Parameters<typeof setEditionLoopAsk>[0];
 }
 
-export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, teamNotice, teamsFilter, security, community, artifacts, knowledgeAsk, loopAsk }: WebExtension = {}) {
+export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, teamNotice, teamsFilter, security, community, artifacts, usePageAssistant, loopAsk }: WebExtension = {}) {
   const locale = currentLocale();
   document.documentElement.lang = locale;
   void startAnalytics();
@@ -158,7 +158,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
   setEditionSecurity(security);
   setEditionCommunity(community);
   setEditionArtifacts(artifacts);
-  setEditionKnowledgeAsk(knowledgeAsk);
+  setEditionPageAssistant(usePageAssistant);
   setEditionLoopAsk(loopAsk);
   window.addEventListener('vite:preloadError', reloadOnStaleChunk);
 

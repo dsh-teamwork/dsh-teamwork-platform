@@ -1968,8 +1968,8 @@
       "compareRight": "Version on the right",
       "readersTitle": "Who can read it",
       "readersNote": "Whoever can read it can also have their own agent add a version. Artifacts never leave the team.",
-      "showRail": "Show where it came from",
-      "hideRail": "Hide where it came from",
+      "showRail": "Show sidebar",
+      "hideRail": "Hide sidebar",
       "first": {
         "title": "Your agents' artifacts will appear here",
         "how": "Artifacts are not made here. In a session, ask your agent for a report, a dashboard or a diagram and to publish it; it shows up here, visible only to you until you share it.",
@@ -2402,13 +2402,9 @@
         "other": "Changed ({action})"
       },
       "collaboration": {
-        "ask": "Ask assistant",
         "loop": "Start a loop",
         "related": "Related loops",
         "details": "Details",
-        "question": "Ask privately or describe a change",
-        "personal": "Open in my DSH",
-        "whole": "Remove selected text",
         "noLoops": "No related loops yet.",
         "lost": "The cited passage could not be located in this version.",
         "unavailable": "The referenced loop is unavailable.",
@@ -2631,6 +2627,8 @@
         "review": "What to check, and by when",
         "handoff": "What they take over, and where it stands"
       },
+      "askAssistant": "Ask AI assistant",
+      "selectionLocation": "Selection location: {anchor}",
       "askPersonal": "Ask my DSH",
       "startLoop": "Start a Loop",
       "pageVersion": "Version {n}",

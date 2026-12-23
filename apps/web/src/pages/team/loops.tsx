@@ -37,17 +37,17 @@ import { ActionMenu } from './knowledge/shared';
 import { useTeam } from './layout';
 import { createElement } from 'react';
 import { editionLoopAsk } from '@/lib/edition';
-import { artifactPrompt, subjectPath, useAskPersonal, useHandoff, useStartArtifactLoop, type ArtifactSubject } from './page-handoff';
+import { artifactPrompt, subjectPath, usePageAsk, useHandoff, useStartArtifactLoop, type ArtifactSubject } from './page-handoff';
 
-export { useAskPersonal, useStartArtifactLoop, type ArtifactSubject };
+export { usePageAsk, useStartArtifactLoop, type ArtifactSubject };
 
-export function ArtifactActions({ teamId, id, version }: { teamId: string; id: string; version: number }) {
-  const ask = useAskPersonal(teamId);
+export function ArtifactActions({ teamId, id, version, title }: { teamId: string; id: string; version: number; title: string }) {
+  const { ask, label } = usePageAsk(teamId, title);
   const start = useStartArtifactLoop(teamId);
   const t = useTranslations('team.loops');
   const subject: ArtifactSubject = { type: 'artifact', id, version };
   return <>
-    <Button variant="outline" size="sm" onClick={() => ask(subject)}><Sparkles aria-hidden />{t('askPersonal')}</Button>
+    <Button variant="outline" size="sm" onClick={() => ask(subject)}><Sparkles aria-hidden />{label}</Button>
     <Button variant="outline" size="sm" onClick={() => start(subject)}><MessageSquare aria-hidden />{t('startLoop')}</Button>
   </>;
 }
