@@ -113,8 +113,8 @@ func mountState(s *httpapi.Server) {
 				http.Error(w, "refused", 403)
 				return
 			}
-			io.WriteString(w, r.PathValue("path")+":"+r.URL.RawQuery+":")
-			io.Copy(w, r.Body)
+			body, _ := io.ReadAll(r.Body)
+			json.NewEncoder(w).Encode(map[string]string{"request": r.PathValue("path") + ":" + r.URL.RawQuery + ":" + string(body)})
 		}))
 	}
 }
@@ -214,7 +214,7 @@ func TestMCPRegisteredClient(t *testing.T) {
 			t.Fatal(names)
 		}
 		args := map[string]any{"teamId": teamA, "artifactId": "page", "collection": "metrics"}
-		if out, failed := tool(t, e, access, "artifact_state_query", args); failed || out != `::{"collection":"metrics"}` {
+		if out, failed := tool(t, e, access, "artifact_state_query", args); failed || out != `{"request":"::{\"collection\":\"metrics\"}","url":"`+e.url+`/teams/`+teamA+`/artifacts/page"}` {
 			t.Fatal(out)
 		}
 		args["teamId"] = teamB
@@ -227,7 +227,7 @@ func TestMCPRegisteredClient(t *testing.T) {
 		if !strings.Contains(names, "knowledge_read") || strings.Contains(names, "artifact_publish") || strings.Contains(names, "propose") {
 			t.Fatalf("a read-only client's tools: %s", names)
 		}
-		if out, failed := tool(t, e, access, "list_teams", nil); failed || !strings.Contains(out, teamA) || strings.Contains(out, teamB) {
+		if out, failed := tool(t, e, access, "list_teams", nil); failed || !strings.Contains(out, e.url+"/teams/"+teamA+"/home") || strings.Contains(out, teamB) {
 			t.Fatalf("list_teams: %s", out)
 		}
 		if _, failed := tool(t, e, access, "knowledge_tree", map[string]any{"teamId": teamA}); failed {
@@ -341,7 +341,7 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		if !strings.Contains(strings.Join(toolNames(t, e, access), ","), "artifact_publish") {
 			t.Fatal("a write client lacks its write tools")
 		}
-		if out, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamID, "artifactId": "page", "path": "metrics/today", "version": 2, "rev": 0, "data": map[string]any{"amount": 9007199254740993}}); failed || out != `metrics/today:version=2:{"data":{"amount":9007199254740993},"rev":0}` {
+		if out, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamID, "artifactId": "page", "path": "metrics/today", "version": 2, "rev": 0, "data": map[string]any{"amount": 9007199254740993}}); failed || out != `{"request":"metrics/today:version=2:{\"data\":{\"amount\":9007199254740993},\"rev\":0}","url":"`+e.url+`/teams/`+teamID+`/artifacts/page"}` {
 			t.Fatal(out)
 		}
 		// Every input schema is one a strict client accepts: ChatGPT refuses
@@ -361,19 +361,60 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 				}
 			}
 		}
-		if out, failed := tool(t, e, access, "knowledge_propose_document", map[string]any{"teamId": teamID, "spaceId": space, "title": "Deploys", "text": "v1"}); failed || !strings.Contains(out, `"actor":"agent"`) {
-			t.Fatalf("propose: %s", out)
+		base := e.url + "/teams/" + teamID
+		call := func(name string, args map[string]any) map[string]any {
+			t.Helper()
+			args["teamId"] = teamID
+			out, failed := tool(t, e, access, name, args)
+			var obj map[string]any
+			if failed || json.Unmarshal([]byte(out), &obj) != nil || obj["url"] == nil {
+				t.Fatalf("%s: %s", name, out)
+			}
+			return obj
 		}
-		if out, failed := tool(t, e, access, "knowledge_propose_document", map[string]any{"teamId": teamID, "spaceId": space, "title": "Review", "text": "draft", "reviewOnly": true}); failed || !strings.Contains(out, `"state":"pending"`) {
-			t.Fatalf("review-only document: %s", out)
+		check := func(obj map[string]any, path string) {
+			t.Helper()
+			if obj["url"] != base+path {
+				t.Fatalf("want %s, got %v", path, obj)
+			}
 		}
-		if out, failed := tool(t, e, access, "artifact_publish", map[string]any{"teamId": teamID, "title": "Chart", "kind": "html",
-			"files": []any{map[string]any{"path": "index.html", "content": "<h1>hi</h1>"}}}); failed {
-			t.Fatalf("publish: %s", out)
+		first := func(obj map[string]any, key string) map[string]any {
+			t.Helper()
+			rows, _ := obj[key].([]any)
+			if len(rows) == 0 {
+				t.Fatalf("missing %s in %v", key, obj)
+			}
+			return rows[0].(map[string]any)
 		}
-		if out, failed := tool(t, e, access, "loop_save_draft", map[string]any{"teamId": teamID, "title": "Review", "body": "Please look", "everyone": true}); failed {
-			t.Fatalf("draft: %s", out)
+		check(call("get_team", map[string]any{}), "/home")
+		doc := call("knowledge_propose_document", map[string]any{"spaceId": space, "title": "Deploys", "text": "v1"})
+		if doc["actor"] != "agent" || doc["state"] != "accepted" {
+			t.Fatal(doc)
 		}
+		docID := doc["documentId"].(string)
+		docPath := "/knowledge/" + docID
+		check(doc, docPath)
+		check(call("knowledge_propose_change", map[string]any{"documentId": docID, "baseVersion": 1, "text": "v2"}), docPath)
+		pending := call("knowledge_propose_document", map[string]any{"spaceId": space, "title": "Review", "text": "draft", "reviewOnly": true})
+		if pending["state"] != "pending" {
+			t.Fatal(pending)
+		}
+		check(pending, "/knowledge/proposals/"+pending["id"].(string))
+		check(call("knowledge_read", map[string]any{"documentId": docID, "version": 1}), docPath+"?version=1")
+		check(first(call("knowledge_search", map[string]any{"query": "Deploys"}), "results"), docPath)
+		root := first(call("knowledge_tree", map[string]any{}), "spaces")
+		check(root, "/knowledge/spaces/"+space)
+		check(first(root, "documents"), docPath)
+		page := call("artifact_publish", map[string]any{"title": "Chart", "kind": "html", "files": []any{map[string]any{"path": "index.html", "content": "<h1>hi</h1>"}}})
+		pagePath := "/artifacts/" + page["id"].(string)
+		check(page, pagePath)
+		check(call("artifact_publish", map[string]any{"artifactId": page["id"], "baseVersion": 1, "title": "Chart", "kind": "html", "files": []any{map[string]any{"path": "index.html", "content": "<h1>updated</h1>"}}}), pagePath)
+		check(call("artifact_read", map[string]any{"artifactId": page["id"]}), pagePath)
+		check(first(call("artifact_list", map[string]any{}), "artifacts"), pagePath)
+		draft := call("loop_save_draft", map[string]any{"title": "Review", "body": "Please look", "everyone": true})
+		draftPath := "/loops/drafts/" + draft["id"].(string)
+		check(draft, draftPath)
+		check(first(call("loop_drafts", map[string]any{}), "drafts"), draftPath)
 
 		// A document that does not name itself is no client.
 		if r := admin.get("/api/oauth/request?query=" + url.QueryEscape(authQuery(docs.URL+"/other.json", listener, "", e).Encode())); r.status != 400 || r.code() != "invalid_client" {

@@ -30,6 +30,7 @@ const maxMCPBody = 16 << 20
 
 const mcpInstructions = "DSH Teamwork is a team's shared space: its knowledge base, the artifacts its members publish, and loops, " +
 	"the requests members send each other. Call list_teams first: every other tool takes a teamId. " +
+	"Use the returned url to link the member to the result or each listed item. A link does not grant access. " +
 	"Knowledge is changed by proposing, which an editor of the space may need to accept. " +
 	"A loop is only ever drafted here; its person reads and sends it."
 
@@ -179,6 +180,13 @@ func (s *Server) runTool(mux *http.ServeMux, r *http.Request, t mcpTool, args ma
 	}
 	rec := &recorder{header: http.Header{}, status: http.StatusOK}
 	mux.ServeHTTP(rec, req)
+	if rec.status >= 200 && rec.status < 300 && rec.body.Len() > 0 {
+		linked, err := toolLinks(s.Config.AppURL, t.name, args, rec.body.Bytes())
+		if err != nil {
+			return toolText(err.Error(), true)
+		}
+		return toolText(linked, false)
+	}
 	text := rec.body.String()
 	if text == "" {
 		text = "{}"

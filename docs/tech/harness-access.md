@@ -175,6 +175,11 @@ lists the client, with what it reaches, until it is revoked or lapses.
 | `loop_list`, `loop_read`, `loop_drafts` | the member's loops and drafts | |
 | `loop_save_draft` | keeping or changing a draft, never sending it | ✓ |
 
+MCP and CLI content results expose `url` for the web console, per item in lists.
+The target is the saved document or the pending proposal, the selected historical
+version on an explicit version read, and the parent page for record operations.
+The MCP server uses its configured application address, not the request host.
+
 Only editions mounting the shared data routes advertise `artifact_state_*`.
 The collection query is a read despite using POST. A put requires both the
 current dictionary version and record revision (zero for creation). See

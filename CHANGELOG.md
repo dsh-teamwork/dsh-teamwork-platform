@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Open MCP and CLI results in the web console
+
+- **What:** Content reads and writes return web links, including individual search hits, pending proposals and the page behind a shared record.
+- **Why:** Members can open the right result without looking up identifiers or guessing whether a change was approved.
+- **Breaking:** None. Links do not change access.
+- **Upgrade:** Update the server and CLI and re-export the Teamwork skill.
+- **Refs:** [Harness access](docs/tech/harness-access.md).
+
 ## 2026-12-23 — Read and update shared page data from MCP and CLI
 
 - **What:** On servers with shared page data, agents can inspect fields, query records and create or replace one record with write permission.

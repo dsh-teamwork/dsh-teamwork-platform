@@ -148,6 +148,14 @@ Skills and MCP servers stay with the CLI, which installs them on your
 computer. The app appears on **Account** → **Devices** as an **MCP client**,
 where you can sign it out.
 
+## Open a result on the web
+
+MCP and CLI content reads and writes include web links. The CLI prints the address. In MCP or with `--json`, use `url` on the result or on each search hit. Try asking: “Give me the title and link for each document you found.”
+
+- Saved changes link to the document. Pending changes link to the proposal. Reading a specific historical version links to that version.
+- Publishing or updating a page and reading or writing its records link to the page. Use the outer `url`, not an address inside a record.
+- Loops and drafts link to their respective details. Forwarding a link neither grants access nor sends a draft.
+
 ## Update shared page data
 
 To change an order amount without changing the layout, update a record rather than republishing. The page must define shared data. After upgrading the CLI, export the Teamwork skill again and start a new session. For MCP, refresh the tool list.
