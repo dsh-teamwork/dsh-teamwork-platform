@@ -266,6 +266,7 @@ async function pages() {
     assert.equal(page.title, title);
     assert.equal(page.url, url);
   }
+  return { artifactId, artifactTitle: title, artifactVersion: 2 };
 }
 
 async function drafts() {
@@ -317,5 +318,29 @@ await assert.rejects(knowledge('mcp', 'update'), err => JSON.parse(err.message).
 bearer = await grants('write');
 await status('write');
 await proposals();
-await pages();
+const artifact = await pages();
 await drafts();
+
+// Compare UI reads with the agent's actual order after accepting version two.
+const first = await knowledge('mcp', 'search');
+assert.ok(first.next);
+const last = await knowledge('mcp', 'search', first.next);
+assert.equal(last.next, null);
+const ordered = [...first.results, ...last.results].map(({ id, title }) => [id, title]);
+assert.deepEqual(new Map(ordered), docs);
+const fixture = { base: BASE, teamId, spaceId, query, docs: ordered, documentId, title: docs.get(documentId),
+  version: 2, ...artifact, access: 'admin' };
+const { panelParity } = await import(pathToFileURL(join(PLUGIN, 'tests/panel-parity.mjs')));
+await panelParity({ ...fixture, client, signal });
+function saveFixture(surface, grant) {
+  writeFileSync(join(home, `${surface}.json`), JSON.stringify({ ...fixture, ...grant }), { mode: 0o600 });
+}
+saveFixture('web', { cookie: [...cookies.values()].join('; ') });
+if (process.argv.includes('mobile')) {
+  const verifier = randomBytes(32).toString('base64url');
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const { code } = await browser('auth/plugin/code', { challenge, redirectUri: 'dshteamwork://sign-in' });
+  const { token } = await browser('auth/plugin/token', { code, verifier });
+  assert.ok(token);
+  saveFixture('mobile', { token });
+}

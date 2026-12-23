@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { api, type Schemas } from '@/lib/api';
+import { embeddableArtifacts } from '@/lib/knowledge-search';
 import { ARTIFACT_EMBED, parseWikiTarget } from '@dsh-teamwork/shared/knowledge-format';
 import { cn } from '@/lib/utils';
 
@@ -96,23 +97,21 @@ export function useArtifactCards(teamId: string, targets: string[], onLoaded: ()
   );
 }
 
-/** Chooses one of the reader's artifacts to embed. */
 /** Chooses one of the reader's artifacts, to embed as a card or to link to in the line. */
 export function ArtifactPicker({ teamId, onPick, onClose }: { teamId: string; onPick: (id: string, as: 'card' | 'link' | 'preview') => void; onClose: () => void }) {
   const t = useTranslations('team.knowledge.artifacts');
-  const [list, setList] = useState<Schemas['ArtifactSummary'][] | null>(null);
+  const pages = useTranslations('team.artifacts');
+  const [loaded, setLoaded] = useState<{ teamId: string; list: Schemas['ArtifactSummary'][] | null }>();
+  const list = loaded?.teamId === teamId ? loaded.list : undefined;
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState('');
   useEffect(() => {
-    let live = true;
-    const base = `teams/${encodeURIComponent(teamId)}/artifacts`;
-    Promise.all([api<Schemas['ArtifactList']>(`${base}?list=mine`), api<Schemas['ArtifactList']>(`${base}?list=shared`)]).then(
-      ([mine, shared]) => live && setList([...mine.artifacts, ...shared.artifacts]),
-      () => live && setList([]),
+    const controller = new AbortController();
+    void embeddableArtifacts(teamId, controller.signal).then(
+      list => !controller.signal.aborted && setLoaded({ teamId, list }),
+      () => !controller.signal.aborted && setLoaded({ teamId, list: null }),
     );
-    return () => {
-      live = false;
-    };
+    return () => controller.abort();
   }, [teamId]);
   const q = query.trim().toLocaleLowerCase();
   const shown = (list ?? []).filter((a) => !q || a.title.toLocaleLowerCase().includes(q));
@@ -125,7 +124,8 @@ export function ArtifactPicker({ teamId, onPick, onClose }: { teamId: string; on
         </DialogHeader>
         <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('find')} aria-label={t('find')} autoFocus />
         <ul role="listbox" aria-label={t('pickTitle')} className="flex max-h-72 flex-col overflow-y-auto">
-          {list === null && <li className="px-2 py-1.5 text-sm text-muted-foreground">{t('loading')}</li>}
+          {list === undefined && <li className="px-2 py-1.5 text-sm text-muted-foreground">{t('loading')}</li>}
+          {list === null && <li role="alert" className="px-2 py-1.5 text-sm text-destructive">{pages('loadFailed')}</li>}
           {list && shown.length === 0 && <li className="px-2 py-1.5 text-sm text-muted-foreground">{t('none')}</li>}
           {shown.map((a) => (
             <li key={a.id}>

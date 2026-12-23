@@ -6,7 +6,7 @@
  */
 
 import { AtSign, Bot, ChevronRight, FilePlus, FileText, FolderPlus, LibraryBig, GitPullRequestArrow, Lock, Plus, Search, Settings, Trash2, Undo2, UsersRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -15,6 +15,7 @@ import { TeamTable, TeamRow } from '@/components/team/team-table';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas, type Team } from '@/lib/api';
+import { useKnowledgeSearch } from '@/lib/knowledge-search';
 import { fillTemplate, headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
 import { folderPaths, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useTeamError } from '@/components/team/use-mutation';
@@ -124,21 +125,7 @@ export function SpacesOverview({ team, me, pending, attention, tree, onNewSpace 
 function SearchResults({ team, tree, query, spaceId = '' }: { team: Team; tree: KnowledgeTree; query: string; spaceId?: string }) {
   const t = useTranslations('team.knowledge');
   const columns = useTranslations('team.table');
-  const [found, setFound] = useState<{ q: string; results: Schemas['KnowledgeFound'][] } | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let live = true;
-    const timer = setTimeout(() => {
-      api<{ results: Schemas['KnowledgeFound'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/search?q=${encodeURIComponent(query)}`).then(
-        (data) => live && (setFound({ q: query, results: data.results }), setFailed(false)),
-        () => live && setFailed(true),
-      );
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [team.id, query]);
+  const found = useKnowledgeSearch(`teams/${encodeURIComponent(team.id)}/knowledge`, query);
   const page = `/teams/${team.id}/knowledge`;
   const spaces = new Map(tree.spaces.map((s) => [s.id, s.name]));
   const documents = new Map(tree.spaces.flatMap((s) => s.documents.map((d) => [d.id, d] as const)));
@@ -146,9 +133,9 @@ function SearchResults({ team, tree, query, spaceId = '' }: { team: Team; tree: 
     const member = team.members.find((m) => m.userId === id);
     return member ? personName(member) : null;
   };
-  if (failed) return <p role="alert" className="text-sm text-destructive">{t('home.searchFailed')}</p>;
-  if (!found || found.q !== query) return <p className="text-sm text-muted-foreground">{t('home.searching')}</p>;
-  const results = found.results.filter((f) => !spaceId || f.spaceId === spaceId);
+  if (found === null) return <p role="alert" className="text-sm text-destructive">{t('home.searchFailed')}</p>;
+  if (!found) return <p className="text-sm text-muted-foreground">{t('home.searching')}</p>;
+  const results = found.filter((f) => !spaceId || f.spaceId === spaceId);
   if (results.length === 0) return <p className="text-sm text-muted-foreground">{t('home.noResults')}</p>;
   return (
     <TeamTable label={t('home.search')} personLabel={columns('editor')}>

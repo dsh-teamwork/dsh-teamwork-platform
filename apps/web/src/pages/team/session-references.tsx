@@ -5,6 +5,7 @@ import { useTranslations } from 'use-intl';
 import { artifactReferenceCandidates, bindSessionTeam, insertReference, parseReferences, recentSessionReferences, referenceMatches, referenceTrigger, RelayError, teamReference, referenceTeam, referenceEditor, sessionReferenceLimitExceeded, MAX_SESSION_REFERENCES,
   teamReferenceResults, type ReferenceCandidate, type ReferenceTrigger, type SessionSummary } from '@dsh-teamwork/relay-client';
 import { api, type Schemas } from '@/lib/api';
+import { searchKnowledge } from '@/lib/knowledge-search';
 import { cn } from '@/lib/utils';
 import type { SessionClient } from './dsh-session';
 
@@ -100,8 +101,8 @@ function useCandidates(scope: ReferenceScope | undefined, trigger: ReferenceTrig
           const { changes } = await api<{ changes: Schemas['KnowledgeChange'][] }>(`${path}/knowledge/changes`, { signal });
           return [...new Map(changes.map(d => [d.documentId, teamReference('knowledge', d.documentId, d.title)])).values()];
         }
-        const { results } = await api<{ results: Schemas['KnowledgeFound'][] }>(`${path}/knowledge/search?q=${encodeURIComponent(query)}`, { signal });
-        return [...new Map(results.map(d => [d.id, teamReference('knowledge', d.id, d.title)])).values()];
+        const results = await searchKnowledge(`${path}/knowledge`, query, signal);
+        return results.map(d => teamReference('knowledge', d.id, d.title));
       }));
       run('artifacts', loadAssets(path => artifactReferenceCandidates(query,
         (list, before) => api<Schemas['ArtifactList']>(`${path}/artifacts?list=${list}${before ? `&before=${encodeURIComponent(before)}` : ''}`, { signal }),

@@ -11,7 +11,7 @@
  */
 
 import { ChevronRight, FilePlus, FileText, Folder, FolderPlus, Lock, Pencil, Plus, Search, Settings, SlidersHorizontal, TextSearch, Trash2, Users, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
@@ -23,6 +23,7 @@ import { useTeamError } from '@/components/team/use-mutation';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api, type Schemas, type Team } from '@/lib/api';
+import { useKnowledgeSearch } from '@/lib/knowledge-search';
 import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
 import { fillTemplate, headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
 import { nestSpace, type FolderNode, type KnowledgeDocumentSummary, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
@@ -84,7 +85,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   const page = `/teams/${team.id}/knowledge`;
   const searching = query.trim() !== '';
   // What the tree already shows by its title is not listed again.
-  const found = useTextSearch(base, open === 'deleted' ? '' : query)?.filter((f) => !f.titleMatch) ?? null;
+  const hits = useKnowledgeSearch(base, open === 'deleted' ? '' : query.trim());
+  const found = hits?.filter((f) => !f.titleMatch);
 
   const toggle = (id: string) => setFolded((was) => {
     const next = new Set(was);
@@ -255,7 +257,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
         <>
         {error ? <p className="px-2.5 text-sm text-destructive">{word(error)}</p> : null}
         {tree && tree.spaces.length === 0 && <p className="px-2.5 text-sm text-muted-foreground">{t(tree.canCreateSpace ? 'noSpacesAdmin' : 'noSpaces')}</p>}
-        {searching && tree && shown.length === 0 && (found?.length ?? 0) === 0 && <p className="px-2.5 text-sm text-muted-foreground">{t('noMatch')}</p>}
+        {searching && hits === null && <p role="alert" className="px-2.5 text-sm text-destructive">{t('home.searchFailed')}</p>}
+        {searching && tree && shown.length === 0 && found?.length === 0 && <p className="px-2.5 text-sm text-muted-foreground">{t('noMatch')}</p>}
         {shown.map((node) => (
           <section key={node.space.id} className="flex flex-col gap-0.5">
             {shown.length > 1 && <div className="flex items-center gap-1 px-1">
@@ -391,28 +394,4 @@ export function NewDocumentDialog({ spaces, space, submit, onClose }: {
       )}
     </NameDialog>
   );
-}
-
-/**
- * The documents whose text holds the query, asked a moment after typing
- * stops, or null while there is no answer for the query as it is.
- */
-function useTextSearch(base: string, query: string): Schemas['KnowledgeFound'][] | null {
-  const q = query.trim();
-  const [found, setFound] = useState<{ q: string; results: Schemas['KnowledgeFound'][] } | null>(null);
-  useEffect(() => {
-    if (!q) return;
-    let live = true;
-    const timer = setTimeout(() => {
-      api<{ results: Schemas['KnowledgeFound'][] }>(`${base}/search?q=${encodeURIComponent(q)}`).then(
-        (r) => live && setFound({ q, results: r.results }),
-        () => live && setFound({ q, results: [] }),
-      );
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [base, q]);
-  return found && found.q === q ? found.results : null;
 }

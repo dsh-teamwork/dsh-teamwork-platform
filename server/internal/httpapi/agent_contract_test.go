@@ -13,16 +13,27 @@ import (
 
 type agentOperation struct {
 	Native, Task, CLI, MCP, Access, Feature string
+	Web, Mobile, Panel                      string
 	Routes, Result                          []string
 }
 
+func (op agentOperation) agentVisible() bool {
+	for _, entry := range []string{op.Native, op.Task, op.CLI, op.MCP} {
+		if !strings.HasPrefix(entry, "-") {
+			return true
+		}
+	}
+	return false
+}
+
 type agentContract struct {
-	Policy     string
-	GuideRows  [][]string
-	Operations map[string]agentOperation
-	Reasons    map[string]string
-	MCPInputs  map[string]any
-	Wire       map[string]string
+	Policy      string
+	GuideRows   [][]string
+	Operations  map[string]agentOperation
+	Reasons     map[string]string
+	MCPInputs   map[string]any
+	Wire        map[string]string
+	ServiceOnly map[string]string
 }
 
 // Check the server's actual external grants, not a list inferred from documentation.
@@ -69,13 +80,16 @@ func TestAgentContract(t *testing.T) {
 	referenced := map[string]bool{}
 	for id, op := range c.Operations {
 		active := false
-		for surface, value := range map[string]string{"native": op.Native, "task": op.Task, "cli": op.CLI, "mcp": op.MCP} {
+		for surface, value := range map[string]string{"native": op.Native, "task": op.Task, "cli": op.CLI, "mcp": op.MCP, "web": op.Web, "mobile": op.Mobile, "panel": op.Panel} {
 			if value == "" || strings.HasPrefix(value, "-") && strings.TrimSpace(c.Reasons[value]) == "" {
 				t.Errorf("%s: declare %s or a documented exclusion in api/agent-operations.json", id, surface)
 			}
 			active = active || !strings.HasPrefix(value, "-")
 		}
 		local := op.Access == "local"
+		if !op.agentVisible() && (op.Native != "-human" || op.Task != "-human" || op.CLI != "-human" || op.MCP != "-human") {
+			t.Errorf("%s: use -human for member-only operations", id)
+		}
 		if !active || !slices.Contains([]string{"read", "write", "local"}, op.Access) || len(op.Result) == 0 || local != (len(op.Routes) == 0) {
 			t.Errorf("%s: declare access, supported entrances, routes and result fields", id)
 		}
@@ -112,11 +126,33 @@ func TestAgentContract(t *testing.T) {
 				t.Errorf("%s: fix missing OpenAPI route %s", id, route)
 				continue
 			}
-			if (method == "GET") != (op.Access == "read") {
+			if (method == "GET" || id == "artifact.view" || id == "loop.parse" || id == "loop.guidance") != (op.Access == "read") {
 				t.Errorf("%s: wrong access for %s", id, route)
 			}
 			wire[route] = agentSignature(item.Operations()[method])
 		}
+	}
+	// These resource families are shared by agents and interactive clients.
+	// Account, infrastructure and edition-specific endpoints have separate contracts.
+	for path, item := range spec.Paths.Map() {
+		rel, ok := strings.CutPrefix(path, "/teams/{teamId}/")
+		family, _, _ := strings.Cut(rel, "/")
+		if !ok || !slices.Contains([]string{"knowledge", "artifacts", "loops", "loop-drafts", "installs", "seen"}, family) {
+			continue
+		}
+		for method, operation := range item.Operations() {
+			route := method + " " + path
+			if _, found := wire[route]; !found {
+				if strings.TrimSpace(c.ServiceOnly[route]) == "" {
+					t.Errorf("classify %s for all seven clients in api/agent-operations.json", route)
+				}
+				delete(c.ServiceOnly, route)
+				wire[route] = agentSignature(operation)
+			}
+		}
+	}
+	for route := range c.ServiceOnly {
+		t.Errorf("remove obsolete service-only exclusion for %s", route)
 	}
 	for route := range grants {
 		if !seen[route] {
@@ -176,8 +212,8 @@ func checkAgentGuides(t *testing.T, c agentContract) {
 			}
 		}
 	}
-	for id := range c.Operations {
-		if !seen[id] {
+	for id, op := range c.Operations {
+		if op.agentVisible() != seen[id] {
 			t.Errorf("add %s to guideRows and both coding-agents guides", id)
 		}
 	}

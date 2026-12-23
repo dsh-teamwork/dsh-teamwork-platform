@@ -200,7 +200,7 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
         {shared && !query.trim() && <FreshSummary area="artifactShares" />}
         {listed.error ? <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p> : null}
         {listed.items?.length === 0 && !listed.error && !listed.stale && (list === 'mine' ? <FirstArtifact /> : <p className="text-sm text-muted-foreground">{t(`empty.${list}`)}</p>)}
-        {shown && shown.length === 0 && listed.items && listed.items.length > 0 && <p className="text-sm text-muted-foreground">{t('noMatch')}</p>}
+        {shown && shown.length === 0 && listed.items && listed.items.length > 0 && !listed.stale && !listed.next && <p className="text-sm text-muted-foreground">{t('noMatch')}</p>}
         {shown && shown.length > 0 && layout === 'grid' && (
           <ul aria-busy={listed.stale} className={cn('grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5 transition-opacity', listed.stale && 'opacity-50')}>
             {shown.map((p) => (
@@ -236,7 +236,7 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
             ))}
           </TeamTable>
         )}
-        {listed.next && !query && (
+        {listed.next && (
           <div className="flex justify-center">
             <Button variant="outline" disabled={listed.loading} onClick={() => void listed.more().catch(() => toast.error(t('loadFailed')))}>{t('more')}</Button>
           </div>

@@ -158,7 +158,7 @@ MCP and CLI content reads and writes include web links. The CLI prints the addre
 
 ## Which access method fits the task?
 
-Compare agent actions, not the buttons available to you in the Teamwork panel.
+This table covers agent actions. On the web, in the mobile app or in the Teamwork panel, you can review and send a saved draft yourself. An agent cannot send it. The same team and document permissions apply when you search from any of these interfaces.
 
 | Action | DSH | `/teamwork` | CLI | MCP |
 | --- | --- | --- | --- | --- |
@@ -181,7 +181,7 @@ DSH means native tools in a team session. A `/teamwork` task uses page guides fo
 
 Use `teamwork status --json` or MCP `get_team` for the edition, your role, the connection’s read or write access, and the team's enabled features. `assistant` and `cloudDsh` describe the team, not permission to operate the assistant or a running computer. Shared data needs `artifactState` and page permissions, not a running computer.
 
-- Knowledge search returns up to 30 matches per team. For the next page use `teamwork knowledge search "release" --team TEAM --before CURSOR` or pass `before` to `knowledge_search` with the same team and query.
+- Knowledge search returns up to 30 matches per team per page. The web console, mobile app and Teamwork panel can show matches beyond the first page. For the next page use `teamwork knowledge search "release" --team TEAM --before CURSOR` or pass `before` to `knowledge_search` with the same team and query.
 - Run `teamwork artifact list --team TEAM` for your own pages and add `--list shared` for pages shared with you. Use `--before` with the same list. `teamwork artifact read PAGE --team TEAM` shows metadata and versions, not file contents. MCP uses `artifact_list` with `list` and `before`, then `artifact_read`.
 - Knowledge and shared record searches return `total` and `next`. For records, copy `next` into `before` in the query object, keeping the collection, filters and sort order. Stop when `next` is empty.
 

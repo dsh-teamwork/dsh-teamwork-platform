@@ -23,6 +23,7 @@
     "./knowledge-format": "./src/knowledge-format.ts",
     "./knowledge-properties": "./src/knowledge-properties.ts",
     "./knowledge-tree": "./src/knowledge-tree.ts",
+    "./pagination": "./src/pagination.ts",
     "./page-art": "./src/page-art.ts"
   },
   "dependencies": {

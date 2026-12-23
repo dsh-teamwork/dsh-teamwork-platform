@@ -523,6 +523,19 @@ DSH.
 
 ## How done is verified
 
+`api/agent-operations.json` relates the four agent interfaces to the console,
+mobile services and plugin panel. A negative entry names an exclusion, not
+a permission check. The server still authorizes every request. Saving a draft
+is distinct from sending it, as is proposing a document from writing it directly.
+The agent guide describes only agent actions. OpenAPI supplies the public wire
+definitions; host-local calls and edition-specific routes are not public paths.
+
+`TestAgentParity` uses one scratch team and separate grants to compare search
+results across a page boundary, historical versions, pages and unsent drafts.
+Platform runs the web components, the plugin runs its panel transport and the
+closed edition also runs mobile services. This checks shared operations, not
+native rendering or every possible interaction.
+
 The whole path, end to end, on OpenCode: an admin issues a gateway key, a member signs
 the CLI in, connects OpenCode, installs a team skill,
 asks a question the skill answers through a team model, reads a

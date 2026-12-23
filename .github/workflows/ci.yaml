@@ -269,7 +269,7 @@ jobs:
             (cd "$plugin" && pnpm install --frozen-lockfile --ignore-scripts && node cli/build.mjs)
             # Run the new contract against the matching branch, otherwise main.
             # Older builds below still exercise their original compatibility suite.
-            if [ "$plugin" = "${plugins[-1]}" ] && [ -z "$OPEN_SUITES" ]; then
+            if [ "$plugin" = "${plugins[-1]}" ]; then
               (cd server && go test -count=1 -tags e2e,parity -run '^TestAgent' ./e2e)
             fi
             for dir in $(git ls-files '*e2e/*_test.go' | xargs -n1 dirname | sort -u); do

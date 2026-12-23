@@ -114,7 +114,7 @@ CLI 以你的身份通过浏览器登录，和 DSH 插件一样。
 
 ## 怎样选入口？
 
-下表只比较 Agent 能执行的操作，不包括你在 Teamwork 面板上手动完成的操作。
+下表只比较 Agent 能执行的操作。你可以在网页、手机或 Teamwork 面板上检查并发送已保存的草稿，Agent 不能代发。无论从哪个入口搜索，都只能看到你有权阅读的文档。
 
 | 操作 | DSH | `/teamwork` | CLI | MCP |
 | --- | --- | --- | --- | --- |
@@ -137,7 +137,7 @@ DSH 指团队会话中的原生工具。`/teamwork` 任务会先加载对应指�
 
 用 `teamwork status --json` 或 MCP 的 `get_team` 查看服务版本、成员角色、当前连接的读写权限和团队已开通的功能。`assistant` 表示团队助手可用，`cloudDsh` 表示团队已开通云端 DSH，不代表当前连接能操作助手或已有云电脑在运行。共享数据需要团队启用 `artifactState` 并具备相应的页面权限，无需启动云电脑。
 
-- 知识搜索每个团队每页最多 30 条。查看下一页可用 `teamwork knowledge search "发布" --team TEAM --before CURSOR`，或在 `knowledge_search` 里传入 `before`，保持团队和关键词不变。
+- 知识搜索每个团队每页最多 30 条。网页、手机和 Teamwork 面板都能查看第一页之后的结果。查看下一页可用 `teamwork knowledge search "发布" --team TEAM --before CURSOR`，或在 `knowledge_search` 里传入 `before`，保持团队和关键词不变。
 - 用 `teamwork artifact list --team TEAM` 查自己的页面，加 `--list shared` 查别人分享的页面。翻页时保留原列表并加 `--before`。`teamwork artifact read PAGE --team TEAM` 查看页面信息和版本，不返回文件正文。MCP 对应 `artifact_list` 的 `list`、`before` 参数和 `artifact_read`。
 - 知识搜索和共享记录查询都会返回总数 `total` 和下一页标记 `next`。查询记录时，将 `next` 填入查询对象的 `before`，保持集合、筛选和排序不变。`next` 为空时已到最后一页。
 

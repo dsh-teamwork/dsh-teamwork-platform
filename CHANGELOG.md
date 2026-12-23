@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Knowledge search beyond the first page
+
+- **What:** The web console, mobile app and plugin panel now surface matches beyond the first 30. Shared client checks cover all three interfaces as well as agent actions.
+- **Why:** A document could appear to be missing when it was on a later page.
+- **Breaking:** None.
+- **Upgrade:** Update the affected clients. No database migration is required.
+- **Refs:** `api/agent-operations.json`, `docs/tech/harness-access.md`.
+
 ## 2026-12-23 — Consistent agent actions and draft recipients
 
 - **What:** MCP resolves draft recipients by team handle before saving. The four agent interfaces now agree on archived loops, default record ordering and folder name limits. Both guides compare available actions.
