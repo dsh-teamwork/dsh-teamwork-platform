@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped, loops in the CLI, and MCP over OAuth; OpenCode is the first harness; team presets since removed · **Updated:** 2026-12-21
+> **Status:** Current — M1 to M7 of the execution plan shipped, loops in the CLI, and MCP over OAuth; OpenCode is the first harness; team presets since removed · **Updated:** 2026-12-23
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -99,6 +99,9 @@ teamwork knowledge propose <document> --team <id> --base-version <n> --file <pat
 teamwork knowledge add --team <id> --space <id> --title <t> --file <path> --note <why>
 teamwork artifact create --team <id> --title <t> --directory <dir>
 teamwork artifact update <id> --team <id> --base-version <n> --directory <dir>
+teamwork artifact state get <page> --team <id> [--path <record>]
+teamwork artifact state query <page> --team <id> --file <query.json>
+teamwork artifact state put <page> --team <id> --path <record> --base-version <version> --rev <rev> --file <record.json>
 teamwork connect --target opencode [--team <id>] [--yes]   the Teamwork skill and the team's models
 teamwork disconnect --target opencode [--team <id>] [--yes]
 ```
@@ -148,8 +151,8 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
   that installs the CLI and the skill and leaves signing in to the member.
 - **The Teamwork skill** tells the agent when to search knowledge and how to
   cite a version; to put progress in a report artifact, lessons in a
-  knowledge proposal and raw sessions nowhere; to use `--json`; to reread and
-  reapply on a version conflict; and never to read the token file. It is
+  knowledge proposal and raw sessions nowhere; to use `--json`; to read the dictionary and record before
+  updating shared data and stop on a conflict; and never to read the token file. It is
   guidance; the credential's allow-list is the boundary.
 
 ### MCP clients
@@ -167,8 +170,15 @@ lists the client, with what it reaches, until it is revoked or lapses.
 | `knowledge_propose_change`, `knowledge_propose_document` | the two proposal routes (ADR 0092) | ✓ |
 | `artifact_list`, `artifact_read` | the member's artifacts | |
 | `artifact_publish` | a new artifact or version, its files inline | ✓ |
+| `artifact_state_get`, `artifact_state_query` | dictionary or single record; filtered collection (ADR 0127) | |
+| `artifact_state_put` | create or replace one complete record without publishing a version | ✓ |
 | `loop_list`, `loop_read`, `loop_drafts` | the member's loops and drafts | |
 | `loop_save_draft` | keeping or changing a draft, never sending it | ✓ |
+
+Only editions mounting the shared data routes advertise `artifact_state_*`.
+The collection query is a read despite using POST. A put requires both the
+current dictionary version and record revision (zero for creation). See
+`teamwork artifact state --help` for matching examples.
 
 A read-only sign-in lists no write tool. Skills and MCP templates stay with
 the CLI, which writes the files they install.
