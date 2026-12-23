@@ -2194,7 +2194,7 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
   const previousDraft = useRef(draftName);
   const recall = useRef<PromptCursor | null>(null);
   const looking = useRef<number | null>(null);
-  const [loadedPage, setLoadedPage] = useState<number | null>(null);
+  const resumeRecall = useRef<(page: number) => void>(() => {});
   useEffect(() => { recall.current = null; looking.current = null; }, [draftName]);
   useEffect(() => {
     looking.current = null;
@@ -2242,7 +2242,7 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
       if (earlier == null || !loadHistory) return false;
       if (looking.current !== earlier) {
         looking.current = earlier;
-        void loadHistory().then(() => setLoadedPage(earlier));
+        void loadHistory().then(() => requestAnimationFrame(() => resumeRecall.current(earlier)));
       }
       return true;
     }
@@ -2252,12 +2252,12 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
     requestAnimationFrame(() => field.setSelectionRange(field.value.length, field.value.length));
     return true;
   }
-  useEffect(() => {
-    if (loadedPage === null) return;
-    setLoadedPage(null);
-    if (looking.current !== loadedPage) return;
-    looking.current = null;
-    if (loadedPage !== earlier && area.current) browse('ArrowUp', area.current);
+  useLayoutEffect(() => {
+    resumeRecall.current = page => {
+      if (looking.current !== page) return;
+      looking.current = null;
+      if (page !== earlier && area.current) browse('ArrowUp', area.current);
+    };
   });
   const body = palette.inline ? text.replace(/^\/teamwork\s?/, '') : text;
   const refs = useReferences(palette.special && !palette.inline ? undefined : references, body, (value) => {
