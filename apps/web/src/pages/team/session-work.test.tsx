@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'use-intl';
 import { describe, expect, it, vi } from 'vitest';
 
-import { rowsOf, snapshotOf } from '@dsh-teamwork/relay-client';
+import { rowsOf, snapshotOf, STEP_NAMES, stepLabel } from '@dsh-teamwork/relay-client';
 import fixture from '../../../../../packages/relay-client/src/__tests__/fixtures/execution-records.json';
 import messages from '@/messages/en.json';
 import chinese from '@/messages/zh-CN.json';
@@ -10,6 +10,17 @@ import thinkingFixture from '../../../../../packages/relay-client/src/__tests__/
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle } from './session-work';
 
 describe('session execution records', () => {
+  it('names every known action in both languages without changing provider labels', () => {
+    for (const words of [messages, chinese]) {
+      const translate = (key: keyof typeof words.team.dsh.step) => words.team.dsh.step[key];
+      for (const name of Object.keys(STEP_NAMES)) expect(stepLabel(name, translate), name).toBeTruthy();
+      expect(stepLabel('create_goal', translate)).toBe(words.team.dsh.step.createGoal);
+      expect(stepLabel('subagent', translate)).toBe(words.team.dsh.step.subagent);
+      expect(stepLabel('Team notes', translate)).toBe('Team notes');
+      expect(stepLabel('mcp__calendar__list_events', translate)).toBe('calendar · list events');
+    }
+  });
+
   it.each([
     [500, 'Completed in 1s'],
     [62999, 'Completed in 1m 2s'],

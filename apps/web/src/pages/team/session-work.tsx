@@ -2,7 +2,7 @@ import { Atom, ChevronDown, ChevronRight, ChevronUp, FilePenLine, FilePlus2, Fil
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
-import { toolKey, type ConversationItem, type FileDiff, type FileTarget, type Row, type ToolStatus, type TurnChanges } from '@dsh-teamwork/relay-client';
+import { stepLabel, toolKey, type ConversationItem, type FileDiff, type FileTarget, type Row, type ToolStatus, type TurnChanges } from '@dsh-teamwork/relay-client';
 import { baseName, fileExtension, FileTypeIcon } from '@/components/file-type-icon';
 import { cn } from '@/lib/utils';
 import { SessionMarkdown } from './session-markdown';
@@ -340,7 +340,7 @@ function StepRow({ entry, openFile }: { entry: Extract<Row, { kind: 'steps' }>['
   const head = (
     <>
       {entry.status === 'running' ? <Loader className="size-4 shrink-0 animate-spin" aria-hidden /> : <Icon className="size-4 shrink-0" aria-hidden />}
-      <span className="shrink-0">{key ? t(`step.${key.slice('tools.'.length)}`) : entry.name}</span>
+      <span className="max-w-[50%] truncate">{stepLabel(entry.name, label => t(`step.${label}`))}</span>
       {said && <><span aria-hidden>·</span><span className="min-w-0 truncate">{said}</span></>}
       {entry.status !== 'done' && entry.status !== 'running' && <StepStatus status={entry.status} exitCode={detail?.exitCode} />}
     </>

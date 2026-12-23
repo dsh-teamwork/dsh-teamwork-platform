@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Name session actions in the reader's language
+
+- **What:** Session steps now name goal changes, subagents, jobs, schedules, terminals and other built-in actions in English and Chinese. External tools retain their provider identity.
+- **Why:** Tool identifiers made it hard to follow what an agent did.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Shared step names and web session history
+
 ## 2026-12-23 — Describe the product in search and localized link previews
 
 - **What:** The home page names DeepSeek Harness and AI collaboration in search, describes the software to crawlers and uses distinct social copy. Public pages use localized product cards and document-specific metadata.

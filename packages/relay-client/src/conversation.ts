@@ -240,7 +240,7 @@ export function documentPreviewKind(path: string): 'pdf' | 'workbook' | null {
   return /\.(pdf|docx?|pptx?)$/i.test(path) ? 'pdf' : null;
 }
 
-/** The locale key for a tool's friendly name, when one exists; otherwise the screen shows the tool's own name. */
+/** Broad categories used for file targets, command results and icons. */
 export function toolKey(name: string): string | null {
   const known: Record<string, string> = {
     bash: 'command',
@@ -258,5 +258,38 @@ export function toolKey(name: string): string | null {
     web_fetch: 'web',
     todo_write: 'plan',
   };
-  return known[name] ? `tools.${known[name]}` : null;
+  return Object.hasOwn(known, name) ? `tools.${known[name]}` : null;
+}
+
+/** Display names are more specific than toolKey and must not affect result parsing. */
+export const STEP_NAMES = {
+  bash: 'command', shell: 'command', pwsh: 'command', exec_command: 'command', bash_background: 'background',
+  read: 'read', read_file: 'read', write: 'write', write_file: 'write', edit: 'edit', str_replace_editor: 'edit',
+  read_image: 'readImage', apply_patch: 'patch', grep: 'grep', glob: 'glob', web_search: 'webSearch', web_fetch: 'webFetch',
+  todo_write: 'plan', create_goal: 'createGoal', get_goal: 'getGoal', update_goal: 'updateGoal',
+  job_list: 'jobList', job_output: 'jobOutput', job_kill: 'jobKill',
+  subagent: 'subagent', subagent_fork: 'fork', list_agents: 'listAgents', list_subagent_models: 'models',
+  send_message: 'send', wait_agent: 'wait', interrupt_agent: 'interrupt', workflow: 'workflow', ralph: 'iterate',
+  team_task_create: 'teamCreate', team_task_get: 'teamGet', team_task_list: 'teamList', team_task_update: 'teamUpdate',
+  schedule_create: 'scheduleCreate', schedule_edit: 'scheduleEdit', schedule_list: 'scheduleList', schedule_view: 'scheduleView',
+  wsl_terminal: 'terminal', terminal_open: 'terminalOpen', terminal_close: 'terminalClose', terminal_list: 'terminalList',
+  terminal_read: 'terminalRead', terminal_send: 'terminalSend', terminal_signal: 'terminalSignal', write_stdin: 'terminalSend',
+  user_terminal_list: 'terminalList', user_terminal_read: 'terminalRead', run_code: 'code', skill: 'skill', present: 'present',
+  ask_user_question: 'question', request_user_input: 'question', cordis_inspect: 'inspect', plugin_manager: 'plugins', plugin_market: 'market',
+  list_mcp_resources: 'resources', list_mcp_resource_templates: 'templates', read_mcp_resource: 'resource',
+  list_host: 'hosts', change_host: 'host', session_send_message: 'sessionSend', session_search: 'sessionSearch', session_trace: 'sessionTrace',
+  session_event_read: 'eventRead', session_event_search: 'eventSearch', session_event_trace: 'eventTrace',
+  document_render: 'render', document_convert: 'convert', document_recalculate: 'recalculate', load_workspace_dependencies: 'dependencies',
+  codex_image_generate: 'image', codex_subscription_preferences: 'preferences', enter_worktree: 'worktreeEnter', exit_worktree: 'worktreeExit',
+  cua: 'computer', cua_run_code: 'computer', cua_get_api_reference: 'computerHelp', cua_reset: 'computerReset',
+  timeline: 'timeline', timeline_read: 'timeline', timeline_pull: 'timeline', timeline_reply: 'timelineReply',
+  timeline_tasks: 'timelineTasks', timeline_tree: 'timelineTree', 'multi_tool_use.parallel': 'parallel',
+} as const;
+
+export function stepLabel(name: string, translate: (key: typeof STEP_NAMES[keyof typeof STEP_NAMES]) => string): string {
+  if (Object.hasOwn(STEP_NAMES, name)) return translate(STEP_NAMES[name as keyof typeof STEP_NAMES]);
+  // Extension names may already be localized by their provider.
+  const mcp = /^mcp__([\w-]+?)__(.+)$/.exec(name);
+  if (mcp) return `${mcp[1]} · ${mcp[2]!.replaceAll('_', ' ')}`;
+  return /^[a-z]+(_[a-z0-9]+)+$/.test(name) ? name[0]!.toUpperCase() + name.slice(1).replaceAll('_', ' ') : name;
 }
