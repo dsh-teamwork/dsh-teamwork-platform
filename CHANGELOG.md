@@ -10,7 +10,7 @@ are in `CLAUDE.md`, "The changelog".
 - **What:** On servers with shared page data, agents can inspect fields, query records and create or replace one record with write permission.
 - **Why:** Refresh a report without publishing a new page version.
 - **Breaking:** None. Existing grants still require the selected team, access level and page permissions.
-- **Upgrade:** Update the server and CLI together; refresh the MCP tool list.
+- **Upgrade:** Update the server and CLI together. Export the Teamwork skill again and start a new session, or refresh the MCP tool list.
 - **Refs:** ADR 0127.
 
 ## 2026-12-23 — Rename the landing page product menu
