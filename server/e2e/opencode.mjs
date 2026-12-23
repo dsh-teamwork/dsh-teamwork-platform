@@ -129,7 +129,10 @@ const output = await exec(OPENCODE, ['run', '-m', `teamwork-${team.id}/${model.m
 assert.match(output, /pong from the team model/);
 assert.ok(seen.length > 0 && seen.every((s) => s.auth === 'Bearer sk-opencode'), 'the provider saw only the team key');
 assert.ok(seen.every((s) => s.request.max_tokens === undefined || s.request.max_tokens <= 8192), 'within the model limit');
-assert.ok(seen.some((s) => JSON.stringify(s.request).includes('Use the team\'s shared knowledge')), 'OpenCode offered the Teamwork skill');
+// The skill the CLI installed, whatever this plugin build words it: OpenCode offers its description to the model.
+const installed = readFileSync(join(env.XDG_CONFIG_HOME, 'opencode', 'skills', 'teamwork', 'SKILL.md'), 'utf8');
+const description = JSON.stringify(/^description: (.+)$/m.exec(installed)[1]).slice(1, -1);
+assert.ok(seen.some((s) => JSON.stringify(s.request).includes(description)), 'OpenCode offered the Teamwork skill');
 const stats = await browser(`teams/${team.id}/usage/stats`);
 // The key's calls are the team's own line, no member's.
 const byKey = stats.keys.find((k) => k.id === key.id);
