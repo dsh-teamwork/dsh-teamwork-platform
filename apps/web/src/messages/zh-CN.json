@@ -295,7 +295,10 @@
       "unavailable": "暂不提供",
       "sameAsCommunity": "同社区版",
       "comparison": {
-        "access": {
+        "members": {
+          "open": "邀请成员、分配角色和移除成员"
+        },
+        "my-dsh": {
           "label": "跨平台接入",
           "open": "支持桌面、网页和手机接入，可远程访问本机 DSH",
           "hosted": "同社区版，另支持手机推送通知"

@@ -1,6 +1,6 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Bot, Boxes, ChevronDown, Cloud, ExternalLink, Github, LibraryBig, MessagesSquare, Plug, ChartColumn, MonitorSmartphone, ShieldCheck, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { BatteryFull, Bot, Boxes, ChevronDown, Cloud, CreditCard, ExternalLink, Github, LibraryBig, MessagesSquare, Plug, ChartColumn, MonitorSmartphone, Server, ShieldCheck, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
+import { Fragment, useId, type ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
 import { LoopsIcon } from '@/components/concept-icon';
@@ -12,7 +12,7 @@ import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
-import { CORE_FEATURES, docPath, loadDoc, type Slug } from './docs';
+import { docPath, loadDoc, type Slug } from './docs';
 import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
 import { Topology } from './topology';
@@ -237,7 +237,7 @@ function featureTitle(locale: Locale, slug: Slug) {
 
 function coreFeatures(locale: Locale) {
   const { nav } = (locale === 'zh-CN' ? zhCN : en).home;
-  const feature = (slug: Slug, Icon: typeof Bot | typeof LoopsIcon, hint: string, title = featureTitle(locale, slug)) =>
+  const feature = (slug: Slug & keyof typeof en.home.pricing.comparison, Icon: typeof Bot | typeof LoopsIcon, hint: string, title = featureTitle(locale, slug)) =>
     ({ slug, Icon, hint, title, href: docPath(slug) });
   return [
     { label: nav.collaboration, items: [
@@ -415,7 +415,8 @@ export function HomePage(props: HomeProps) {
   const tag = locale === 'zh-CN' ? 'zh' : 'en';
 
   const origin = SITE_ORIGIN;
-  const features = coreFeatures(locale).flatMap(({ items }) => items);
+  const groups = coreFeatures(locale);
+  const features = groups.flatMap(({ items }) => items);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -434,13 +435,11 @@ export function HomePage(props: HomeProps) {
   const start = signedIn ? { href: '/teams', label: messages.docs.console } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
   const faqs = ['install', 'pricing', 'selfHost', 'security'] as const;
   const comparison = messages.home.pricing.comparison;
-  const pricingRows = [
-    ...CORE_FEATURES.map((slug) => ({
-      label: <a href={docPath(slug)} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">{featureTitle(locale, slug)}</a>,
-      ...comparison[slug],
-    })),
-    comparison.access, comparison.models,
-  ];
+  const pricingHeading = (Icon: typeof Bot | typeof LoopsIcon, label: ReactNode) => (
+    <th scope="row" className="sticky left-0 bg-background px-4 py-3 text-start align-top font-semibold lg:static lg:bg-transparent">
+      <span className="flex items-start gap-2"><Icon aria-hidden className="mt-0.5 size-4 shrink-0" />{label}</span>
+    </th>
+  );
 
   return (
     <>
@@ -611,12 +610,12 @@ export function HomePage(props: HomeProps) {
               <table aria-labelledby="pricing-title" className="w-full min-w-[44rem] table-fixed border-collapse text-start text-sm">
                 <thead className="bg-foreground/5">
                   <tr>
-                    <th scope="col" className="w-[19%] px-4 py-5 text-start align-top">{t('pricing.feature')}</th>
+                    <th scope="col" className="w-40 lg:w-[19%] px-4 py-5 text-start align-top">{t('pricing.feature')}</th>
                     <th scope="col" aria-labelledby="pricing-open" className="w-[25%] px-4 py-5 text-start align-top">
                       <span id="pricing-open" className="block text-base font-bold">{t('pricing.openTitle')}</span>
                       <p className="mt-2 font-normal text-muted-foreground">{t('pricing.openBody')}</p>
                     </th>
-                    <th scope="col" aria-labelledby="pricing-hosted" className="w-[35%] px-4 py-5 text-start align-top">
+                    <th scope="col" aria-labelledby="pricing-hosted" className="lg:w-[35%] px-4 py-5 text-start align-top">
                       <span id="pricing-hosted" className="block text-base font-bold">{t('pricing.hostedTitle')}</span>
                       <p className="mt-2 font-normal text-muted-foreground">{t('pricing.hostedBody')}</p>
                     </th>
@@ -627,17 +626,29 @@ export function HomePage(props: HomeProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {pricingRows.map((row, index) => (
-                    <tr key={index} className="border-t">
-                      <th scope="row" className="sticky left-0 bg-background px-4 py-3 text-start align-top font-semibold lg:static lg:bg-transparent">{row.label}</th>
-                      <td className="px-4 py-3 align-top text-muted-foreground">{'open' in row ? row.open : t('pricing.unavailable')}</td>
-                      <td className="px-4 py-3 align-top text-muted-foreground">{'hosted' in row ? row.hosted : t('pricing.sameAsCommunity')}</td>
-                      {index === 0 && <td rowSpan={pricingRows.length} className="border-s px-4 py-3 align-middle text-muted-foreground">{t('pricing.pending')}</td>}
-                    </tr>
+                  {groups.map(({ label, items }, index) => (
+                    <Fragment key={label}>
+                      <tr className="border-t">
+                        <th colSpan={3} className="bg-foreground/5 py-2 text-start text-xs font-semibold">
+                          <span className="sticky left-0 inline-block px-4 lg:static">{label}</span>
+                        </th>
+                        {index === 0 && <td rowSpan={features.length + groups.length} className="border-s px-4 py-3 align-middle text-muted-foreground">{t('pricing.pending')}</td>}
+                      </tr>
+                      {items.map(({ slug, Icon, title, href }) => {
+                        const row = comparison[slug];
+                        return (
+                          <tr key={slug} className="border-t">
+                            {pricingHeading(Icon, <a href={href} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">{'label' in row ? row.label : title}</a>)}
+                            <td className="px-4 py-3 align-top text-muted-foreground">{'open' in row ? row.open : t('pricing.unavailable')}</td>
+                            <td className="px-4 py-3 align-top text-muted-foreground">{'hosted' in row ? row.hosted : t('pricing.sameAsCommunity')}</td>
+                          </tr>
+                        );
+                      })}
+                    </Fragment>
                   ))}
                   {[comparison.operations, comparison.payment].map((row) => (
                     <tr key={row.label} className={row === comparison.payment ? 'border-t bg-foreground/5' : 'border-t'}>
-                      <th scope="row" className="sticky left-0 bg-background px-4 py-3 text-start align-top font-semibold lg:static lg:bg-transparent">{row.label}</th>
+                      {pricingHeading(row === comparison.payment ? CreditCard : Server, row.label)}
                       {(['open', 'hosted', 'enterprise'] as const).map((edition) => (
                         <td key={edition} className="px-4 py-3 align-top text-muted-foreground">{row[edition]}</td>
                       ))}

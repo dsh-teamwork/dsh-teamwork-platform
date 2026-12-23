@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Group pricing features and add row icons
+
+- **What:** The comparison follows the product menu's three groups, includes member roles and shows icons for features, operations and payment.
+- **Why:** Make each capability easy to find across editions.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-23 — Group core features in the product menu
 
 - **What:** Each product menu heading pairs “Core features” with its group on one line. Links cover roles, budgets and remote access to local DSH.

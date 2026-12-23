@@ -295,7 +295,10 @@
       "unavailable": "Unavailable",
       "sameAsCommunity": "Same as Community",
       "comparison": {
-        "access": {
+        "members": {
+          "open": "Invite members and manage team roles"
+        },
+        "my-dsh": {
           "label": "Cross-platform access",
           "open": "Use desktop, web or mobile, including remote access to DSH on your computer",
           "hosted": "Same as Community, plus mobile push notifications"
