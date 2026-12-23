@@ -162,14 +162,16 @@ export function MobilePage(props: HomeProps) {
       <SiteHeader {...props} />
       <main className="tide-story" id="surface">
         <section className="mobile-intro flex flex-col items-center overflow-hidden px-4 pt-12 text-center sm:pt-[4.75rem]">
-          <p className="flex items-center gap-3 text-sm font-semibold sm:text-base">
-            <img src="/logo.svg" alt="" width={26} height={26} />{common.appName} {home.nav.mobile}
-          </p>
-          <h1 className="mt-5 max-w-4xl text-balance text-[clamp(2rem,4.5vw,3.5rem)] font-bold leading-tight tracking-tight">{copy.title}</h1>
-          <p className="mt-4 mb-6 max-w-xl text-balance leading-relaxed text-muted-foreground sm:text-[1.0625rem]">{copy.description}</p>
-          <Stores />
-          <a href="/docs/my-dsh" className="mt-4 text-sm font-medium text-brand hover:underline dark:text-foreground">{copy.guide} →</a>
-          <div className="mt-11 w-full max-w-[22rem] overflow-hidden rounded-[3rem] border-[7px] border-slate-950 bg-white pb-3 shadow-2xl ring-2 ring-slate-400">
+          <div className="flex flex-col items-center min-[50rem]:items-start min-[50rem]:pl-[2vw]">
+            <p className="flex items-center gap-3 text-sm font-semibold sm:text-base">
+              <img src="/logo.svg" alt="" width={26} height={26} />{common.appName} {home.nav.mobile}
+            </p>
+            <h1 className="mt-5 text-balance text-[clamp(2rem,4.5vw,3.5rem)] font-bold leading-tight tracking-tight">{copy.title}</h1>
+            <p className="mt-4 mb-6 max-w-xl text-balance leading-relaxed text-muted-foreground sm:text-[1.0625rem] min-[50rem]:my-8 min-[50rem]:max-w-[26em] min-[50rem]:text-lg min-[50rem]:leading-relaxed">{copy.description}</p>
+            <Stores />
+            <a href="/docs/my-dsh" className="mt-4 text-sm font-medium text-brand hover:underline dark:text-foreground">{copy.guide} →</a>
+          </div>
+          <div className="mobile-device mt-11 w-full max-w-[22rem] overflow-hidden rounded-[3rem] border-[7px] border-slate-950 bg-white pb-3 shadow-2xl ring-2 ring-slate-400">
             <div aria-hidden className="grid grid-cols-3 items-center px-6 py-3 text-sm font-semibold text-black">
               <span className="text-left">9:41</span>
               <span className="h-6 rounded-full bg-black" />

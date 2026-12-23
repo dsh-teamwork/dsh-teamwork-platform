@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-22 — Lead the mobile page with the app
 
-- **What:** The mobile page opens with centered downloads, a pairing link and the session screen.
+- **What:** The mobile page shows downloads and pairing help beside the session screen on wide displays and above it on narrow screens.
 - **Why:** Visitors see the app instead of a repeat of the home page illustration.
 - **Breaking:** None
 - **Upgrade:** Nothing
