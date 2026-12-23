@@ -1893,6 +1893,8 @@
       "version": "版本",
       "versionN": "版本 {n}",
       "latest": "版本 {n}（最新）",
+      "moreActions": "更多操作",
+      "copyFailed": "无法复制链接。",
       "openTab": "在新标签页打开",
       "copyLink": "复制链接",
       "copied": "链接已复制",

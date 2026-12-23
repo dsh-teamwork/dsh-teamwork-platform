@@ -80,8 +80,9 @@ narrows a team share, and new versions do not raise it.
 
 ## Archive or delete
 
-As the owner you can rename an artifact, **Archive** it or **Delete
-permanently**. An archived artifact leaves the lists for the **Archive** tab;
+Use **…** at the top right to copy the link or open the page in a new tab. Owners and team admins can also archive, restore or permanently delete the page from this menu. Owners can select the title to rename it.
+
+An archived artifact leaves the lists for the **Archive** tab;
 whoever could read it still opens its link, read only, until it is restored.
 
 ### Admins

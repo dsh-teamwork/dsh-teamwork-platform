@@ -6,7 +6,7 @@
  * read it. Changes are asked of an agent, never made here, so the way back to the session stays with the provenance.
  */
 
-import { ArrowLeft, ChevronDown, Columns2, Copy, ExternalLink, Lock, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
+import { Archive, ArrowLeft, RotateCcw, ChevronDown, Columns2, Copy, ExternalLink, Lock, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -26,6 +26,7 @@ import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
 import { ArtifactActivity } from './artifacts-deleted';
+import { ActionMenu, type ActionMenuItem } from './knowledge/shared';
 import { ArtifactActions } from './loops';
 import { useTeam } from './layout';
 
@@ -108,13 +109,40 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const archived = `teams/${encodeURIComponent(team.id)}/artifacts/deleted/${encodeURIComponent(artifactId)}`;
   const confirmPermanent = async (path: string) => (await confirmAction(t('deleteConfirm', { title: artifact.title }), { destructive: true, action: t('delete') }))
     && void act(() => api(`${path}?revision=${encodeURIComponent(artifact.revision)}`, { method: 'DELETE' }), true);
+  const items: ActionMenuItem[] = [
+    { label: t('copyLink'), icon: <Copy className="size-4" aria-hidden />, onSelect: async () => {
+      try {
+        await navigator.clipboard.writeText(page);
+        toast.success(t('copied'));
+      } catch { toast.error(t('copyFailed')); }
+    } },
+    { label: t('openTab'), icon: <ExternalLink className="size-4" aria-hidden />, disabled: !view.url,
+      onSelect: () => { if (view.url) window.open(view.url, '_blank', 'noopener,noreferrer'); } },
+  ];
+  if (manages) {
+    items.push(live ? {
+      label: t('archive'), icon: <Archive className="size-4" aria-hidden />, disabled: acting,
+      onSelect: () => void act(async () => {
+        await api(`${base}/archive`, { method: 'POST' });
+        toast.success(t('archived', { title: artifact.title }), { action: {
+          label: t('undo'), onClick: () => void api(`${archived}/restore`, { method: 'POST' }).then(() => onChanged(false), (error) => toast.error(word(error))),
+        } });
+      }, true),
+    } : {
+      label: t('deleted.restore'), icon: <RotateCcw className="size-4" aria-hidden />, disabled: acting,
+      onSelect: () => void act(() => api(`${archived}/restore`, { method: 'POST' })),
+    }, {
+      label: t('delete'), icon: <Trash2 className="size-4" aria-hidden />, disabled: acting, destructive: true,
+      onSelect: () => void confirmPermanent(live ? `teams/${encodeURIComponent(team.id)}/artifacts/permanent/${encodeURIComponent(artifactId)}` : archived),
+    });
+  }
   const SharingIcon = artifact.sharing === 'private' ? Lock : artifact.sharing === 'members' ? Users : UsersRound;
   const sharingNow = artifact.sharing === 'members' && artifact.members.length > 0
     ? `${t('shareDialog.members.label')} · ${artifact.members.length}`
     : t(`shareDialog.${artifact.sharing}.label`);
   return (
     <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 md:px-4">
+      <header className="relative flex flex-wrap items-center gap-2 border-b py-2.5 pr-12 pl-3 md:pr-14 md:pl-4">
         {backLink}
         <span className="h-5 w-px bg-border" aria-hidden />
         {live && artifact.access === 'owner' ? (
@@ -147,24 +175,15 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
               <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
             </Button>
           )}
-          <Button variant="outline" size="sm" aria-label={t('copyLink')} title={t('copyLink')} onClick={() => void navigator.clipboard.writeText(page).then(() => toast.success(t('copied')))}>
-            <Copy className="size-4" aria-hidden />
-          </Button>
-          <Button variant="outline" size="sm" aria-label={t('openTab')} title={t('openTab')} disabled={!view.url} onClick={() => view.url && window.open(view.url, '_blank', 'noopener,noreferrer')}>
-            <ExternalLink className="size-4" aria-hidden />
-          </Button>
           <Button variant="ghost" size="sm" aria-pressed={rail} aria-label={rail ? t('hideRail') : t('showRail')} title={rail ? t('hideRail') : t('showRail')} onClick={() => setRail(!rail)}>
             {rail ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRightOpen className="size-4" aria-hidden />}
           </Button>
         </div>
+        <ActionMenu label={t('moreActions')} items={items} className="absolute top-2.5 right-3 size-8 md:right-4" />
       </header>
       {!live && (
         <div className="px-4 pt-3 md:px-6">
-          <ArchivedNotice
-            busy={acting}
-            onRestore={manages ? () => void act(() => api(`${archived}/restore`, { method: 'POST' })) : undefined}
-            onDelete={manages ? () => void confirmPermanent(archived) : undefined}
-          />
+          <ArchivedNotice />
         </div>
       )}
       <div className="flex min-h-0 flex-1 flex-wrap">
@@ -267,24 +286,6 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
               <p className="text-xs leading-relaxed text-muted-foreground">{t('readersNote')}</p>
             </section>
             <ArtifactActivity key={`${artifact.title}/${artifact.sharing}/${artifact.members.length}/${artifact.currentVersion}`} base={base} />
-            {live && manages && (
-              <div className="mt-auto">
-                <Button size="sm" variant="ghost" disabled={acting} onClick={() => void act(async () => {
-                  await api(`${base}/archive`, { method: 'POST' });
-                  toast.success(t('archived', { title: artifact.title }), { action: { label: t('undo'), onClick: () => void api(`${archived}/restore`, { method: 'POST' }).then(() => onChanged(false), (error) => toast.error(word(error))) } });
-                }, true)}>{t('archive')}</Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive"
-                  disabled={acting}
-                  onClick={() => void confirmPermanent(`teams/${encodeURIComponent(team.id)}/artifacts/permanent/${encodeURIComponent(artifactId)}`)}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                  {t('delete')}
-                </Button>
-              </div>
-            )}
             </>}
           </aside>
         )}

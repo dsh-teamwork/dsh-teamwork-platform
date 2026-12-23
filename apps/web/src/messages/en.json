@@ -1893,6 +1893,8 @@
       "version": "Version",
       "versionN": "Version {n}",
       "latest": "Version {n} (latest)",
+      "moreActions": "More actions",
+      "copyFailed": "Could not copy the link.",
       "openTab": "Open in a new tab",
       "copyLink": "Copy link",
       "copied": "Link copied",

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Group artifact actions in the header
+
+- **What:** The top-right menu holds link copying, opening a new tab and permitted archive, restore and permanent delete actions.
+- **Why:** These actions stay accessible with the details panel closed, just as in Knowledge.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/artifact-stage.tsx`
+
 ## 2026-12-22 — Keep DSH handoff in loop details
 
 - **What:** Open a loop to work in DSH instead of choosing a computer from its table row.
