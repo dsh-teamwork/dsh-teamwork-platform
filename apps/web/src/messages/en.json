@@ -165,7 +165,7 @@
       "collaborate": "Collaborate",
       "govern": "Govern",
       "assets": "Team assets",
-      "products": "Products",
+      "products": "Product overview",
       "clients": "Use Teamwork",
       "features": "Core features",
       "loopsHint": "Ask for reviews, answers or handoffs",
@@ -179,7 +179,6 @@
       "community": "Web community edition",
       "communityHint": "Run Teamwork on your own server",
       "cloudHint": "Start a team online without running a server",
-      "communityEdition": "Community edition",
       "docs": "Docs"
     },
     "shift": {
@@ -267,7 +266,7 @@
     "pricing": {
       "depth": "−2000 m",
       "label": "Editions and deployment",
-      "title": "Editions and pricing",
+      "title": "Plans and pricing",
       "openTitle": "Open-source Community Edition",
       "openBody": "Run the Apache-2.0 community edition on your own server.",
       "hostedTitle": "Teamwork Cloud",

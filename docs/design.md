@@ -436,10 +436,9 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
 - **The landing page's first screen is what the product is and how to start.**
   The title, one sentence, the plugin to copy and the install guide sit
   above the waterline; an edition with a community links that there in the
-  guide's place, where a newcomer stuck installing looks for help. At the right are Products
+  guide's place, where a newcomer stuck installing looks for help. At the right are Product overview
   (clients, cloud and community editions on the left, core feature guides on the right),
-  Community edition (behind GitHub's mark, to the editions table's open
-  row), the hosted service's page where an edition has one, and Docs, then
+  Docs, Plans and pricing (the editions table), and the hosted service's page where available, then
   the language, the theme switch and *Create a team*. The dive link at
   the lower right scrolls to the team overview at −5 m. The overview asks
   how the whole team can make the most of DSH and introduces access,

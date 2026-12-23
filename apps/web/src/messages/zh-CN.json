@@ -165,7 +165,7 @@
       "collaborate": "协同",
       "govern": "治理",
       "assets": "团队资产",
-      "products": "产品",
+      "products": "产品介绍",
       "clients": "使用 Teamwork",
       "features": "核心功能",
       "loopsHint": "请同事审阅、答疑或接手任务",
@@ -179,7 +179,6 @@
       "community": "Web 开源社区版",
       "communityHint": "在自己的服务器上部署团队工作台",
       "cloudHint": "无需部署，在线创建团队协作空间",
-      "communityEdition": "开源社区版",
       "docs": "文档"
     },
     "shift": {
@@ -267,7 +266,7 @@
     "pricing": {
       "depth": "−2000 m",
       "label": "版本与部署",
-      "title": "版本与定价",
+      "title": "方案和定价",
       "openTitle": "开源社区版",
       "openBody": "将采用 Apache-2.0 许可的开源社区版部署到自己的服务器。",
       "hostedTitle": "Teamwork 云服务",

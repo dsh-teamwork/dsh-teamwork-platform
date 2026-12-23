@@ -238,12 +238,10 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
   const brandTagline = t('brandTagline');
   // Signed out, the way in is creating a team: sign-in returns to /teams, where that happens.
   const start = signedIn ? { href: '/teams', label: t('openConsole') } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
-  // The two editions, the open one at its row of the editions table and the hosted one (where an edition has it) at its
-  // own page, then the documentation.
-  const nav: { href: string; label: string; mark?: boolean }[] = [
-    { href: '/#self-host', label: t('nav.communityEdition'), mark: true },
-    ...(workspace?.cloudLink ? [{ href: workspace.cloudLink.href, label: workspace.cloudLink.nav }] : []),
+  const nav = [
     { href: '/docs', label: t('nav.docs') },
+    { href: '/#self-host', label: t('pricing.title') },
+    ...(workspace?.cloudLink ? [{ href: workspace.cloudLink.href, label: workspace.cloudLink.nav }] : []),
   ];
   const features = [
     ['loops', LoopsIcon, 'loopsHint'],
@@ -310,13 +308,11 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
         {tc('appName')}
         {brandTagline && <span className="hidden whitespace-nowrap text-[0.85em] font-medium text-muted-foreground sm:inline">{brandTagline}</span>}
       </a>
-      {/* Everything else sits at the right: where a visitor goes besides the story (the open edition marked by GitHub's), then the controls. */}
       <div className="ml-auto flex items-center min-[22.5rem]:gap-2">
         <nav aria-label={t('nav.label')} className="mr-2 hidden gap-6 whitespace-nowrap text-sm text-muted-foreground lg:flex">
           {products}
-          {nav.map(({ href, label, mark }) => (
+          {nav.map(({ href, label }) => (
             <a key={href} href={href} className="inline-flex items-center gap-1.5 hover:text-foreground">
-              {mark && <Github aria-hidden className="size-4" />}
               {label}
             </a>
           ))}
@@ -340,9 +336,8 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
           </summary>
           <div className="absolute right-0 z-10 mt-2 flex max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto rounded-lg border bg-background p-1 shadow-lg">
             {products}
-            {nav.map(({ href, label, mark }) => (
+            {nav.map(({ href, label }) => (
               <a key={href} href={href} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent">
-                {mark && <Github aria-hidden className="size-4" />}
                 {label}
               </a>
             ))}
