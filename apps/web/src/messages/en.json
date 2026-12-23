@@ -2643,7 +2643,6 @@
       "opened": "Loop sent",
       "people": "People",
       "unreadable": "{people} cannot read the linked {type}. A loop gives no access: share it with them, or say what they need in the loop.",
-      "handle": "I'll handle it",
       "handleHint": "Work in DSH opens a new session on your computer and fills the input with the request, its ID, relevant progress and links, and an AI starting plan when available. You can edit the draft before sending it; nothing is sent automatically.",
       "pickComputer": "Pick a computer",
       "offline": "{name} (offline)",

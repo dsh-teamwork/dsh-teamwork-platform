@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Keep DSH handoff in loop details
+
+- **What:** Open a loop to work in DSH instead of choosing a computer from its table row.
+- **Why:** The queue stays focused on reviewing requests and managing reminders.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/loops.tsx`
+
 ## 2026-12-22 — Restore the Loops member sidebar
 
 - **What:** Member search is back beside the Loops table on wide screens and remains below it on narrow screens.

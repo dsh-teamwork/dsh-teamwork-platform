@@ -38,7 +38,7 @@ What waits on you shows under **Waiting for me** and on Home, what is due within
 a day first. An amber dot means a reply or closure is due from you. Snoozing
 temporarily hides it. A draft does not add another action.
 
-- **I'll handle it** opens a new session on your computer with the loop in its
+- Open the loop and choose **Work in DSH**. This opens a new session on your computer with the loop in its
   input, not yet sent: your agent reads what it links and drafts a reply. The
   draft waits on the loop; edit it and **Confirm reply**, or **Discard** it.
 - **Hand over** passes it to someone else, and **Decline** says why not, each

@@ -2,7 +2,7 @@
  * Loops (docs/tech/loops.md): requests that need an answer, each worked by a person with their own agent (ADRs 0093,
  * 0094). `/teams/{teamId}/loops` lists the reader's own: what waits on them (due soon first, what they put off folded
  * away, and the drafts they have yet to send), what they opened and what is closed; `loops/new` opens one, from one sentence where the platform's model is on; `loops/drafts/{id}` is a draft to
- * read, change and send; `loops/{id}` is one loop with what the reader may do to it. "I'll handle it" claims the loop
+ * read, change and send; `loops/{id}` is one loop with what the reader may do to it. "Work in DSH" claims the loop
  * and opens a new session on the reader's own computer with the loop in its input, unsent; its agent drafts the reply
  * the reader sends here. Empty lists offer editable examples; a searchable people rail starts a loop to a member.
  */
@@ -132,11 +132,10 @@ function LoopList() {
   const now = useNow();
   const { soon, rest, later } = tiers(box === 'waiting' ? loops : [], now.getTime());
   const mine = drafts.data?.drafts ?? [];
-  const handle = useHandle();
   const loaded = !!list.data && (box !== 'waiting' || !!drafts.data);
   const error = list.error || drafts.error;
   const active = soon.length + rest.length;
-  const row = (l: Summary) => <LoopRow key={l.id} l={l} base={base} me={me} archived={box === 'archived'} waiting={box === 'waiting'} handle={handle} reload={list.reload} />;
+  const row = (l: Summary) => <LoopRow key={l.id} l={l} base={base} me={me} archived={box === 'archived'} waiting={box === 'waiting'} reload={list.reload} />;
   return (
     <>
       <PageHeader title={t('title')} description={t(solo ? 'solo.description' : 'workspace.lead')}
@@ -279,10 +278,10 @@ function Tier({ title, drafts, children }: { title?: string; drafts?: boolean; c
 }
 
 /** A loop in a list: who asks, when it is due, and in the waiting list one thing to do and a way to put it off. */
-function LoopRow({ l, base, me, archived, waiting, handle, reload }: { l: Summary; base: string; me: string; archived: boolean; waiting: boolean; handle: Handle; reload: () => Promise<unknown> }) {
+function LoopRow({ l, base, me, archived, waiting, reload }: { l: Summary; base: string; me: string; archived: boolean; waiting: boolean; reload: () => Promise<unknown> }) {
   const t = useTranslations('team.loops');
   const { team, reloadAttention } = useTeam();
-  const { pending, run } = useMutation(() => Promise.all([reload(), reloadAttention()]));
+  const { run } = useMutation(() => Promise.all([reload(), reloadAttention()]));
   const path = `${teamPath(team.id)}/loops/${encodeURIComponent(l.id)}`;
   const snooze = (until: Date | null) => void run(() => api(`${path}/snooze`, { method: 'POST', body: { until: until?.toISOString() ?? null } }), until ? t('snoozed') : undefined);
   return (
@@ -295,10 +294,6 @@ function LoopRow({ l, base, me, archived, waiting, handle, reload }: { l: Summar
         {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
       </span>}
       actions={<>
-      {waiting && answering(l, me) && (
-        <ComputerPicker label={t('handle')} computers={handle.computers} disabled={pending} pick={(id) => void handle.start(l, id, run)}
-          none={<Button type="button" variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('handle')}</Link></Button>} />
-      )}
       {waiting && !answering(l, me) && <Button type="button" variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('readReplies')}</Link></Button>}
       <ActionMenu label={t('more')} items={[
         ...(l.owner.id === me || team.role === 'admin' ? [
@@ -838,13 +833,12 @@ function useHandle() {
     prefillNewSession(pairing.id, `${t('prompt.team', { name: team.name, id: team.id })}\n\n${prompt}`, 'replace');
     navigate(`/teams/${encodeURIComponent(team.id)}/my-dsh/${encodeURIComponent(hostId)}`);
   };
-  const start = async (l: Summary | Loop, hostId: string, run: (action: () => Promise<unknown>) => Promise<boolean>) => {
-    const path = `${teamPath(team.id)}/loops/${encodeURIComponent(l.id)}`;
+  const start = async (detail: Loop, hostId: string, run: (action: () => Promise<unknown>) => Promise<boolean>) => {
+    const path = `${teamPath(team.id)}/loops/${encodeURIComponent(detail.id)}`;
     let prompt = '';
     setPreparing(true);
     try {
       const ok = await run(async () => {
-        const detail = 'events' in l ? l : await api<Loop>(path);
         let suggestion: Schemas['LoopSuggestion'] | null = null;
         if (detail.assist) {
           try {
@@ -862,7 +856,6 @@ function useHandle() {
   };
   return { computers, start, openDraft, preparing };
 }
-type Handle = ReturnType<typeof useHandle>;
 
 type T = ReturnType<typeof useTranslations<'team.loops'>>;
 function replyLines(t: T, l: Loop) {

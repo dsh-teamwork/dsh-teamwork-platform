@@ -714,6 +714,11 @@ describe('an action-first loops workspace', () => {
     answers.set('teams/t1/loops?box=waiting', { loops: [loop({}), loop({ id: 'L2', title: 'Later item', snoozedUntil: '2027-01-01T00:00:00Z' })], assist: false });
     await render();
     expect(container.textContent).toContain('Your next moves');
+    for (const row of container.querySelectorAll('tbody tr')) {
+      expect(row.querySelectorAll('a')).toHaveLength(1);
+      expect(row.querySelectorAll('button')).toHaveLength(1);
+      expect(row.querySelector('button')?.getAttribute('aria-haspopup')).toBe('menu');
+    }
     expect(container.querySelector('section[aria-label="Getting started with loops"]')).toBeNull();
     expect(container.querySelector('details')?.open).toBe(false);
     expect(container.textContent).toContain('A teammate is waiting for your reply');
