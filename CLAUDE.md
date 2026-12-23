@@ -298,6 +298,8 @@ cli/build.mjs`); the same suite runs OpenCode through that CLI with a
 gateway key, the version `opencode_test.go` pins on `PATH`
 (`npm i -g opencode-ai@<version>`) or at `OPENCODE`.
 
+**Agent interface changes:** `TestAgentContract`, `TestAgentEntrypoints` and `TestAgentParity` check `api/agent-operations.json` against OpenAPI, the tools, CLI, skills and both guides. After `pnpm build` in the plugin, run `go test -count=1 -tags e2e,parity -run '^TestAgent' ./internal/httpapi ./e2e` in `server/`. For coordinated changes use matching branch names in Platform and the plugin; the current contract is not imposed on historical compatibility builds.
+
 **CI runs on a push to `main`** — a merge — **and on every pull request**, plus
 by hand from the Actions tab: the gate above, the plugin's end-to-end test in
 every applicable Go module against the pinned plugin, its current `main`

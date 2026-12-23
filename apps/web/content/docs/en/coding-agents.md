@@ -156,6 +156,27 @@ MCP and CLI content reads and writes include web links. The CLI prints the addre
 - Publishing or updating a page and reading or writing its records link to the page. Use the outer `url`, not an address inside a record.
 - Loops and drafts link to their respective details. Forwarding a link neither grants access nor sends a draft.
 
+## Which access method fits the task?
+
+Compare agent actions, not the buttons available to you in the Teamwork panel.
+
+| Action | DSH | `/teamwork` | CLI | MCP |
+| --- | --- | --- | --- | --- |
+| Check the selected team’s features and your access | ✓ | ✓ | ✓ | ✓ |
+| List authorized teams or saved drafts | — | — | ✓ | ✓ |
+| Look up member handles | — | ✓ | ✓ | ✓ |
+| Browse, search, read and propose document changes | ✓ | ✓ | ✓ | ✓ |
+| Manage folders, restore documents or review proposals | ✓ | — | — | — |
+| List, inspect and publish pages and new versions | ✓ | ✓ | ✓ | ✓ |
+| Open an editable copy or patch page files | ✓ | ✓ | — | — |
+| Rename, restore, share or delete a page | ✓ | — | — | — |
+| Query or update shared records | ✓ | ✓ | ✓ | ✓ |
+| Read loops and draft requests or replies | ✓ | ✓ | ✓ | ✓ |
+| Manage team skills for OpenCode | — | — | ✓ | — |
+| Use task guides or run administrator actions | — | ✓ | — | — |
+
+DSH means native tools in a team session. A `/teamwork` task uses page guides for file edits and the live page guide for shared data. Team settings, your role and individual resource permissions still apply. Only you send drafts.
+
 ## Check team capabilities and find more results
 
 Use `teamwork status --json` or MCP `get_team` for the edition, your role, the connection’s read or write access, and the team's enabled features. `assistant` and `cloudDsh` describe the team, not permission to operate the assistant or a running computer. Shared data needs `artifactState` and page permissions, not a running computer.
@@ -163,6 +184,8 @@ Use `teamwork status --json` or MCP `get_team` for the edition, your role, the c
 - Knowledge search returns up to 30 matches per team. For the next page use `teamwork knowledge search "release" --team TEAM --before CURSOR` or pass `before` to `knowledge_search` with the same team and query.
 - Run `teamwork artifact list --team TEAM` for your own pages and add `--list shared` for pages shared with you. Use `--before` with the same list. `teamwork artifact read PAGE --team TEAM` shows metadata and versions, not file contents. MCP uses `artifact_list` with `list` and `before`, then `artifact_read`.
 - Knowledge and shared record searches return `total` and `next`. For records, copy `next` into `before` in the query object, keeping the collection, filters and sort order. Stop when `next` is empty.
+
+For archived loops, run `teamwork loop list --box archived` or use `loop_list` with `box: "archived"`. To draft a request in MCP, give `loop_save_draft` the member’s handle from `get_team`, with or without `@`.
 
 ## Update shared page data
 
@@ -181,7 +204,7 @@ teamwork artifact state get PAGE --team TEAM --path orders/1 --json
 
 ### Filter a collection
 
-Save this as `query.json`. For MCP, pass these fields plus `teamId` and `artifactId` to `artifact_state_query`. The `docs` array contains only readable direct children. All filters must match (up to eight). Sort by up to two fields. The default limit is 100, maximum 500.
+Save this as `query.json`. For MCP, pass these fields plus `teamId` and `artifactId` to `artifact_state_query`. The `docs` array contains only readable direct children. All filters must match (up to eight). Sort by up to two fields, ascending unless you set `dir` to `desc`. The default limit is 100, maximum 500.
 
 ```json
 {"collection":"orders","where":[{"field":"amount","op":">=","value":10}],"orderBy":[{"field":"amount","dir":"desc"}],"limit":10}

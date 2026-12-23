@@ -116,7 +116,7 @@ var stateTools = []mcpTool{
 			"op":    map[string]any{"type": "string", "enum": []string{"==", "!=", "<", "<=", ">", ">="}},
 			"value": map[string]any{"description": "Match the field type, e.g. 20 for a number."},
 		}, "op", "value"),
-		"orderBy": stateClauses(2, map[string]any{"dir": map[string]any{"type": "string", "enum": []string{"asc", "desc"}}}, "dir"),
+		"orderBy": stateClauses(2, map[string]any{"dir": map[string]any{"type": "string", "enum": []string{"asc", "desc"}, "default": "asc"}}),
 		"limit":   map[string]any{"type": "integer", "minimum": 1, "maximum": 500, "default": 100},
 	}, "collection"),
 	stateTool("put", "Only on explicit request with write and page permission. Create or replace one record, not the page. Follow artifact_state_get rules; stop on missing definitions or conflict. Returns the saved record.", map[string]any{

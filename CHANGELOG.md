@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-23 — Consistent agent actions and draft recipients
+
+- **What:** MCP resolves draft recipients by team handle before saving. The four agent interfaces now agree on archived loops, default record ordering and folder name limits. Both guides compare available actions.
+- **Why:** A draft addressed by handle could fail to save, and changing interfaces could change which results an agent could request.
+- **Breaking:** None. Use a member handle, not an internal ID, for MCP draft recipients.
+- **Upgrade:** Update the server and plugin together. No migration is needed.
+- **Refs:** `api/agent-operations.json`, `server/e2e/parity.mjs`.
+
 ## 2026-12-23 — Group pricing features and add row icons
 
 - **What:** The comparison follows the product menu's three groups, includes member roles and shows icons for features, operations and payment.
