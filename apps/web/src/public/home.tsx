@@ -191,7 +191,7 @@ export interface HomeWorkspace {
   description: string;
   icon?: ReactNode;
   /** Its hosted service's page: `label` on the editions table, `nav` in the header. */
-  cloudLink?: { href: string; label: string; nav: string };
+  cloudLink?: { href: string; label: string };
   community?: EditionCommunity;
 }
 
@@ -258,7 +258,6 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
   const nav = [
     { href: '/docs', label: t('nav.docs') },
     { href: '/#self-host', label: t('pricing.title') },
-    ...(workspace?.cloudLink ? [{ href: workspace.cloudLink.href, label: workspace.cloudLink.nav }] : []),
   ];
   const menuLink = 'block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent';
   const menuTitle = 'flex items-center gap-1.5 font-semibold text-foreground';
