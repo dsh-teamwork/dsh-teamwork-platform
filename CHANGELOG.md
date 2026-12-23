@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-22 — Shared navigation and mobile walkthrough
 
-- **What:** The mobile page shares the home navigation, shows session controls and explains pairing. Products uses the plugin sidebar glyph.
+- **What:** The mobile page shares the home navigation, shows session controls and explains pairing. Products pairs the plugin sidebar glyph with the matching-size mobile app icon.
 - **Why:** Visitors can recognize the installed plugin, find both downloads and connect a computer.
 - **Breaking:** None
 - **Upgrade:** Nothing

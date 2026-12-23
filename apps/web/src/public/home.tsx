@@ -121,7 +121,7 @@ function Shot({ src, alt, width, height, bar }: { src: string; alt: string; widt
 function SidebarIcon() {
   const clip = useId();
   return (
-    <svg aria-hidden viewBox="0 0 400 400" className="size-5 shrink-0 [--plate:#E5E7EB] dark:[--plate:#1F2937]">
+    <svg aria-hidden viewBox="0 0 400 400" className="size-full [--plate:#E5E7EB] dark:[--plate:#1F2937]">
       <defs><clipPath id={clip}><rect x="40" y="40" width="320" height="320" rx="64" /></clipPath></defs>
       <g clipPath={`url(#${clip})`}>
         <rect width="400" height="400" fill="var(--plate)" />
@@ -341,8 +341,11 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
               {links.map(([key, href]) => (
                 <a key={key} href={href} className="block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent">
                   <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                    {key === 'plugin' && <SidebarIcon />}
-                    {key === 'mobile' && <Smartphone aria-hidden className="size-4 text-primary" />}
+                    {(key === 'plugin' || key === 'mobile') && (
+                      <span className="grid size-5 shrink-0 place-items-center">
+                        {key === 'plugin' ? <SidebarIcon /> : <img src="/logo.svg" alt="" className="size-[86%]" />}
+                      </span>
+                    )}
                     {t(`nav.${key}`)}{href.startsWith('https:') && <ExternalLink aria-hidden className="size-3.5" />}
                   </span>
                   <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(`nav.${key}Hint`)}</span>
