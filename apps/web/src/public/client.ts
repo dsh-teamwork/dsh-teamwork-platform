@@ -48,10 +48,28 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-t
   button.addEventListener('click', () => setTheme(otherTheme(readTheme())));
 }
 
+for (const products of document.querySelectorAll<HTMLDetailsElement>('[data-products]')) {
+  let preview = false;
+  products.addEventListener('pointerenter', (event) => {
+    preview = event.pointerType === 'mouse' && !!products.closest('nav') && !products.open;
+    if (preview) products.open = true;
+  });
+  products.querySelector('summary')?.addEventListener('click', (event) => {
+    if (preview && products.open && event.detail) event.preventDefault();
+    preview = false;
+  });
+  products.addEventListener('pointerleave', (event) => {
+    if (event.pointerType === 'mouse' && !products.matches(':focus-within')) products.open = false;
+  });
+  products.addEventListener('focusout', (event) => {
+    if (!products.contains(event.relatedTarget as Node | null)) products.open = false;
+  });
+}
+
 // An open menu (<details data-menu>) closes on a click outside it, or on Escape.
 document.addEventListener('click', (event) => {
   for (const menu of document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]')) {
-    if (!menu.contains(event.target as Node)) menu.open = false;
+    if (!menu.contains(event.target as Node) || (event.target as Element).closest('a')) menu.open = false;
   }
 });
 document.addEventListener('keydown', (event) => {
