@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-23 — Keep command and team previews ready on reopen
 
-- **What:** Slash menus share unfinished preview reads and retain command names and the confirmed team label within a composer. A refreshed list keeps the keyboard choice by command name.
+- **What:** Slash menus share unfinished preview reads and retain command names and the confirmed team label within a composer. A refreshed list keeps the keyboard choice by command name. A quick send waits for team verification and leaves the draft intact if its destination changed.
 - **Why:** Reopening a menu on a slow computer should not restart the same lookup or grant permission to execute from stale data.
 - **Breaking:** None
 - **Upgrade:** Nothing

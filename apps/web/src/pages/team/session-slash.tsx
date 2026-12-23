@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useTranslations } from 'use-intl';
 import { createPreviewRead, parseReferences, referenceTeam, parseSlashInput, slashActionNames, slashCandidates, type CommandCatalog, type SessionConfiguration, type SkillContext, type SlashActionName, type SlashPort } from '@dsh-teamwork/relay-client';
 import { Check, ChevronDown, LockKeyhole, Users } from 'lucide-react';
@@ -46,15 +46,20 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   const skill = special && input.kind === 'skill';
   const available = !!(config?.teamworkSkillV1 && relay?.skillContext && relay.selectSkillTeam && relay.invokeSkill);
   const native = !!(config?.nativeCommandsV1 && relay?.commandCatalog && relay.executeCommand);
-  const model = config?.current?.model;
+  const { model, cwd, agentPreset } = config?.current ?? {};
   const readContext = skill && available;
   const scope = useMemo(() => ({ relay, computerId, sessionId, native, available, model: model?.model, provider: model?.provider,
-    cwd: config?.current?.cwd, preset: config?.current?.agentPreset,
+    cwd, agentPreset,
     catalog: createPreviewRead<CommandCatalog['commands']>(), context: createPreviewRead<SkillContext>() }),
-  [relay, computerId, sessionId, native, available, model?.model, model?.provider, config?.current?.cwd, config?.current?.agentPreset]);
+  [relay, computerId, sessionId, native, available, model?.model, model?.provider, cwd, agentPreset]);
   const [catalogPreview, setCatalogPreview] = useState<{ scope: typeof scope; names: CommandCatalog['commands'] }>();
   const commands = catalogPreview?.scope === scope ? catalogPreview.names : [];
   const opening = useMemo(() => ({ scope, readContext, refresh }), [scope, readContext, refresh]);
+  const liveOpening = useRef<typeof opening | null>(null);
+  useLayoutEffect(() => {
+    liveOpening.current = opening;
+    return () => { liveOpening.current = null; };
+  }, [opening]);
   const [confirmed, setConfirmed] = useState<{ opening: typeof opening; context: SkillContext }>();
   const binding = confirmed?.opening === opening ? confirmed.context : undefined;
   const preview = confirmed?.opening.scope === scope && confirmed.context.fixed ? referenceTeam(confirmed.context) : undefined;
@@ -159,11 +164,19 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
     setPending(true);
     let dispatched = false;
     try {
-      if (sessionId && parseReferences(text).some(ref => ref.kind === 'knowledge' || ref.kind === 'artifact')) {
-        const actual = await relay.skillContext?.(computerId, sessionId);
-        if (!actual?.fixed || !referenceTeam(actual) || (input.kind === 'skill' && team?.id !== actual.teamId)) return setNotice(t('changed'));
+      const awaitingTeam = input.kind === 'skill' && !binding && preview;
+      let verified = binding;
+      if (sessionId && (awaitingTeam || parseReferences(text).some(ref => ref.kind === 'knowledge' || ref.kind === 'artifact'))) {
+        const actual = awaitingTeam ? await scope.context(() => relay.skillContext!(computerId, sessionId))
+          : await relay.skillContext?.(computerId, sessionId);
+        if (liveOpening.current !== opening) return;
+        if (!actual?.fixed || !referenceTeam(actual) || (input.kind === 'skill' && (team ?? preview)?.id !== actual.teamId) ||
+            (awaitingTeam && (actual.modelLabel !== confirmed?.context.modelLabel || actual.requiresDisclosure))) return setNotice(t('changed'));
+        if (awaitingTeam) verified = actual;
       }
       if (input.kind === 'skill') {
+        const binding = verified;
+        const team = binding?.teams.find(item => item.id === (awaitingTeam ? awaitingTeam.id : chosen));
         if (!available || !relay.invokeSkill || !relay.selectSkillTeam) return setNotice(t('unavailable'));
         if (!sessionId) { await options.prepare(); return; }
         if (!binding) { setRefresh(n => n + 1); return; }
@@ -202,6 +215,7 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
         scope.catalog.clear();
         setCatalogPreview(undefined);
         const catalog = await relay.commandCatalog(computerId, sessionId);
+        if (liveOpening.current !== opening) return;
         setCatalogPreview({ scope, names: catalog.commands });
         if (!catalog.commands.includes(name)) return setNotice(t('unavailable'));
         dispatched = true;

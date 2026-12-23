@@ -1271,6 +1271,21 @@ describe('the native-shaped Web session list', () => {
     expect(invokeSkill).not.toHaveBeenCalled();
   });
 
+  it.each(['a', 'b'])('checks a reopened team before acting on a fast submit (live team %s)', async teamId => {
+    const context = { revision: 'r1', teams: [{ id: 'a', name: 'Demo' }], teamId: 'a', modelLabel: 'Local', fixed: true, requiresDisclosure: false };
+    const check = Promise.withResolvers<typeof context>();
+    const skillContext = vi.fn(async () => context).mockResolvedValueOnce(context).mockReturnValueOnce(check.promise);
+    const invokeSkill = vi.fn(async () => ({ invocationId: 'i', state: 'accepted' }));
+    const { type, key, submit, input } = await slashComposer({ config: { ...scopedConfig(true), teamworkSkillV1: true },
+      relay: { skillContext, selectSkillTeam: vi.fn(), invokeSkill } });
+    await type('/teamwork '); await key('Backspace'); await type('/teamwork find docs');
+    await submit();
+    expect(invokeSkill).not.toHaveBeenCalled();
+    await act(async () => check.resolve({ ...context, revision: 'r2', teamId, teams: [{ id: teamId, name: 'Demo' }] }));
+    if (teamId === 'a') expect(invokeSkill).toHaveBeenCalledWith('computer', 's1', expect.objectContaining({ bindingRevision: 'r2' }));
+    else { expect(invokeSkill).not.toHaveBeenCalled(); expect(input.value).toBe('find docs'); }
+  });
+
   it('uses a fresh catalog ticket for native commands, preserving the exact input separator', async () => {
     const commandCatalog = vi.fn(async () => ({ version: 1 as const, ticket: 'fresh', commands: ['compact' as const] }));
     const executeCommand = vi.fn(async () => ({ name: 'compact' as const, kind: 'success' as const }));
