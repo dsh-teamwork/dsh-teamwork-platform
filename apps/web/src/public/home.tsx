@@ -1,8 +1,9 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, ChevronDown, ExternalLink, Github, MessagesSquare, Signal, UserRound, Wifi } from 'lucide-react';
+import { BatteryFull, Boxes, ChevronDown, ExternalLink, Github, LibraryBig, MessagesSquare, Shapes, Signal, UserRound, Wifi } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
+import { LoopsIcon } from '@/components/concept-icon';
 import { COMMUNITY_REPO } from '@/components/site-footer';
 import { Button } from '@/components/ui/button';
 import type { EditionCommunity } from '@/lib/edition';
@@ -11,6 +12,7 @@ import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { LocaleMenu, ThemeButton } from './controls';
+import { docPath, loadDoc } from './docs';
 import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
 import { Topology } from './topology';
@@ -243,10 +245,16 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
     ...(workspace?.cloudLink ? [{ href: workspace.cloudLink.href, label: workspace.cloudLink.nav }] : []),
     { href: '/docs', label: t('nav.docs') },
   ];
-  const groups = [
-    { title: 'clients', links: [['plugin', 'https://github.com/dsh-teamwork/dsh-teamwork']] },
-    { title: 'openSource', links: [['community', COMMUNITY_REPO], ['hosting', '/docs/self-hosting']] },
+  const features = [
+    ['loops', LoopsIcon, 'loopsHint'],
+    ['artifacts', Shapes, 'artifactsHint'],
+    ['knowledge', LibraryBig, 'knowledgeHint'],
+    ['team-resources', Boxes, 'resourcesHint'],
   ] as const;
+  const menuLink = 'block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent';
+  const menuTitle = 'flex items-center gap-1.5 font-semibold text-foreground';
+  const menuHint = 'mt-1 block text-xs leading-5 text-muted-foreground';
+  const menuHeading = 'mb-1 px-2 text-xs font-medium text-muted-foreground';
   const products = (
     <details data-menu="" data-products="" className="group/products relative text-sm">
       <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-2 hover:text-foreground group-open/products:text-foreground lg:p-0 [&::-webkit-details-marker]:hidden">
@@ -254,31 +262,40 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
       </summary>
       <div className="lg:absolute lg:left-1/2 lg:w-[38rem] lg:-translate-x-1/2 lg:pt-3">
         <div className="grid divide-y whitespace-normal border-y p-1 lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:rounded-xl lg:border lg:bg-background lg:p-3 lg:shadow-xl">
-          {groups.map(({ title, links }) => (
-            <div key={title} className="py-2 lg:px-2">
-              <p className="mb-1 px-2 text-xs font-medium text-muted-foreground">{t(`nav.${title}`)}</p>
-              {links.map(([key, href]) => (
-                <a key={key} href={href} target={key === 'plugin' ? '_blank' : undefined} rel={key === 'plugin' ? 'noopener noreferrer' : undefined} className="block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent">
-                  <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                    {key === 'plugin' && <span className="grid size-5 shrink-0 place-items-center"><SidebarIcon /></span>}
-                    {t(`nav.${key}`)}
-                    {href.startsWith('https:') && <ExternalLink aria-hidden className="size-3.5" />}
-                  </span>
-                  <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(`nav.${key}Hint`)}</span>
-                </a>
-              ))}
-              {title === 'clients' && (
-                <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 p-2">
-                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                    <span className="grid size-5 shrink-0 place-items-center"><img src="/logo.svg" alt="" className="size-[86%]" /></span>
-                    <span className={locale === 'zh-CN' ? 'ms-px' : undefined}>{t('nav.mobile')}</span>
-                  </div>
-                  <StoreLinks iconsOnly label={t('everywhere.phone.platformsLabel')} />
-                  <p className="text-xs leading-5 text-muted-foreground">{t('nav.mobileHint')}</p>
-                </div>
-              )}
+          <div className="py-2 lg:px-2">
+            <p className={menuHeading}>{t('nav.clients')}</p>
+            <a href="https://github.com/dsh-teamwork/dsh-teamwork" target="_blank" rel="noopener noreferrer" className={menuLink}>
+              <span className={menuTitle}>
+                <span className="grid size-5 shrink-0 place-items-center"><SidebarIcon /></span>
+                {t('nav.plugin')}<ExternalLink aria-hidden className="size-3.5" />
+              </span>
+              <span className={menuHint}>{t('nav.pluginHint')}</span>
+            </a>
+            <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 p-2 lg:my-2">
+              <div className={menuTitle}>
+                <span className="grid size-5 shrink-0 place-items-center"><img src="/logo.svg" alt="" className="size-[86%]" /></span>
+                <span className={locale === 'zh-CN' ? 'ms-px' : undefined}>{t('nav.mobile')}</span>
+              </div>
+              <StoreLinks iconsOnly label={t('everywhere.phone.platformsLabel')} />
+              <p className="text-xs leading-5 text-muted-foreground">{t('nav.mobileHint')}</p>
             </div>
-          ))}
+            <a href={COMMUNITY_REPO} target="_blank" rel="noopener noreferrer" className={menuLink}>
+              <span className={menuTitle}>
+                <Github aria-hidden className="size-5 p-0.5" />{t('nav.community')}<ExternalLink aria-hidden className="size-3.5" />
+              </span>
+              <span className={menuHint}>{t('nav.communityHint')}</span>
+            </a>
+            <a href={docPath('self-hosting')} className="inline-block px-2 py-1 text-xs font-medium text-brand hover:underline dark:text-foreground">{t('nav.hosting')} →</a>
+          </div>
+          <div className="py-2 lg:px-2">
+            <p className={menuHeading}>{t('nav.features')}</p>
+            {features.map(([slug, Icon, hint]) => (
+              <a key={slug} href={docPath(slug)} className={menuLink}>
+                <span className={menuTitle}><Icon aria-hidden className="size-4" />{loadDoc(locale, slug).title}</span>
+                <span className={menuHint}>{t(`nav.${hint}`)}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </details>

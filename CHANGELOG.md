@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Product access and feature guides
+
+- **What:** Products groups the plugin, mobile downloads and web community edition together, beside guides to loops, artifacts, knowledge and team asset management.
+- **Why:** Visitors can choose how to use Teamwork or go straight to a feature guide.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`, `apps/web/content/docs/`
+
 ## 2026-12-22 — Direct downloads in Products
 
 - **What:** Products shows the plugin sidebar glyph and describes the mobile app with iOS and Android links beside its name. The plugin repository and both app stores open in new tabs. The phone section links to the same stores.

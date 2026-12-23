@@ -1,7 +1,11 @@
 ---
-title: Team resources
-description: For admins. Publish plugins and skills, recommend what members share, and keep each version.
+title: Team asset management
+description: Manage models, plugins and skills in Team resources, set budgets and keep a release history.
 ---
+
+Admins can connect models, pin plugin versions and publish repeatable workflows as skills.
+See [Models and budgets](/docs/models) to set up models, limit usage or review spending.
+The steps below cover plugins and skills.
 
 **Team resources** in Team admin gives each kind its own page: **DSH
 plugins** and **Skills**. Each lists the team's
