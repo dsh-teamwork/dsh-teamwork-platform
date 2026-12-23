@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-23 — Group core features in the product menu
 
-- **What:** The landing page groups features by collaboration, security and governance, and cross-device work, with direct links to roles, budgets and remote access.
+- **What:** Each product menu heading pairs “Core features” with its group on one line. Links cover roles, budgets and remote access to local DSH.
 - **Why:** Help visitors find features by task on desktop and mobile.
 - **Breaking:** None
 - **Upgrade:** Nothing

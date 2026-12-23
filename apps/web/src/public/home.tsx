@@ -312,10 +312,9 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
             </a>
           </div>
           <div className="py-2 lg:px-2">
-            <p className={menuHeading}>{t('nav.features')}</p>
             {coreFeatures(locale).map(({ label, items }) => (
-              <div key={label} className="mt-3 first-of-type:mt-2">
-                <p className="mb-1 px-2 text-xs font-semibold text-primary">{label}</p>
+              <div key={label} className="mt-3 first:mt-0">
+                <p className={`${menuHeading} whitespace-nowrap`}>{t('nav.features')} · {label}</p>
                 {items.map(({ slug, Icon, title, href, hint }) => (
                   <a key={slug} href={href} className="grid items-center gap-x-2 rounded-lg p-2 hover:bg-accent focus-visible:bg-accent lg:grid-cols-[9.5rem_1fr] lg:py-1.5 lg:[&:lang(en)]:grid-cols-[10rem_1fr]">
                     <span className={menuTitle}>
