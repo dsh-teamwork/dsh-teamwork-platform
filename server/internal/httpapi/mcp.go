@@ -423,7 +423,7 @@ var mcpTools = []mcpTool{
 			if err != nil {
 				return toolCall{}, err
 			}
-			id, err := a.seg("documentId")
+			id, err := a.str("documentId")
 			if err != nil {
 				return toolCall{}, err
 			}
@@ -431,7 +431,7 @@ var mcpTools = []mcpTool{
 			if err != nil {
 				return toolCall{}, err
 			}
-			return sendJSON(http.MethodPatch, t+"/knowledge/documents/"+id, map[string]any{"title": title}), nil
+			return sendJSON(http.MethodPatch, agentops.Document(t, id, ""), agentops.Rename(title)), nil
 		},
 	},
 	{
