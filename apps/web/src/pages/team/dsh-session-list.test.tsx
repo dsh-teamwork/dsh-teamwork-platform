@@ -149,20 +149,26 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).toBe('after');
   });
 
-  it('reopens recent text while the turn-aligned snapshot loads and replaces it with the live reply', async () => {
-    const scope = ['member', 'team', 'cloud', 'real-cloud-id'] as const;
+  it.each(['paired', 'cloud'] as const)('renders cached %s replies as Markdown before the snapshot arrives', async (route) => {
+    const scope = ['member', 'team', route, 'real-cloud-id'] as const;
     let receive!: Parameters<SessionClient['follow']>[2];
     relay.follow = vi.fn((_computer, _session, onEvent) => { receive = onEvent; return () => {}; });
     relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: { provider: 'p', model: 'm' } }, { current: null, presets: [] }));
-    savePreview(scope, [{ kind: 'assistant', id: 'r', text: 'Saved reply' }], 's1');
+    savePreview(scope, [
+      { kind: 'user', id: 'u', text: '**Question**' },
+      { kind: 'assistant', id: 'r', text: '**Saved reply**\n\n| Name |\n| --- |\n| Value |\n\n![image](https://example.com/a.png)' },
+    ], 's1');
     await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
       <Conversation cacheScope={scope} computerId="cloud" sessionId="s1" title="Session" name="Computer" started={() => {}} />
     </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
-    expect(container.textContent).toContain('Saved reply');
+    expect(container.textContent).toContain('**Question**');
+    expect(container.querySelector('.session-markdown strong')?.textContent).toBe('Saved reply');
+    expect(container.querySelector('.session-markdown td')?.textContent).toBe('Value');
+    expect(container.querySelector('.session-markdown img')).toBeNull();
     expect(relay.configuration).not.toHaveBeenCalled();
     expect(relay.follow).toHaveBeenCalledWith('cloud', 's1', expect.any(Function), { minMessages: 8, minTurns: 2 });
-    await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, items: [{ kind: 'assistant', id: 'r', text: 'Current reply' }] } }));
-    expect(container.textContent).toContain('Current reply');
+    await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, items: [{ kind: 'assistant', id: 'r', text: '**Current reply**' }] } }));
+    expect(container.querySelector('.session-markdown strong')?.textContent).toBe('Current reply');
     expect(relay.configuration).toHaveBeenCalledTimes(1);
     expect(container.textContent).not.toContain('Saved reply');
   });

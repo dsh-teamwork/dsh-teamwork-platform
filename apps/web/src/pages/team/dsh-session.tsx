@@ -1323,10 +1323,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll absolute inset-0 overflow-y-auto">
           <section className="session-content mx-auto flex min-h-full min-w-0 flex-col gap-5 py-5">
             {!hero && notice}
-            {preview && <>
-              <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>
-              {preview.map(row => <p key={row.id} className={cn('whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.text}</p>)}
-            </>}
+            {preview && <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>}
             {!hero && state.earlier !== null && (
               <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(() => relay.older(computerId, id)))}>
                 {t('earlier')}
@@ -1334,6 +1331,13 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             )}
             {!hero && (
               <div className="session-chat-flow flex flex-col text-sm">
+            {preview?.map(row => row.kind === 'assistant' ? (
+              <SessionMarkdown key={row.id} text={row.text} passive />
+            ) : (
+              <div key={row.id} className="session-user-row ml-auto">
+                <p className="rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{row.text}</p>
+              </div>
+            ))}
             {rows.length === 0 && sent && (
               <p className="ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{sent}</p>
             )}
