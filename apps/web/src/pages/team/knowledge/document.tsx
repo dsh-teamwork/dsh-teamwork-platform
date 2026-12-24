@@ -55,7 +55,7 @@ import { AttachmentPicker, AttachmentList, shownInline, useAttach, useFileSize, 
 import { Actions, DocumentBody, DocumentRail, usePageLoops, type Rail } from './collaboration';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
-import { CompareView, HistoryList, OriginBadge } from './history';
+import { CompareView, HistoryList } from './history';
 import { ActionMenu } from './shared';
 
 type Doc = Schemas['KnowledgeDocument'];
@@ -644,45 +644,34 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     // A width container, so a cover spans the whole page while the title stays in the column (page-top.tsx).
     <article ref={article} className="@container flex min-w-0 flex-1 flex-col [--shell-top:65px] md:[--shell-top:0px]">
       <AttachmentPicker picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
-      {/* Laid out as a DSH session's header: where the document lives and what it is now, and what to do with it,
-          pinned while the text scrolls under it. */}
-      <header ref={measureHeader} className="sticky top-[var(--shell-top)] z-20 flex flex-wrap items-center gap-2 border-b bg-background/95 px-3 py-2.5 backdrop-blur md:px-4">
-        {/* One row, as an artifact's stage heads its page: back to the space, then where the document is and what it is now. */}
+      <header ref={measureHeader} className="sticky top-[var(--shell-top)] z-20 flex items-center gap-1 border-b bg-background/95 px-2 py-2.5 whitespace-nowrap backdrop-blur @lg:gap-2 @lg:px-4">
         {space && (
           <>
-            <Link to={`${page}/spaces/${space.id}`} className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
-              <ArrowLeft className="size-4" aria-hidden />
-              {space.name}
+            <Link to={`${page}/spaces/${space.id}`} title={space.name} aria-label={space.name} className="flex max-w-1/5 shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
+              <ArrowLeft className="size-4 shrink-0" aria-hidden />
+              <span className="hidden truncate @2xl:block">{space.name}</span>
             </Link>
-            <span className="h-5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="hidden h-5 w-px shrink-0 bg-border @2xl:block" aria-hidden />
           </>
         )}
-        <h1 className="flex min-w-0 items-center gap-1 px-1 text-base">
-          {(folder?.path ?? []).map((name, i) => (
-            <span key={i} className="flex shrink-0 items-center gap-1 text-muted-foreground">
-              {name}
+        <h1 className="flex min-w-0 flex-1 items-center gap-1 px-1 text-base">
+          {!!folder?.path.length && (
+            <span className="hidden max-w-1/3 shrink-0 items-center gap-1 text-muted-foreground @3xl:flex">
+              <span className="truncate">{folder.path.join(' › ')}</span>
               <ChevronRight className="size-3.5" aria-hidden />
             </span>
-          ))}
-          <span className="min-w-0 truncate font-semibold">{doc.title}</span>{doc.archived && <ArchivedBadge />}
+          )}
+          <span title={doc.title} className="truncate font-semibold">{doc.title}</span>{doc.archived && <ArchivedBadge />}
         </h1>
-        {latest && (
-          <span className="flex min-w-0 items-center gap-2 truncate text-sm text-muted-foreground">
-            {/* Who saved it is a hover away, and in the history; the row says only which version and when. */}
-            <span className="truncate" title={personName(latest.author)}>{t('versionLine', { n: latest.number, at: format.relativeTime(new Date(latest.createdAt), new Date()) })}</span>
-            <OriginBadge actor={latest.actor} />
-          </span>
-        )}
-        <span className="ml-auto" aria-hidden />
         {editing && !doc.canEdit ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Button variant="outline" size="sm" disabled={saving} onClick={cancel}>{t('cancel')}</Button>
             <Button size="sm" disabled={saving || (editing.conflict && !editing.conflict.rebased)} onClick={() => setAsking('note')}>
               {t('propose')}
             </Button>
           </div>
         ) : (
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 @max-lg:[&>button]:px-2">
             {editing && (
               <>
                 {status === 'dirty' && !(editing.conflict && !editing.conflict.rebased) ? (
@@ -696,10 +685,10 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                     aria-keyshortcuts="Control+S Meta+S"
                   >
                     {t('save')}
-                    <kbd className="rounded border border-foreground/25 px-1 font-sans text-[11px] leading-4 text-muted-foreground" aria-hidden>{SAVE_KEYS}</kbd>
+                    <kbd className="hidden rounded border border-foreground/25 px-1 font-sans text-[11px] leading-4 text-muted-foreground @lg:inline" aria-hidden>{SAVE_KEYS}</kbd>
                   </Button>
                 ) : (
-                  <span role="status" className="mr-1 text-xs text-muted-foreground">
+                  <span role="status" className={cn('mr-1 text-xs text-muted-foreground', status === 'saved' && '@max-lg:sr-only')}>
                     {editing.conflict && !editing.conflict.rebased ? t('statusConflict') : t(status === 'saving' ? 'statusSaving' : 'statusSaved')}
                   </span>
                 )}
