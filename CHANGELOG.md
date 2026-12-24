@@ -7,9 +7,9 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-24 — Rename knowledge documents from MCP and the CLI
 
-- **What:** Editors with write grants can rename a document where agents may edit directly. Tool help explains how to set the icon in YAML front matter.
+- **What:** Editors with write grants can use MCP `knowledge_rename` or CLI `knowledge rename` where agents may edit directly. Tool help explains how to set the icon in YAML front matter.
 - **Why:** A Markdown heading alone leaves the old name in the tree.
-- **Breaking:** None
+- **Breaking:** MCP clients using the interim `knowledge_update_metadata` name must switch to `knowledge_rename`.
 - **Upgrade:** Refresh the MCP tool list after updating the server.
 - **Refs:** [ADR 0128](docs/adr/0128-document-titles-for-external-agents.md)
 
