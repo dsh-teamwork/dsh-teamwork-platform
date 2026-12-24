@@ -3230,6 +3230,14 @@
     "target_archived": "Its session is archived. Restore the session or pick another."
   },
   "questions": {
+    "spaceType": "Knowledge space",
+    "documentType": "Knowledge document",
+    "artifactType": "Shared page",
+    "loopType": "Loop",
+    "removeCitation": "Remove reference",
+    "restoreCitation": "Restore reference",
+    "expandCitation": "Show full text",
+    "collapseCitation": "Collapse",
     "general": "What would you like to ask?",
     "space": "What would you like to find in this space?",
     "document": "What would you like to know about this document?",

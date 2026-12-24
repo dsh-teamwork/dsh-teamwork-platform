@@ -3230,6 +3230,14 @@
     "target_archived": "它的会话已归档。请恢复该会话，或改选其他会话。"
   },
   "questions": {
+    "spaceType": "知识空间",
+    "documentType": "知识文档",
+    "artifactType": "共享页面",
+    "loopType": "协作事项",
+    "removeCitation": "移除引用",
+    "restoreCitation": "恢复引用",
+    "expandCitation": "展开原文",
+    "collapseCitation": "收起",
     "general": "想问什么？",
     "space": "想在这个空间里查什么？",
     "document": "想了解这篇文档的哪一部分？",

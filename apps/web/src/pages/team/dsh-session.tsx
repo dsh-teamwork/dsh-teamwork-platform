@@ -94,7 +94,9 @@ import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState 
 import { SessionMarkdown } from './session-markdown';
 import { SessionAttachments } from './session-attachments';
 import { MessageActions } from './session-message-actions';
-import { useHandoff, useStartArtifactLoop, suggestions, type Question } from './page-handoff';
+import { useCitation } from './use-citation';
+import { QuestionCitation } from './question-citation';
+import { useHandoff, useStartArtifactLoop, type Question } from './page-handoff';
 import { useConversationScroll, useOpeningHistory } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
 import { turnsOf } from './session-turns';
@@ -984,7 +986,7 @@ export function Presence({ online, label }: { online: boolean; label?: string })
  * address catches up with it, so its first message is not drawn a second time; any other change of `sessionId`
  * (another session, or a new one again) opens a fresh view.
  */
-export function Conversation({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon }) {
+export function Conversation({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string, detached?: boolean) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon }) {
   const [search] = useSearchParams();
   const { team } = useTeam();
   const workspaceId = sessionId ? null : search.get('workspace');
@@ -1016,9 +1018,9 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
       icon={icon}
       workspace={workspace}
       modelId={model}
-      started={(id, path) => {
+      started={(id, path, detached) => {
         setBorn(id);
-        started(id, path);
+        started(id, path, detached);
       }}
     />
   );
@@ -1029,7 +1031,7 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace: workspaceLink, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; modelId?: string }) {
+function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace: workspaceLink, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string, detached?: boolean) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; modelId?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -1038,7 +1040,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const [id, setId] = useState(sessionId);
   const handoff = useHandoff();
   const questionKey = useLocation().key;
-  const question = !sessionId ? handoff?.question : undefined;
+  const original = !sessionId ? handoff?.question : undefined;
+  const { question, toggleCitation } = useCitation(original, questionKey);
   const questions = useTranslations('questions');
   const startLoop = useStartArtifactLoop(team.id);
   const [state, setState] = useState<SessionState>(EMPTY_SESSION);
@@ -1234,7 +1237,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       // The session exists from here: it is followed and in the address, and a failed send is retried in it.
       if (text) await checkTeam(text, created.id);
       setId(created.id);
-      started(created.id, byId ? byId.path : directory!);
+      started(created.id, byId ? byId.path : directory!, !!original && !question);
       // A skill needs the new session's team and model before its first, explicit submission.
       if (text === undefined) return;
       if (files.files.length) await files.send(created.id, text);
@@ -1280,7 +1283,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         {id && <QueuedMessages queue={state.queue ?? []} running={running} disabled={busy || !!preview || !!state.closed}
           update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
-          key={question ? questionKey : team.id}
+          key={original ? questionKey : team.id}
           history={rows}
           earlier={state.earlier}
           loadHistory={() => act(() => scroll.older(state.earlier, readEarlier))}
@@ -1301,8 +1304,9 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           busy={busy || !!preview || (!id && sent !== '')}
           rows={hero ? 3 : 2}
           question={question}
-          draftKey={question ? `${sessionKey}:ask:${team.id}:${handoff?.me}:${questionKey}` : sessionKey}
-          initialPrompt={question?.initial}
+          toggleCitation={toggleCitation}
+          draftKey={original ? `${sessionKey}:ask:${team.id}:${handoff?.me}:${questionKey}` : sessionKey}
+          initialPrompt={original?.initial}
           placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
           files={files}
           stop={running ? { run: () => void act(() => relay.cancel(computerId, id)), disabled: busy } : undefined}
@@ -2143,7 +2147,7 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ history, earlier, loadHistory, references, referenceSource, busy, rows, draftKey, question, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+export function Composer({ history, earlier, loadHistory, references, referenceSource, busy, rows, draftKey, question, toggleCitation, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
   history?: PromptRows;
   earlier?: number | null;
   loadHistory?: () => Promise<unknown>;
@@ -2159,6 +2163,7 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
   /** The Session whose plain-text draft survives navigation and reload. */
   draftKey?: string;
   question?: Question;
+  toggleCitation?: () => void;
   initialPrompt?: string;
   placeholder: string;
   send: (text: string, mode: PromptMode) => Promise<boolean>;
@@ -2289,13 +2294,8 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
     >
       <div className={cn('flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring', cardClassName)}>
         {tooLong && <p role="alert" className="text-sm text-destructive">{q('limit')}</p>}
-        {question && <div className="min-w-0 rounded-xl bg-muted px-3 py-2 text-sm">
-          <p className="truncate font-medium">{question.title}</p>
-          {question.quote && <blockquote className="mt-1 line-clamp-3 border-l-2 pl-2 text-muted-foreground [overflow-wrap:anywhere]">{question.quote}</blockquote>}
-          {!text.trim() && <div className="flex flex-wrap gap-2">{suggestions[question.kind].map(action =>
-            <button className="mt-2 rounded-lg border bg-card px-2 py-1 text-xs" type="button" key={action} disabled={busy}
-              onClick={() => { palette.edit(q(`${action}Prompt`)); area.current?.focus(); }}>{q(`${action}Label`)}</button>)}</div>}
-        </div>}
+        {toggleCitation && <QuestionCitation question={question} toggle={toggleCitation} disabled={busy || files.progress !== null}
+          fill={text.trim() ? undefined : value => { palette.edit(value); area.current?.focus(); }} />}
         <FileCards files={files} disabled={busy || files.progress !== null} />
         {palette.panel}
         {refs.panel}

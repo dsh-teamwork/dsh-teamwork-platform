@@ -330,6 +330,7 @@ describe('the native-shaped Web session list', () => {
     const editor = container.querySelector('textarea')!;
     expect(editor.value).toBe(prompt);
     expect(container.textContent).toContain('Friday release');
+    expect(container.textContent).not.toContain(messages.questions.expandCitation);
     expect(container.textContent).not.toContain('Hidden instructions');
     expect(editor.readOnly).toBe(false);
     expect(relay.prompt).not.toHaveBeenCalled();
@@ -337,7 +338,10 @@ describe('the native-shaped Web session list', () => {
   });
 
   it('keeps a question empty until a localized shortcut is chosen', async () => {
-    const question = { kind: 'passage', title: 'Release', quote: 'Friday', context: 'Private context' };
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) {
+      return this.tagName === 'BLOCKQUOTE' ? 80 : 0;
+    });
+    const question = { kind: 'passage', title: 'Release', quote: 'Friday', source: { type: 'document', id: 'doc', version: 8 }, context: 'Private context' };
     await showTeamPage('flat', '', undefined, undefined, false, { teamId: 'team', me: 'member', question });
     const editor = container.querySelector('textarea')!;
     expect(editor.value).toBe('');
@@ -346,6 +350,22 @@ describe('the native-shaped Web session list', () => {
     act(() => button!.click());
     expect(editor.value).toBe(messages.questions.explainPrompt);
     expect(container.textContent).not.toContain('Private context');
+    expect(button!.isConnected).toBe(false);
+    expect(container.textContent).toContain(messages.questions.documentType);
+    const action = (label: string) => [...container.querySelectorAll('button')].find(item => item.textContent === label || item.getAttribute('aria-label') === label)!;
+    await click(action(messages.questions.expandCitation));
+    expect(action(messages.questions.collapseCitation).getAttribute('aria-expanded')).toBe('true');
+    await click(action(messages.questions.removeCitation));
+    expect(container.textContent).not.toContain('Friday');
+    expect(editor.placeholder).not.toBe(messages.questions.passage);
+    await click(action(messages.questions.restoreCitation));
+    expect(container.textContent).toContain('Friday');
+    expect(editor.value).toBe(messages.questions.explainPrompt);
+    await click(action(messages.questions.removeCitation));
+    relay.createSession = vi.fn(async () => ({ id: 'new-session', directory: 'shared' }));
+    relay.prompt = vi.fn();
+    await click(container.querySelector('button[aria-label="Send"]')!);
+    expect(relay.prompt).toHaveBeenCalledWith('paired', 'new-session', messages.questions.explainPrompt);
   });
 
   it('keeps the first message and attachment across the created-session route, reports rejection, and retries in that session', async () => {

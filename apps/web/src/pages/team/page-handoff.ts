@@ -80,7 +80,7 @@ export function usePageAsk(teamId: string, title = '') {
       new URL(`/teams/${encodeURIComponent(teamId)}/knowledge/spaces/${encodeURIComponent(source.id)}`, window.location.origin).href].join('\n'),
       subject?.quote && subject.anchor && t('selectionLocation', { anchor: subject.anchor })].filter(Boolean).join('\n');
     open({
-      title: subject ? `${title} · ${t('pageVersion', { n: subject.version })}` : title,
+      title,
       source, context, initial: body, quote: subject?.quote,
       kind: subject?.quote ? subject.type === 'document' ? 'passage' : 'selection' : source.type,
       refs: subject ? [{ kind: subject.type === 'document' ? 'knowledge' : 'artifact', id: subject.id, title, version: subject.version }] : [],
