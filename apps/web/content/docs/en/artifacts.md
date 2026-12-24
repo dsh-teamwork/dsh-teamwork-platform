@@ -43,7 +43,7 @@ The sidebar starts closed. In **Related loops**, click a card to open the reques
 
 ## Ask your assistant or start a loop
 
-To check a figure, choose **Ask my DSH**. Your paired computer must be online.
+To check a figure, choose **Ask DSH**. Your paired computer must be online.
 Review the question about the displayed version and send it in your session.
 This does not start a loop or notify the author. To ask a teammate instead,
 choose **Start a Loop**, pick the recipients and confirm the [request](/docs/loops).
@@ -55,7 +55,7 @@ return to the cited version even after a newer one is published. The link
 does not share the page. Everyone in the loop can read what you type in the
 request, so avoid copying restricted text there.
 
-Teams with Cloud DSH see **Ask AI assistant** instead. It opens the assistant with an unsent draft, even when your computer is offline. This action is hidden if the team disables assistant questions on artifacts.
+Teams with an available assistant see **Ask assistant** instead. It opens the assistant with an unsent draft, even when your computer is offline. This action is hidden if the team disables assistant questions on artifacts.
 
 ## Share it
 

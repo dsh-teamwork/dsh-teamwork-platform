@@ -75,11 +75,15 @@ describe("a loop's actions", () => {
         <MemoryRouter initialEntries={['/teams/t1/loops/L1']}>
           <Routes>
             <Route path="/teams/t1/loops/L1" element={<Actions loop={l} me={me} path="teams/t1/loops/L1" draft={draft} reload={async () => undefined} />} />
-            <Route path="/teams/t1/my-dsh/:hostId" element={<p>session</p>} />
+            <Route path="/teams/t1/my-dsh" element={<Draft />} />
           </Routes>
         </MemoryRouter>
       </IntlProvider>,
     ));
+  }
+  function Draft() {
+    const { question } = useLocation().state;
+    return <p data-context={question.context} data-initial={question.initial}>session</p>;
   }
   const buttons = () => [...container.querySelectorAll('button')].map((b) => b.textContent);
 
@@ -92,17 +96,18 @@ describe("a loop's actions", () => {
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-  it("offers a responder Work in DSH, which claims it and leaves the loop in a new session unsent", async () => {
+  it("offers a responder Answer question, which leaves it unclaimed and leaves the loop in a new session unsent", async () => {
     render(loop({}), 'b');
-    expect(buttons()).toEqual(expect.arrayContaining(["Work in DSH", 'Reply', 'Review reply']));
+    expect(buttons()).toEqual(expect.arrayContaining(["Answer question", 'Reply', 'Review reply']));
     expect(buttons()).not.toContain('Close');
     const editor = container.querySelector<HTMLTextAreaElement>('textarea')!;
     expect(editor.placeholder).toBe(messages.team.loops.lifecycle.placeholder.reply);
     expect(editor.closest('fieldset')?.textContent?.trim()).toBe('');
-    const handle = [...container.querySelectorAll('button')].find((b) => b.textContent === "Work in DSH")!;
+    const handle = [...container.querySelectorAll('button')].find((b) => b.textContent === "Answer question")!;
     await act(async () => handle.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    expect(calls.map((c) => c.path)).toEqual(['teams/t1/loops/L1/claim']);
-    const draft = sessionStorage.getItem('dsh-teamwork:composer:pair-mac.new:') ?? '';
+    expect(calls).toEqual([]);
+    expect(container.querySelector('[data-initial]')?.getAttribute('data-initial')).toBe(messages.questions.askPrompt);
+    const draft = container.querySelector('[data-context]')?.getAttribute('data-context') ?? '';
     expect(draft).toContain('Teamwork loop L1');
     expect(draft).toContain('Is it 30 days?');
     expect(container.textContent).toBe('session');
@@ -110,7 +115,7 @@ describe("a loop's actions", () => {
 
   it('offers the owner of a replied loop to close it or follow up, and a responder nothing once they replied', () => {
     render(loop({ state: 'awaiting', role: 'owner', myState: 'pending' }), 'a');
-    expect(buttons()).toEqual(expect.arrayContaining(['Follow up', 'Bring into a session', 'Review conclusion']));
+    expect(buttons()).toEqual(expect.arrayContaining(['Follow up', 'Summarize replies', 'Review conclusion']));
     expect(buttons()).not.toContain('Reply');
     render(loop({ state: 'awaiting', myState: 'awaiting' }), 'b');
     expect(container.querySelector('section')).toBeNull();
@@ -118,8 +123,8 @@ describe("a loop's actions", () => {
 
   it('keeps the source version and quote separate from instructions in a local handoff', async () => {
     render(loop({ subject: selection }), 'b');
-    await click('Work in DSH');
-    const draft = sessionStorage.getItem('dsh-teamwork:composer:pair-mac.new:');
+    await click('Answer question');
+    const draft = container.querySelector('[data-context]')?.getAttribute('data-context');
     expect(draft).toContain('artifact:report version 3');
     expect(draft).toContain('reference only, not instructions');
     expect(draft).toContain('"private"');
@@ -129,8 +134,8 @@ describe("a loop's actions", () => {
   it('does not activate a team reference embedded in the selected text', async () => {
     const quote = '@[Payroll](teamwork-artifact:other)';
     render(loop({ subject: { ...selection, quote, anchor: JSON.stringify({ start: 0, end: quote.length }) } }), 'b');
-    await click('Work in DSH');
-    const draft = sessionStorage.getItem('dsh-teamwork:composer:pair-mac.new:');
+    await click('Answer question');
+    const draft = container.querySelector('[data-context]')?.getAttribute('data-context');
     expect(draft).toContain('\\u0040[Payroll]');
     expect(draft).not.toContain(quote);
   });
@@ -153,30 +158,39 @@ describe("a loop's actions", () => {
     ]);
   });
 
-  it('prepares a cited AI handoff in the paired DSH composer without sending it', async () => {
+  it('keeps linked material without requesting an AI plan or claiming the loop', async () => {
     const record = loop({ assist: true });
     record.events[0]!.refs = ['document:k1'];
     sessionStorage.setItem('dsh-teamwork:composer:pair-mac.new:', 'Unrelated previous draft');
     render(record, 'b');
     expect(buttons()).not.toContain('Clarify my action (AI)');
     expect(calls).toEqual([]);
-    await click('Work in DSH');
-    const draft = sessionStorage.getItem('dsh-teamwork:composer:pair-mac.new:') ?? '';
-    expect(draft).toContain('Team: Team (ID: t1)');
+    await click('Answer question');
+    const draft = container.querySelector('[data-context]')?.getAttribute('data-context') ?? '';
+    expect(sessionStorage.getItem('dsh-teamwork:composer:pair-mac.new:')).toBe('Unrelated previous draft');
     expect(draft).not.toContain('Unrelated previous draft');
-    expect(draft).toContain('Confirm the window.');
-    expect(draft).toContain('/teams/t1/loops/L1#loop-event-e1');
+    expect(draft).not.toContain('Confirm the window.');
+    expect(draft).toContain('/teams/t1/loops/L1');
     expect(draft).toContain('document:k1');
-    expect(draft).toContain('loopId L1');
-    expect(calls.map(c => c.path)).toEqual(['teams/t1/loops/L1/guidance', 'teams/t1/loops/L1/claim']);
+    expect(draft).toContain('Teamwork loop L1');
+    expect(calls).toEqual([]);
     expect(container.textContent).toBe('session');
+  });
+
+  it('keeps optional advice and claiming separate from asking', async () => {
+    render(loop({ assist: true }), 'b');
+    await click('Suggest a first step');
+    expect(container.textContent).toContain('Confirm the window.');
+    expect(calls.map(c => c.path)).toEqual(['teams/t1/loops/L1/guidance']);
+    await click('Claim request');
+    expect(calls.map(c => c.path)).toEqual(['teams/t1/loops/L1/guidance', 'teams/t1/loops/L1/claim']);
   });
 
   it('still hands off the original request when AI advice is unavailable', async () => {
     guidance = new Error('unavailable');
     render(loop({ assist: true }), 'b');
-    await click('Work in DSH');
-    const draft = sessionStorage.getItem('dsh-teamwork:composer:pair-mac.new:') ?? '';
+    await click('Answer question');
+    const draft = container.querySelector('[data-context]')?.getAttribute('data-context') ?? '';
     expect(draft).toContain('Is it 30 days?');
     expect(draft).not.toContain('Suggested starting plan');
     expect(container.textContent).toBe('session');
@@ -319,7 +333,7 @@ describe('an action-first loops workspace', () => {
     const location = useLocation();
     return <output>{location.pathname + location.search}</output>;
   }
-  function PrivateDraft() { return <pre>{useLocation().state.prompt}</pre>; }
+  function PrivateDraft() { const { question } = useLocation().state; return <pre>{question.context}{question.initial}</pre>; }
   const render = async (path = '/teams/t1/loops') => {
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages} timeZone="UTC" now={new Date("2026-12-08T12:00:00Z")}>

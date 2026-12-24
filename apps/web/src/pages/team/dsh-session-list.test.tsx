@@ -323,14 +323,29 @@ describe('the native-shaped Web session list', () => {
   ])('carries an editable question from %o without sending or replacing a regular draft', async source => {
     sessionStorage.setItem('dsh-teamwork:composer:paired.new:', 'Ordinary draft');
     relay.prompt = vi.fn();
-    const prompt = 'Review this source. Wait for confirmation.';
-    await showTeamPage('flat', '', undefined, undefined, false, { teamId: 'team', me: 'member', prompt, ...source });
+    const prompt = 'Review this source.';
+    const question = { kind: source.subject?.type ?? 'space', title: 'Friday release', context: 'Hidden instructions', initial: prompt };
+    await showTeamPage('flat', '', undefined, undefined, false, { teamId: 'team', me: 'member', question, ...source });
     expect(container.querySelector('[data-route]')?.textContent).toBe('/teams/team/my-dsh/pc');
     const editor = container.querySelector('textarea')!;
     expect(editor.value).toBe(prompt);
+    expect(container.textContent).toContain('Friday release');
+    expect(container.textContent).not.toContain('Hidden instructions');
     expect(editor.readOnly).toBe(false);
     expect(relay.prompt).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('dsh-teamwork:composer:paired.new:')).toBe('Ordinary draft');
+  });
+
+  it('keeps a question empty until a localized shortcut is chosen', async () => {
+    const question = { kind: 'passage', title: 'Release', quote: 'Friday', context: 'Private context' };
+    await showTeamPage('flat', '', undefined, undefined, false, { teamId: 'team', me: 'member', question });
+    const editor = container.querySelector('textarea')!;
+    expect(editor.value).toBe('');
+    expect(editor.placeholder).toBe(messages.questions.passage);
+    const button = [...container.querySelectorAll('button')].find(item => item.textContent === messages.questions.explainLabel);
+    act(() => button!.click());
+    expect(editor.value).toBe(messages.questions.explainPrompt);
+    expect(container.textContent).not.toContain('Private context');
   });
 
   it('keeps the first message and attachment across the created-session route, reports rejection, and retries in that session', async () => {

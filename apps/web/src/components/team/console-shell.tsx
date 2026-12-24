@@ -282,24 +282,31 @@ export function useHomeAssistant() {
   return useContext(VisiblePages).find(page => page.homeAssistant);
 }
 
-function useTeamPages(team: Team): TeamPage[] {
+const AssistantCheck = createContext<(() => void) | null>(null);
+export function useAssistantRetry() { return useContext(AssistantCheck); }
+
+function useTeamPages(team: Team) {
+  const [revision, retry] = useState(0);
   const account = useSession().session.user?.id;
-  const [shown, setShown] = useState<{ teamId: string; account: string; pages: TeamPage[] }>();
+  const [shown, setShown] = useState<{ teamId: string; account: string; pages: TeamPage[]; failed: boolean }>();
   useEffect(() => {
     if (!account) return;
     let live = true;
     const gated = extraPages().filter(page => page.visible && (page.group === 'work' || team.role === 'admin'));
     if (!gated.length) return;
     const load = async () => {
-      const answers = await Promise.all(gated.map(page => page.visible!(team, account).catch(() => false)));
-      if (live) setShown({ teamId: team.id, account, pages: gated.filter((_, i) => answers[i]) });
+      const answers = await Promise.all(gated.map(page => page.visible!(team, account).catch(() => undefined)));
+      if (live) setShown({ teamId: team.id, account, pages: gated.filter((_, i) => answers[i]), failed: gated.some((page, i) => page.homeAssistant && answers[i] === undefined) });
     };
     void load();
     const timer = window.setInterval(load, 30_000);
     return () => { live = false; window.clearInterval(timer); };
-  }, [team, account]);
-  const allowed = shown?.teamId === team.id && shown.account === account ? shown.pages : [];
-  return extraPages().filter(page => (page.group === 'work' || team.role === 'admin') && (!page.visible || allowed.includes(page)));
+  }, [team, account, revision]);
+  const result = shown?.teamId === team.id && shown.account === account ? shown : null;
+  const allowed = result?.pages ?? [];
+  const uncertain = extraPages().some(page => page.homeAssistant && page.visible) && (!result || result.failed);
+  const pages = extraPages().filter(page => (page.group === 'work' || team.role === 'admin') && (!page.visible || allowed.includes(page)));
+  return { pages, retryAssistant: uncertain ? () => retry(n => n + 1) : null };
 }
 
 /** The section the path is in, so switching team keeps the person on the same kind of page. */
@@ -393,7 +400,7 @@ export function ConsoleShell({
   const [managementDrawer, setManagementDrawer] = useState(false);
   const navigation = useRef<HTMLElement>(null);
   const navigate = useNavigate();
-  const pages = useTeamPages(team);
+  const { pages, retryAssistant } = useTeamPages(team);
   const account = useTranslations('account');
   const personal = section === 'profile' || section === 'my-usage' || pages.some(p => isPersonalPage(p) && navPath(p) === section);
   const secondary = managing || personal;
@@ -453,7 +460,7 @@ export function ConsoleShell({
   }, [team.role, managing, managementHref, navigate]);
 
   return (
-    <VisiblePages.Provider value={pages}>
+    <AssistantCheck.Provider value={retryAssistant}><VisiblePages.Provider value={pages}>
     <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", secondary ? "md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
       {/* Its dividers run edge to edge, so the sidebar's parts pad themselves rather than the sidebar padding them. */}
       <aside data-collapsed={collapsed} className={cn("hidden min-w-0 flex-col border-r bg-muted md:sticky md:top-0 md:h-dvh", secondary ? "lg:flex" : "md:flex")}>
@@ -541,7 +548,7 @@ export function ConsoleShell({
       <NewKnowledgeSpaceDialog key={team.id} teamId={team.id} />
       <main className={fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN}>{children}</main>
     </div>
-    </VisiblePages.Provider>
+    </VisiblePages.Provider></AssistantCheck.Provider>
   );
 }
 

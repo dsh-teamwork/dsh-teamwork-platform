@@ -1,7 +1,8 @@
 import { useLocation, useNavigate } from 'react-router';
 import { useTranslations } from 'use-intl';
 import type { Schemas } from '@/lib/api';
-import { editionPageAssistant } from '@/lib/edition';
+import { useAssistantRetry, useHomeAssistant } from '@/components/team/console-shell';
+import { navPath } from '@/lib/edition';
 import { useTeam } from './layout';
 
 export type ArtifactSubject = Schemas['LoopSubject'] & { type: 'artifact'; version: number };
@@ -9,7 +10,7 @@ export type DocumentSubject = Schemas['LoopSubject'] & { type: 'document'; versi
 type PageSubject = ArtifactSubject | DocumentSubject;
 
 // Only an explicit action may carry a private excerpt between composers. Never use the URL.
-type Handoff = { teamId: string; me: string; spaceId?: string; subject?: PageSubject; body?: string; prompt?: string };
+type Handoff = { teamId: string; me: string; spaceId?: string; subject?: PageSubject; body?: string; question?: Question };
 
 export function useHandoff() {
   const { team, me } = useTeam();
@@ -40,23 +41,50 @@ export function artifactPrompt(t: ReturnType<typeof useTranslations<'team.loops'
     subject.quote && t('quoted', { quote: JSON.stringify(subject.quote).replaceAll('@', '\\u0040') })].filter(Boolean).join('\n');
 }
 
-const noAssistant = () => undefined;
+export type Question = {
+  source?: PageSubject | { type: 'space'; id: string };
+  title: string; context: string; initial?: string; quote?: string;
+  kind: 'space' | 'document' | 'artifact' | 'passage' | 'selection' | 'loop' | 'general';
+  refs?: { kind: 'loop' | 'knowledge' | 'artifact'; id: string; title: string; version?: number }[];
+};
 
-export function usePageAsk(teamId: string, title = '') {
+export const suggestions = {
+  space: ['find'], document: ['summary', 'steps'], passage: ['explain', 'example'],
+  artifact: ['overview', 'changes'], selection: ['analyze'], loop: ['status'], general: [],
+} as const;
+
+export function useQuestion() {
   const { team, me } = useTeam();
   const navigate = useNavigate();
+  const assistant = useHomeAssistant();
+  const retry = useAssistantRetry();
+  const retryLabel = useTranslations('team.overview.start')('retry');
   const t = useTranslations('team.loops');
-  const useAssistant = editionPageAssistant() ?? noAssistant;
-  const assistant = useAssistant(teamId);
+  const open = (question: Question, source?: { subject?: PageSubject; spaceId?: string }) => {
+    if (retry) return retry();
+    const state: Handoff = { teamId: team.id, me, ...source, question: assistant ? { ...question, context: '' } : question };
+    navigate(`/teams/${encodeURIComponent(team.id)}/${assistant ? navPath(assistant) : 'my-dsh'}`, { state });
+  };
+  return { open, retry, label: retry ? retryLabel : t(assistant ? 'askAssistant' : 'askPersonal'), cloud: !!assistant };
+}
+
+export function usePageAsk(teamId: string, title = '') {
+  const { team } = useTeam();
+  const { open, label, cloud } = useQuestion();
+  const t = useTranslations('team.loops');
   const ask = (source: PageSubject | { type: 'space'; id: string }, body?: string) => {
+    if (teamId !== team.id) return;
     const subject = source.type === 'space' ? undefined : source;
     const spaceId = source.type === 'space' ? source.id : undefined;
     const context = [subject ? artifactPrompt(t, teamId, subject) : [t('spaceInstruction', { id: source.id }),
       new URL(`/teams/${encodeURIComponent(teamId)}/knowledge/spaces/${encodeURIComponent(source.id)}`, window.location.origin).href].join('\n'),
-      subject?.quote && subject.anchor && t('selectionLocation', { anchor: subject.anchor }), body].filter(Boolean).join('\n');
-    if (assistant) return assistant(source, title, context);
-    const prompt = [t('prompt.team', { name: team.name, id: teamId }), title && JSON.stringify(title).replaceAll('@', '\\u0040'), context].filter(Boolean).join('\n\n') + '\n\n';
-    navigate(`/teams/${encodeURIComponent(teamId)}/my-dsh`, { state: { teamId, me, spaceId, subject, prompt } satisfies Handoff });
+      subject?.quote && subject.anchor && t('selectionLocation', { anchor: subject.anchor })].filter(Boolean).join('\n');
+    open({
+      title: subject ? `${title} · ${t('pageVersion', { n: subject.version })}` : title,
+      source, context, initial: body, quote: subject?.quote,
+      kind: subject?.quote ? subject.type === 'document' ? 'passage' : 'selection' : source.type,
+      refs: subject ? [{ kind: subject.type === 'document' ? 'knowledge' : 'artifact', id: subject.id, title, version: subject.version }] : [],
+    }, { spaceId, subject });
   };
-  return { ask, label: t(assistant ? 'askAssistant' : 'askPersonal'), cloud: !!assistant };
+  return { ask, label, cloud };
 }

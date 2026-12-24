@@ -38,9 +38,8 @@ What waits on you shows under **Waiting for me** and on Home, what is due within
 a day first. An amber dot means a reply or closure is due from you. Snoozing
 temporarily hides it. A draft does not add another action.
 
-- Open the loop and choose **Work in DSH**. This opens a new session on your computer with the loop in its
-  input, not yet sent: your agent reads what it links and drafts a reply. The
-  draft waits on the loop; edit it and **Confirm reply**, or **Discard** it.
+- Open the loop and choose **Ask assistant**, or **Ask DSH** if the team has no assistant.
+  Pick a task for an editable question. Only **Claim request** claims the loop.
 - **Hand over** passes it to someone else, and **Decline** says why not, each
   with a note you review before confirming.
 - **More → Remind me** puts it off: in an hour, tomorrow morning or next Monday
@@ -56,8 +55,7 @@ replies stand.
 - **Conclusion:** write the outcome, **Review conclusion**, then **Confirm and
   close**.
 - **Follow up:** ask the next question; it goes to everyone in the loop.
-- **Bring into a session:** continue on your own computer with the replies in
-  hand.
+- **Summarize replies** prepares a question comparing the replies to your original request.
 
 A loop to the whole team shows how many replied; you decide when it is done.
 

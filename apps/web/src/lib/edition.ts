@@ -210,19 +210,3 @@ export const editionArtifacts = () => artifacts;
 export function setEditionArtifacts(value: EditionArtifacts | undefined) {
   artifacts = value ?? {};
 }
-
-export type PageSource = { type: 'space'; id: string } | (Schemas['LoopSubject'] & { version: number });
-export type PageAssistant = (source: PageSource, title: string, context: string) => void;
-let pageAssistant: ((teamId: string) => PageAssistant | undefined) | undefined;
-export const editionPageAssistant = () => pageAssistant;
-export function setEditionPageAssistant(value: typeof pageAssistant) { pageAssistant = value; }
-
-export interface LoopAskProps {
-  teamId: string;
-  loop: { id: string; title: string };
-  subject: { type: 'artifact' | 'document'; id: string; version: number; title: string };
-}
-
-let loopAsk: ComponentType<LoopAskProps> | undefined;
-export const editionLoopAsk = () => loopAsk;
-export function setEditionLoopAsk(value: ComponentType<LoopAskProps> | undefined) { loopAsk = value; }

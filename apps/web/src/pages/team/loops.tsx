@@ -2,14 +2,12 @@
  * Loops (docs/tech/loops.md): requests that need an answer, each worked by a person with their own agent (ADRs 0093,
  * 0094). `/teams/{teamId}/loops` lists the reader's own: what waits on them (due soon first, what they put off folded
  * away, and the drafts they have yet to send), what they opened and what is closed; `loops/new` opens one, from one sentence where the platform's model is on; `loops/drafts/{id}` is a draft to
- * read, change and send; `loops/{id}` is one loop with what the reader may do to it. "Work in DSH" claims the loop
- * and opens a new session on the reader's own computer with the loop in its input, unsent; its agent drafts the reply
- * the reader sends here. Empty lists offer editable examples; a searchable people rail starts a loop to a member.
+ * read, change and send; `loops/{id}` is one loop with what the reader may do to it. Asking for help opens a private draft. Starting work is a separate action. Empty lists offer editable examples; a searchable people rail starts a loop to a member.
  */
 
 import { confirmAction } from '@/components/confirm';
 import { ArchivedBadge, ArchivedNotice, ArchiveToolbar } from '@/components/archive';
-import { Archive, ArrowLeft, ArrowRight, Bot, CheckCheck, ChevronRight, CircleAlert, Clock, HelpCircle, Inbox, Laptop, MessageSquare, Plus, Search, Send, Sparkles, Trash2, Users } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, Bot, CheckCheck, ChevronRight, CircleAlert, Clock, HelpCircle, Inbox, MessageSquare, Plus, Search, Send, Sparkles, Trash2, Users } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -30,14 +28,10 @@ import { api, type Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { cn, personMatches, personName } from '@/lib/utils';
 
-import { useOwnDsh } from './connect-dsh';
 import { InviteColleagues } from './invite-colleagues';
-import { prefillNewSession } from './dsh-session';
 import { ActionMenu } from './knowledge/shared';
 import { useTeam } from './layout';
-import { createElement } from 'react';
-import { editionLoopAsk } from '@/lib/edition';
-import { artifactPrompt, subjectPath, usePageAsk, useHandoff, useStartArtifactLoop, type ArtifactSubject } from './page-handoff';
+import { artifactPrompt, subjectPath, usePageAsk, useQuestion, useHandoff, useStartArtifactLoop, type ArtifactSubject } from './page-handoff';
 
 export { usePageAsk, useStartArtifactLoop, type ArtifactSubject };
 
@@ -61,17 +55,13 @@ function PageLink({ subject, loop, title }: { subject: Schemas['LoopSubject']; l
   const { team } = useTeam();
   const t = useTranslations('team.loops');
   const page = useApi<{ title: string; archived: boolean }>(!title && subject.version ? sourcePath(team.id, subject) : null);
-  const ask = editionLoopAsk();
   return <><Link className="flex min-w-0 flex-col gap-1 rounded-md border-l-2 border-brand bg-muted/40 px-3 py-2 text-sm hover:bg-muted" to={subjectPath(team.id, subject, loop?.id)}>
     <span className="truncate font-medium text-foreground underline-offset-2 hover:underline">
       {title ?? page.data?.title ?? t(`subject.${subject.type}`)}{subject.version && ` · ${t('pageVersion', { n: subject.version })}`}
     </span>
     {subject.quote && <blockquote className="whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">{subject.quote}</blockquote>}
   </Link>
-  {ask && loop && !loop.archived && !page.error && page.data && !page.data.archived && !!subject.version && createElement(ask, {
-    teamId: team.id, loop: { id: loop.id, title: loop.title },
-    subject: { type: subject.type, id: subject.id, version: subject.version, title: page.data.title },
-  })}</>;
+  </>;
 }
 
 type Loop = Schemas['LoopDetail'];
@@ -821,48 +811,8 @@ function EventRow({ event, first = false, last }: { event: Loop['events'][number
 }
 
 /** Prepare the responder's handoff, then open a new DSH session without sending it. */
-function useHandle() {
-  const { team } = useTeam();
-  const t = useTranslations('team.loops');
-  const navigate = useNavigate();
-  const dsh = useOwnDsh();
-  const [preparing, setPreparing] = useState(false);
-  const computers = dsh.hosts?.filter(host => host.online && host.pairings.some(p => p.current && p.status === 'confirmed')) ?? null;
-  const openDraft = (hostId: string, prompt: string) => {
-    const pairing = computers?.find(host => host.id === hostId)?.pairings.find(p => p.current && p.status === 'confirmed');
-    if (!pairing) return;
-    prefillNewSession(pairing.id, `${t('prompt.team', { name: team.name, id: team.id })}\n\n${prompt}`, 'replace');
-    navigate(`/teams/${encodeURIComponent(team.id)}/my-dsh/${encodeURIComponent(hostId)}`);
-  };
-  const start = async (detail: Loop, hostId: string, run: (action: () => Promise<unknown>) => Promise<boolean>) => {
-    const path = `${teamPath(team.id)}/loops/${encodeURIComponent(detail.id)}`;
-    let prompt = '';
-    setPreparing(true);
-    try {
-      const ok = await run(async () => {
-        let suggestion: Schemas['LoopSuggestion'] | null = null;
-        if (detail.assist) {
-          try {
-            const guidance = await api<Schemas['LoopGuidance']>(`${path}/guidance`, { method: 'POST', body: {} });
-            if (guidance.basedOn === detail.events.at(-1)?.id) suggestion = guidance.action;
-          } catch { /* The original request still makes a usable DSH draft. */ }
-        }
-        prompt = handlePrompt(t, detail, new URL(`/${path}`, window.location.origin).href, suggestion, team.id);
-        if (detail.myState !== 'in_progress') await api(`${path}/claim`, { method: 'POST', body: {} });
-      });
-      if (ok && prompt) openDraft(hostId, prompt);
-    } finally {
-      setPreparing(false);
-    }
-  };
-  return { computers, start, openDraft, preparing };
-}
-
 type T = ReturnType<typeof useTranslations<'team.loops'>>;
-function replyLines(t: T, l: Loop) {
-  return l.events.filter((e) => e.type === 'replied').map((e) => t('prompt.reply', { who: personName(e.by), body: e.body }));
-}
-function handlePrompt(t: T, l: Loop, url: string, suggestion: Schemas['LoopSuggestion'] | null, teamId: string) {
+function handlePrompt(t: T, l: Loop, url: string, teamId: string) {
   const refs = [...new Set(l.events.flatMap(event => event.refs))];
   const parts = [t('prompt.handle', { id: l.id, kind: t(`kind.${l.kind}`), title: l.title, owner: personName(l.owner), body: l.events[0]?.body ?? '' }), url];
   if (l.dueAt) parts.push(t('prompt.due', { at: l.dueAt }));
@@ -873,11 +823,7 @@ function handlePrompt(t: T, l: Loop, url: string, suggestion: Schemas['LoopSugge
     const step = t(`event.${event.type}`, { to: event.to ? personName(event.to) : '' });
     parts.push(`${personName(event.by)} · ${step}\n${event.body}\n${url}#loop-event-${encodeURIComponent(event.id)}`);
   }
-  if (suggestion) {
-    parts.push(t('prompt.suggestedAction', { action: suggestion.text }) + '\n' + suggestion.evidence.map(e => `- “${e.quote}” (${url}#loop-event-${encodeURIComponent(e.eventId)})`).join('\n'));
-  }
-  parts.push(t('prompt.plan', { id: l.id }));
-  return parts.join('\n\n');
+  return parts.join('\n\n').replaceAll('@', '\\u0040');
 }
 
 function canActOnLoop(l: Summary, me: string) {
@@ -890,7 +836,17 @@ type LoopIntent = 'reply' | 'follow-up' | 'complete' | 'forward' | 'decline';
 export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: string; path: string; draft?: Draft; reload: () => Promise<unknown> }) {
   const { team, reloadAttention } = useTeam();
   const t = useTranslations('team.loops');
-  const handle = useHandle();
+  const { open, label } = useQuestion();
+  const q = useTranslations('questions');
+  const [plan, setPlan] = useState<{ event: string; text: string }>();
+  const ask = (initial?: string) => open({
+    kind: 'loop', title: l.title, initial,
+    context: handlePrompt(t, l, new URL(`/${path}`, window.location.origin).href, team.id),
+    refs: [{ kind: 'loop', id: l.id, title: l.title }, ...(l.subject?.version ? [{
+      kind: l.subject.type === 'artifact' ? 'artifact' as const : 'knowledge' as const,
+      id: l.subject.id, version: l.subject.version, title: t(`subject.${l.subject.type}`),
+    }] : [])],
+  });
   const { pending, run } = useMutation(() => Promise.all([reload(), reloadAttention()]));
   const owner = l.owner.id === me;
   const [intent, setIntent] = useState<LoopIntent>(owner ? 'complete' : 'reply');
@@ -900,7 +856,8 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
   const [forwardTo, setForwardTo] = useState('');
   const [discarding, setDiscarding] = useState(false);
   const asked = answering(l, me);
-  if (!canActOnLoop(l, me)) return null;
+  if (l.archived) return null;
+  if (!canActOnLoop(l, me)) return <Button variant="outline" size="sm" onClick={() => ask()}>{label}</Button>;
   const reviewing = reviewedAt === lastEvent;
   const text = texts[intent];
   const select = (next: LoopIntent) => { if (pending || discarding) return; setIntent(next); setReviewedAt(null); setDiscarding(false); };
@@ -924,14 +881,21 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
     await api(`${teamPath(team.id)}/loop-drafts/${encodeURIComponent(draft.id)}`, { method: 'DELETE' });
     setTexts((old) => ({ ...old, reply: '' })); setDiscarding(false); setReviewedAt(null);
   }, t('draft.discarded'));
-  const bring = (hostId: string) => handle.openDraft(hostId, [t('prompt.bring', { title: l.title, body: l.events[0]?.body ?? '' }),
-    l.subject?.version && artifactPrompt(t, team.id, l.subject), ...replyLines(t, l)].filter(Boolean).join('\n\n'));
   return (
     <section className="flex w-full min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="loop-action">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="loop-action" className="text-sm font-semibold">{t('workspace.action')}</h2>
-        {!asked && l.state === 'awaiting' && <ComputerPicker label={t('bring')} computers={handle.computers} disabled={pending} pick={bring} none={null} />}
+        <Button type="button" variant="outline" size="sm" onClick={() => ask()}>{label}</Button>
+        {asked && l.myState !== 'in_progress' && <Button type="button" variant="outline" size="sm" disabled={pending}
+          onClick={() => void run(() => api(`${path}/claim`, { method: 'POST', body: {} }))}>{q('claim')}</Button>}
+        {asked && l.assist && <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => void run(async () => {
+          const result = await api<Schemas['LoopGuidance']>(`${path}/guidance`, { method: 'POST', body: {} });
+          const action = result.basedOn === lastEvent ? result.action : null;
+          setPlan({ event: lastEvent, text: action ? [t('prompt.suggestedAction', { action: action.text }), ...action.evidence.map(e => e.quote)].join('\n') : q('noPlan') });
+        })}>{q('plan')}</Button>}
+        {!asked && l.state === 'awaiting' && <Button type="button" variant="secondary" size="sm" onClick={() => ask(q('bringPrompt'))}>{q('bringLabel')}</Button>}
       </div>
+      {plan && plan.event === lastEvent && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{plan.text}</p>}
       <div role="group" aria-label={t('lifecycle.next')} className="flex flex-wrap gap-2">
         {(owner ? (l.state === 'awaiting' ? ['complete', 'follow-up'] as const : ['complete'] as const)
           : l.audience === 'members' ? ['reply', 'forward', 'decline'] as const : ['reply', 'decline'] as const).map((mode) => (
@@ -954,7 +918,7 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
         {discarding ? <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/40 p-3"><p className="flex-1 text-sm">{t('lifecycle.discardHint')}</p><Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(false)}>{t('cancel')}</Button><Button type="button" variant="destructive" disabled={pending} onClick={() => void discard()}>{t('lifecycle.confirmDiscard')}</Button></div>
           : <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              {asked && <ComputerPicker label={t(handle.preparing ? 'workspace.preparingDsh' : 'workspace.handleWithDsh')} computers={handle.computers} disabled={pending} pick={(id) => void handle.start(l, id, run)} />}
+              {asked && <Button type="button" variant="secondary" size="sm" onClick={() => ask(q(`${l.kind}Prompt`))}>{q(`${l.kind}Label`)}</Button>}
               {intent === 'reply' && draft && <Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(true)}>{t('draft.discard')}</Button>}</div>
             <Dialog open={reviewing} onOpenChange={open => { if (!pending) setReviewedAt(open ? lastEvent : null); }}>
               <DialogTrigger asChild>
@@ -974,36 +938,6 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
             </Dialog>
           </div>}
       </form>
-      {asked && <details className="text-xs text-muted-foreground"><summary>{t('workspace.dshHelp')}</summary><p className="pt-2 leading-relaxed">{t('handleHint')}</p></details>}
     </section>
   );
-}
-
-/**
- * A button that opens the reader's DSH: straight to their one computer, or a choice among several. With none paired it
- * is `none` where given (in a list, the loop's page, where a reply can be written by hand), else the way to connect one.
- */
-function ComputerPicker({ label, computers, disabled, pick, none }: { label: string; computers: Schemas['RelayHost'][] | null; disabled: boolean; pick: (id: string) => void; none?: ReactNode }) {
-  const t = useTranslations('team.loops');
-  const { team } = useTeam();
-  const [choosing, setChoosing] = useState(false);
-  let content: ReactNode;
-  if (computers === null) {
-    // Still reading the computers: neither the button nor the way to connect one yet.
-    content = <Button type="button" variant="secondary" size="sm" disabled><Laptop className="size-4" aria-hidden />{label}</Button>;
-  } else if (computers.length === 0) {
-    content = none !== undefined ? none : <Link to={`/teams/${encodeURIComponent(team.id)}/home`} className="text-sm text-brand hover:underline">{t('noComputer')}</Link>;
-  } else if (computers.length === 1 || !choosing) {
-    content = (
-      <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => (computers.length === 1 ? pick(computers[0].id) : setChoosing(true))}>
-        <Laptop className="size-4" aria-hidden />{label}
-      </Button>
-    );
-  } else {
-    content = (
-      <Select label={t('pickComputer')} value="" change={pick} className="w-56"
-        options={computers.map((c) => ({ value: c.id, label: c.online ? c.name : t('offline', { name: c.name }) }))} />
-    );
-  }
-  return content;
 }

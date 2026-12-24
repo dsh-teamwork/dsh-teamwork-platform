@@ -9,7 +9,7 @@
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, Trash2, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useRelayError, canRetryRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
@@ -94,7 +94,7 @@ import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState 
 import { SessionMarkdown } from './session-markdown';
 import { SessionAttachments } from './session-attachments';
 import { MessageActions } from './session-message-actions';
-import { useHandoff, useStartArtifactLoop } from './page-handoff';
+import { useHandoff, useStartArtifactLoop, suggestions, type Question } from './page-handoff';
 import { useConversationScroll, useOpeningHistory } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
 import { turnsOf } from './session-turns';
@@ -1037,6 +1037,9 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   // The session's id, from the address, or once its first message started it.
   const [id, setId] = useState(sessionId);
   const handoff = useHandoff();
+  const questionKey = useLocation().key;
+  const question = !sessionId ? handoff?.question : undefined;
+  const questions = useTranslations('questions');
   const startLoop = useStartArtifactLoop(team.id);
   const [state, setState] = useState<SessionState>(EMPTY_SESSION);
   const [draftOptions, setOptions] = useState<SessionOptions>({});
@@ -1184,11 +1187,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
 
   const [reveal, setReveal] = useState({ path: '', revision: 0 });
   const navigate = useNavigate();
-  useEffect(() => {
-    if (!sessionId && handoff?.prompt) {
-      navigate('.', { replace: true, state: { ...handoff, prompt: undefined } });
-    }
-  }, [handoff, navigate, sessionId]);
   const byId = !options.cwd && workspace;
   const chosen = { cwd: byId ? undefined : directory ?? undefined, workspaceId: byId ? byId.id : undefined, agentPreset: options.agentPreset, teamId: team.id };
   const references: ReferenceScope = {
@@ -1282,7 +1280,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         {id && <QueuedMessages queue={state.queue ?? []} running={running} disabled={busy || !!preview || !!state.closed}
           update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
-          key={team.id}
+          key={question ? questionKey : team.id}
           history={rows}
           earlier={state.earlier}
           loadHistory={() => act(() => scroll.older(state.earlier, readEarlier))}
@@ -1302,9 +1300,9 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           }}
           busy={busy || !!preview || (!id && sent !== '')}
           rows={hero ? 3 : 2}
-          draftKey={!sessionId && handoff?.spaceId ? `${sessionKey}:space:${team.id}:${handoff.me}:${handoff.spaceId}`
-            : !sessionId && handoff?.subject ? `${sessionKey}:${handoff.subject.type}:${team.id}:${handoff.me}:${handoff.subject.id}:${handoff.subject.version}:${handoff.subject.anchor ?? ''}` : sessionKey}
-          initialPrompt={!sessionId ? handoff?.prompt : undefined}
+          question={question}
+          draftKey={question ? `${sessionKey}:ask:${team.id}:${handoff?.me}:${questionKey}` : sessionKey}
+          initialPrompt={question?.initial}
           placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
           files={files}
           stop={running ? { run: () => void act(() => relay.cancel(computerId, id)), disabled: busy } : undefined}
@@ -1322,7 +1320,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           )}
           send={(message, mode) => {
             scroll.tail(true);
-            if (!id) return start(message);
+            if (!id) return start(question ? [question.context, questions('guard'), message].filter(Boolean).join('\n\n') : message);
             return act(async () => {
               await checkTeam(message, id);
               if (files.files.length) await files.send(id, message, mode);
@@ -2058,16 +2056,6 @@ function FileCards({ files, disabled }: { files: ComposerFiles; disabled: boolea
   );
 }
 
-/**
- * The message box, laid out as DSH's own input bar: the files and the text, then a row with the attachment control on
- * the left with `tools` (the permission preset) and `children` (the model) with the round Send, or Stop while `stop` is offered, on the right. Enter sends,
- * Shift+Enter breaks the line; `send` says whether to clear it.
- */
-/**
- * Puts text in the composer of a new session on computerId, unsent, before its page opens: what a loop's "Handle in
- * DSH" does (docs/tech/loops.md). The composer reads it from where it keeps any draft of that new session; a draft
- * already there stays, above it.
- */
 export function prefillNewSession(computerId: string, text: string, mode: 'append' | 'replace' = 'append') {
   const key = `dsh-teamwork:composer:${computerId}.new:`;
   const draft = sessionStorage.getItem(key) ?? localStorage.getItem(key);
@@ -2155,7 +2143,7 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ history, earlier, loadHistory, references, referenceSource, busy, rows, draftKey, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+export function Composer({ history, earlier, loadHistory, references, referenceSource, busy, rows, draftKey, question, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
   history?: PromptRows;
   earlier?: number | null;
   loadHistory?: () => Promise<unknown>;
@@ -2170,6 +2158,7 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
   rows: number;
   /** The Session whose plain-text draft survives navigation and reload. */
   draftKey?: string;
+  question?: Question;
   initialPrompt?: string;
   placeholder: string;
   send: (text: string, mode: PromptMode) => Promise<boolean>;
@@ -2182,6 +2171,7 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
   children?: ReactNode;
 }) {
   const t = useTranslations('team.dsh');
+  const q = useTranslations('questions');
   const draftName = draftKey ? `dsh-teamwork:composer:${draftKey}` : null;
   const draftTeam = references?.teamId;
   const [text, setText] = useState(() => {
@@ -2189,6 +2179,7 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
     const saved = sessionStorage.getItem(draftName) ?? localStorage.getItem(draftName) ?? '';
     const owner = sessionStorage.getItem(`${draftName}:team`);
     const draft = owner && owner !== draftTeam ? withoutTeamReferences(saved) : saved;
+    if (question) return draft || initialPrompt || '';
     return initialPrompt && !draft.endsWith(initialPrompt) ? [draft, initialPrompt].filter(Boolean).join('\n\n') : draft;
   });
   const previousDraft = useRef(draftName);
@@ -2229,8 +2220,8 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
   useEffect(() => {
     if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) area.current?.focus();
   }, [draftName]);
-  const sessionPalette = useSlash(commands ? undefined : slash, text, setText, area, busy || files.progress !== null, files.files.length > 0);
-  const ownPalette = useCommands(commands, text, setText, area, busy || files.progress !== null);
+  const sessionPalette = useSlash(commands || question ? undefined : slash, text, setText, area, busy || files.progress !== null, files.files.length > 0);
+  const ownPalette = useCommands(question ? undefined : commands, text, setText, area, busy || files.progress !== null);
   const palette = commands ? ownPalette : sessionPalette;
   function browse(key: 'ArrowUp' | 'ArrowDown', field: HTMLTextAreaElement) {
     if (!history) return false;
@@ -2264,12 +2255,14 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
   const refs = useReferences(palette.special && !palette.inline ? undefined : references, body, (value) => {
     const prefix = text === '/teamwork' && /^[-\s/\\]/.test(value) ? '/teamwork' : '/teamwork ';
     palette.edit(palette.inline ? prefix + value : value);
-  }, area, busy || palette.pending, referenceSource);
-  const hasContent = text.trim() !== '' || files.files.length > 0;
+  }, area, busy || palette.pending, question?.source ? undefined : referenceSource);
+  const privateQuestion = !!(question?.source && commands);
+  const tooLong = privateQuestion && [...text.trim()].length > 500;
+  const hasContent = text.trim() !== '' || (!question && files.files.length > 0);
   const stopAction = !hasContent ? stop : undefined;
   const choosesDelivery = !!stop && offerDelivery && !palette.special;
   const actionLabel = stopAction ? t('stop') : choosesDelivery ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
-  const can = !refs.over && !refs.pending && !busy && files.progress === null && hasContent && !palette.pending;
+  const can = !tooLong && !refs.over && !refs.pending && !busy && files.progress === null && hasContent && !palette.pending;
   const submit = async () => {
     if (!can) return;
     if (palette.special) return palette.submit();
@@ -2285,16 +2278,24 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
         void submit();
       }}
       onDragOver={(event) => {
-        if (!busy && event.dataTransfer.types.includes('Files')) event.preventDefault();
+        if (!privateQuestion && !busy && event.dataTransfer.types.includes('Files')) event.preventDefault();
       }}
       onDrop={(event) => {
-        if (!busy && event.dataTransfer.files.length) {
+        if (!privateQuestion && !busy && event.dataTransfer.files.length) {
           event.preventDefault();
           void files.add(event.dataTransfer.files);
         }
       }}
     >
       <div className={cn('flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring', cardClassName)}>
+        {tooLong && <p role="alert" className="text-sm text-destructive">{q('limit')}</p>}
+        {question && <div className="min-w-0 rounded-xl bg-muted px-3 py-2 text-sm">
+          <p className="truncate font-medium">{question.title}</p>
+          {question.quote && <blockquote className="mt-1 line-clamp-3 border-l-2 pl-2 text-muted-foreground [overflow-wrap:anywhere]">{question.quote}</blockquote>}
+          {!text.trim() && <div className="flex flex-wrap gap-2">{suggestions[question.kind].map(action =>
+            <button className="mt-2 rounded-lg border bg-card px-2 py-1 text-xs" type="button" key={action} disabled={busy}
+              onClick={() => { palette.edit(q(`${action}Prompt`)); area.current?.focus(); }}>{q(`${action}Label`)}</button>)}</div>}
+        </div>}
         <FileCards files={files} disabled={busy || files.progress !== null} />
         {palette.panel}
         {refs.panel}
@@ -2312,12 +2313,12 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
             {...palette.aria}
             {...refs.field}
             aria-description={palette.hint}
-            aria-label={placeholder}
-            placeholder={palette.hint ?? placeholder}
+            aria-label={question ? q(question.kind) : placeholder}
+            placeholder={palette.hint ?? (question ? q(question.kind) : placeholder)}
             className={cn('min-h-0 resize-none border-0 p-1 text-base shadow-none focus-visible:ring-0 md:text-sm', refs.overlay && 'text-transparent caret-foreground')}
             onChange={event => refs.change(event.target.value, event.target.selectionStart)}
             onPaste={(event) => {
-              if (!busy && event.clipboardData.files.length) {
+              if (!privateQuestion && !busy && event.clipboardData.files.length) {
                 event.preventDefault();
                 void files.add(event.clipboardData.files);
               }
@@ -2352,7 +2353,7 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
           />
         </div>
         <div className="flex items-center gap-0.5">
-          <AttachButton files={files} disabled={busy} />
+          {!privateQuestion && <AttachButton files={files} disabled={busy} />}
           {refs.button}
           {tools}
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-0.5">

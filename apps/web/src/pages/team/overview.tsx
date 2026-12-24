@@ -21,8 +21,8 @@ import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
 import { ArrowRight, Bot, CircleCheck, CircleDashed, CircleX, Clock, FileCheck, FileText, Gauge, MailWarning, Tag } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { toast } from 'sonner';
+import { Link } from 'react-router';
+import { useQuestion } from './page-handoff';
 import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
 
 import { Avatar } from '@/components/account';
@@ -42,7 +42,6 @@ import { cn, personName } from '@/lib/utils';
 import { ConnectDsh, DshConnected, Mark, useOwnDsh, type OwnDsh } from './connect-dsh';
 
 import { useTeam } from './layout';
-import { prefillNewSession } from './dsh-session';
 
 type Summary = Schemas['TeamSummary'];
 type HomeModel = Extract<TeamConfig, { kind: 'model' }>;
@@ -107,22 +106,19 @@ function Section({ title, note, more, action, children }: { title: string; note?
 }
 
 /**
- * One row per request, even when it is both the member's own and waiting for their next step. With none, its
- * shortcuts start a session in the team's workspace on the member's paired DSH, on DSH's own default preset.
+ * One row per request, even when it is both the member's own and waiting for their next step.
  */
 function StartWork({ base, dsh }: { base: string; dsh: OwnDsh }) {
-  const { team } = useTeam();
+  const { team, me } = useTeam();
   const t = useTranslations('team.overview.start');
-  const navigate = useNavigate();
+  const { open, retry, label } = useQuestion();
+  const askState = { teamId: team.id, me, question: { kind: 'general', title: label, context: '' } };
   const host = dsh.hosts?.find(h => h.online && h.pairings.some(p => p.current && p.status === 'confirmed'));
-  const pairing = host?.pairings.find(p => p.current && p.status === 'confirmed');
   const sessionPath = `${base}/my-dsh${host ? `/${encodeURIComponent(host.id)}` : ''}`;
   const hosted = useHomeAssistant();
-  const launch = (prompt: string) => {
-    if (!host || !pairing) return;
-    try { prefillNewSession(pairing.id, prompt); navigate(sessionPath); }
-    catch { toast.error(t('quick.failed')); }
-  };
+  const launch = (id: 'progress' | 'pending' | 'today') => open({
+    title: t(`quick.${id}.title`), initial: t(`quick.${id}.prompt`), kind: 'general', context: '',
+  });
   const tl = useTranslations('team.loops');
   const word = useTeamError();
   const format = useFormatter();
@@ -148,14 +144,15 @@ function StartWork({ base, dsh }: { base: string; dsh: OwnDsh }) {
     rows.set(id, { id, title: d.loop?.title || d.title, owner: d.loop?.owner, href: `${base}/loops/drafts/${encodeURIComponent(d.id)}`, status: tl(d.actor === 'agent' ? 'draft.byAgent' : 'draft.byYou'), StatusIcon: FileText, updatedAt: d.updatedAt, mine: !!old?.mine, waiting: true, draft: true });
   }
   const shown = [...rows.values()].sort((a, b) => Number(b.waiting) - Number(a.waiting) || Number(b.draft) - Number(a.draft) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 10);
-  return <Section title={t('title')} note={t('note')} action={hosted ? <Link to={`${base}/${navPath(hosted)}`} className="inline-flex items-center gap-2 text-sm leading-5 text-brand hover:underline"><hosted.icon className="size-4" aria-hidden />{t('askAssistant')}</Link> : <Link to={sessionPath} className="text-sm leading-5 text-brand hover:underline">{t('newSession')}</Link>}>
+  return <Section title={t('title')} note={t('note')} action={retry ? <Button variant="ghost" onClick={retry}>{t('retry')}</Button> : hosted ? <Link state={askState} to={`${base}/${navPath(hosted)}`} className="inline-flex items-center gap-2 text-sm leading-5 text-brand hover:underline"><hosted.icon className="size-4" aria-hidden />{t('askAssistant')}</Link> : <Link state={askState} to={sessionPath} className="text-sm leading-5 text-brand hover:underline">{t('newSession')}</Link>}>
     {!!error && <div className="flex flex-col items-start gap-2"><Failure message={word(error)} /><Button size="sm" variant="ghost" onClick={() => { void mine.reload(); void waiting.reload(); void drafts.reload(); }}>{t('retry')}</Button></div>}
-    {loaded && !error && shown.length === 0 ? <div className="@container flex flex-col gap-3">
-      <div className="grid gap-3 @lg:grid-cols-3">{(['progress', 'pending', 'today'] as const).map(id => <button key={id} type="button" disabled={!host} onClick={() => launch(t(`quick.${id}.prompt`))} className="group flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-4 text-left transition-colors enabled:hover:border-foreground/30 enabled:hover:bg-accent/40 disabled:opacity-50">
+    {loaded && !error && <div className="@container flex flex-col gap-3">
+      <div className="grid gap-3 @lg:grid-cols-3">{(['progress', 'pending', 'today'] as const).map(id => <button key={id} type="button" disabled={!!retry} onClick={() => launch(id)} className="group flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-4 text-left transition-colors enabled:hover:border-foreground/30 enabled:hover:bg-accent/40 disabled:opacity-50">
         <Bot className="size-4 text-muted-foreground" aria-hidden /><span className="text-sm font-medium">{t(`quick.${id}.title`)}</span><span className="text-xs leading-relaxed text-muted-foreground">{t(`quick.${id}.description`)}</span><ArrowRight className="mt-auto size-3.5 self-end text-muted-foreground" aria-hidden />
       </button>)}</div>
-      {!host && <p className="text-xs text-muted-foreground">{t('quick.connect')} <Link to={sessionPath} className="text-brand hover:underline">{t('quick.connectAction')}</Link></p>}
-    </div> : <div className="overflow-x-auto rounded-lg border">
+      {!retry && !host && !hosted && <p className="text-xs text-muted-foreground">{t('quick.connect')} <Link to={sessionPath} className="text-brand hover:underline">{t('quick.connectAction')}</Link></p>}
+    </div>}
+    {(!loaded || error || shown.length > 0) && <div className="overflow-x-auto rounded-lg border">
       <table className="w-full min-w-[32rem] text-left text-sm" aria-label={t('title')}>
         <thead className="border-b bg-muted/40 text-xs text-muted-foreground"><tr>
           <th scope="col" className="px-4 py-3 font-medium">{t('columns.title')}</th><th scope="col" className="px-4 py-3 font-medium">{t('columns.category')}</th><th scope="col" className="px-4 py-3 font-medium">{t('columns.status')}</th><th scope="col" className="px-4 py-3 text-right font-medium">{t('columns.updated')}</th>
