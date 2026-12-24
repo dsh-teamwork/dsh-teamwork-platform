@@ -84,10 +84,15 @@ func TestCLIToken(t *testing.T) {
 		// editor where it reviews them.
 		kb := "/api/teams/" + teamID + "/knowledge"
 		space := must(t, admin.post(kb+"/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
-		if p := must(t, cli.post(kb+"/proposals", map[string]any{"spaceId": space, "title": "Deploys", "text": "v1", "note": "new"}), 201); p["state"] != "accepted" || p["documentId"] == "" {
+		created := must(t, cli.post(kb+"/proposals", map[string]any{"spaceId": space, "title": "Deploys", "text": "v1", "note": "new"}), 201)
+		if p := created; p["state"] != "accepted" || p["documentId"] == "" {
 			t.Fatalf("direct: %v", p)
 		}
+		path := kb + "/documents/" + created["documentId"].(string)
+		refused(t, "move with rename", cli.send("PATCH", path, map[string]string{"title": "Moved", "folderId": ""}), 403, "cli_forbidden")
+		must(t, cli.send("PATCH", path, map[string]string{"title": "Release notes"}), 200)
 		must(t, admin.send("PATCH", kb+"/spaces/"+space, map[string]any{"edits": "review"}), 204)
+		refused(t, "rename in review space", cli.send("PATCH", path, map[string]string{"title": "Changed"}), 403, "knowledge_space_reviews")
 		if p := must(t, cli.post(kb+"/proposals", map[string]any{"spaceId": space, "title": "Rollbacks", "text": "v1", "note": "new"}), 201); p["state"] != "pending" || p["actor"] != "agent" {
 			t.Fatalf("review: %v", p)
 		}
@@ -116,6 +121,7 @@ func TestCLIToken(t *testing.T) {
 		opens := map[string]bool{
 			"GET /configs": true, "GET /teams": true, "GET /teams/{teamId}/knowledge": true, "GET /teams/{teamId}/knowledge/search": true,
 			"GET /teams/{teamId}/knowledge/documents/{id}": true, "GET /teams/{teamId}/knowledge/documents/{id}/attachments/{name}": true,
+			"PATCH /teams/{teamId}/knowledge/documents/{id}":          true,
 			"POST /teams/{teamId}/knowledge/documents/{id}/proposals": true, "POST /teams/{teamId}/knowledge/proposals": true,
 			"GET /teams/{teamId}/artifacts": true, "GET /teams/{teamId}/artifacts/{id}": true,
 			"POST /teams/{teamId}/artifacts": true, "POST /teams/{teamId}/artifacts/{id}/versions": true,

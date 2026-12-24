@@ -47,9 +47,10 @@ func (s *Service) now() time.Time {
 // computer token reaches. Origin is where the request came from, recorded on
 // what it changes (ADR 0090).
 type Caller struct {
-	UserID string
-	TeamID string
-	Origin origin.Origin
+	ExternalAgent bool // Scoped CLI or MCP grant (ADR 0128).
+	UserID        string
+	TeamID        string
+	Origin        origin.Origin
 }
 
 // acts says whether the caller may do more in sp than read and propose its

@@ -17,7 +17,7 @@ import (
 // its agents' changes reads (ADR 0090).
 func (s *Server) knowledgeCaller(r *http.Request, c *caller) (knowledge.Caller, error) {
 	o, err := s.origin(r, c)
-	return knowledge.Caller{UserID: c.user.ID, TeamID: c.team, Origin: o}, err
+	return knowledge.Caller{ExternalAgent: c.cli, UserID: c.user.ID, TeamID: c.team, Origin: o}, err
 }
 
 // decodeText reads a JSON body that carries a document's text, which may be
@@ -147,6 +147,15 @@ func (s *Server) knowledgeRoutes(get, post func(string, handler), write func(str
 		var in knowledge.DocumentPatch
 		if err := decode(r, &in); err != nil {
 			return nil, err
+		}
+		// The shared PATCH also serves moves, outside the CLI and MCP grant.
+		if c.ExternalAgent && in.FolderID != nil {
+			return nil, wire.E(http.StatusForbidden, wire.CLIForbidden)
+		}
+		if c.ExternalAgent && in.Title == nil {
+			var issues wire.Issues
+			issues.Add("A document title is required", "title")
+			return nil, issues.Err()
 		}
 		return k.Patch(r.Context(), c, team(r), id(r), in)
 	})(s))

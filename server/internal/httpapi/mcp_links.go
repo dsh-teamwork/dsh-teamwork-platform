@@ -57,7 +57,7 @@ func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) 
 		obj["url"] = knowledge
 		items(obj["results"], func(row map[string]any) { row["teamId"] = obj["teamId"] })
 		linkList("results", knowledge)
-	case "knowledge_read":
+	case "knowledge_read", "knowledge_update_metadata":
 		link := knowledge + "/" + id(obj)
 		if v, ok := args["version"].(json.Number); ok {
 			link += "?version=" + url.QueryEscape(v.String())

@@ -433,7 +433,15 @@ func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string
 	}
 	entry := activity.Entry{Subject: teamactivity.SubjectDocument, SubjectID: d.ID, SpaceID: d.SpaceID, Title: title}
 	err = s.inTx(ctx, func(tx *ent.Tx) error {
-		n, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.DeletedAtIsNil()).SetTitle(title).SetFolderID(folder).Save(ctx)
+		update := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.DeletedAtIsNil())
+		// A rename must not undo a concurrent move, or a move a rename.
+		if in.Title != nil {
+			update.SetTitle(title)
+		}
+		if in.FolderID != nil {
+			update.SetFolderID(folder)
+		}
+		n, err := update.Save(ctx)
 		if err != nil {
 			return err
 		}
