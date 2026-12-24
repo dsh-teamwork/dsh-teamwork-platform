@@ -406,18 +406,18 @@ function SampleStage({ back }: { back: string }) {
   const format = useFormatter();
   const [now] = useState(() => Date.now());
   return (
-    <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 md:px-4">
-        <Link to={back} className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
+    <div className="@container flex min-h-dvh min-w-0 flex-1 flex-col">
+      <header className="flex items-center gap-1 border-b px-2 py-2.5 whitespace-nowrap @3xl:gap-2 @3xl:px-4">
+        <Link to={back} aria-label={ta('title')} title={ta('title')} className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />
-          {ta('title')}
+          <span className="hidden @3xl:inline">{ta('title')}</span>
         </Link>
-        <span className="h-5 w-px bg-border" aria-hidden />
-        <h1 className="min-w-0 truncate px-1 text-base font-semibold">{t('sample.title')}</h1>
+        <span className="hidden h-5 w-px shrink-0 bg-border @3xl:block" aria-hidden />
+        <h1 title={t('sample.title')} className="flex-1 truncate px-1 text-base font-semibold">{t('sample.title')}</h1>
         <span className="rounded-full bg-foreground px-2 py-0.5 text-xs text-background">{t('sampleBadge')}</span>
-        <div className="ml-auto">
+        <div className="shrink-0">
           <Button asChild size="sm">
-            <Link to={`/teams/${team.id}/my-dsh`}><MessageSquare className="size-4" aria-hidden />{t('newSession')}</Link>
+            <Link to={`/teams/${team.id}/my-dsh`} aria-label={t('newSession')} title={t('newSession')}><MessageSquare className="size-4" aria-hidden /><span className="hidden @lg:inline">{t('newSession')}</span></Link>
           </Button>
         </div>
       </header>

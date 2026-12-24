@@ -87,9 +87,9 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   }
 
   const backLink = (
-    <Link to={back} className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
+    <Link to={back} aria-label={t('title')} title={t('title')} className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
       <ArrowLeft className="size-4" aria-hidden />
-      {t('title')}
+      <span className="hidden @5xl:inline">{t('title')}</span>
     </Link>
   );
   if (error) {
@@ -143,23 +143,21 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
     ? `${t('shareDialog.members.label')} · ${artifact.members.length}`
     : t(`shareDialog.${artifact.sharing}.label`);
   return (
-    <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-      <header className="relative flex flex-wrap items-center gap-2 border-b py-2.5 pr-12 pl-3 md:pr-14 md:pl-4">
+    <div className="@container flex min-h-dvh min-w-0 flex-1 flex-col">
+      <header className="flex items-center gap-1 border-b px-2 py-2.5 whitespace-nowrap @3xl:gap-2 @3xl:px-4">
         {backLink}
-        <span className="h-5 w-px bg-border" aria-hidden />
+        <span className="hidden h-5 w-px shrink-0 bg-border @5xl:block" aria-hidden />
         {live && artifact.access === 'owner' ? (
           <TitleEditor
             title={artifact.title}
             onSave={(title) => act(() => api(base, { method: 'PATCH', body: { title } }))}
           />
         ) : (
-          <h1 className="min-w-0 truncate px-1 text-base font-semibold">{artifact.title}</h1>
+          <h1 title={artifact.title} className="flex-1 truncate px-1 text-base font-semibold">{artifact.title}</h1>
         )}
         {!live && <ArchivedBadge />}
-        <span className="text-sm text-muted-foreground">
-          {shown === artifact.currentVersion ? t('latest', { n: shown }) : t('versionN', { n: shown })}
-        </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        {shown !== artifact.currentVersion && <span className="text-sm text-muted-foreground">{t('versionN', { n: shown })}</span>}
+        <div className="ml-auto flex shrink-0 items-center gap-1 @3xl:gap-2 @max-3xl:[&>button]:size-8 @max-3xl:[&>button]:px-0">
           {edition.header ? <edition.header teamId={team.id} artifact={artifact} version={shown} openTab={showTab} />
             : live && <ArtifactActions teamId={team.id} id={artifact.id} version={shown} title={artifact.title} />}
           {live && manages && (
@@ -173,15 +171,15 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
               aria-label={`${artifact.access === 'owner' ? t('share') : t('restrict')}: ${sharingNow}`}
             >
               <SharingIcon className="size-4" aria-hidden />
-              {sharingNow}
-              <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
+              <span className="hidden @5xl:inline">{sharingNow}</span>
+              <ChevronDown className="hidden size-3.5 text-muted-foreground @5xl:block" aria-hidden />
             </Button>
           )}
           <Button variant="ghost" size="sm" aria-pressed={rail} aria-label={rail ? t('hideRail') : t('showRail')} title={rail ? t('hideRail') : t('showRail')} onClick={() => setRail(!rail)}>
             {rail ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRightOpen className="size-4" aria-hidden />}
           </Button>
         </div>
-        <ActionMenu label={t('moreActions')} items={items} className="absolute top-2.5 right-3 size-8 md:right-4" />
+        <ActionMenu label={t('moreActions')} items={items} className="size-8 shrink-0" />
       </header>
       {!live && (
         <div className="px-4 pt-3 md:px-6">
@@ -313,16 +311,16 @@ function TitleEditor({ title, onSave }: { title: string; onSave: (title: string)
   };
   if (draft === null) {
     return (
-      <h1 className="min-w-0 text-base font-semibold">
+      <h1 className="min-w-0 flex-1 text-base font-semibold">
         <button
           type="button"
-          title={t('rename')}
+          title={t('renameTitle', { title })}
           aria-label={t('renameTitle', { title })}
           onClick={() => {
             keep.current = true;
             setDraft(title);
           }}
-          className="max-w-full truncate rounded-md px-1 py-0.5 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="block max-w-full truncate rounded-md px-1 py-0.5 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {title}
         </button>

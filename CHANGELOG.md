@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Refresh the MCP tool list after updating the server.
 - **Refs:** [ADR 0128](docs/adr/0128-document-titles-for-external-agents.md)
 
+## 2026-12-23 — Compact artifact and loop headers
+
+- **What:** Artifact and sample titles fit beside their actions, with icon buttons on narrow screens. Only older versions show a version label in the header. Loop titles leave room for the status, with deadlines beside the owner.
+- **Why:** Long titles no longer push actions onto another row or run off the screen.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** Web artifact and loop detail pages
+
 ## 2026-12-23 — Single-line web document header
 
 - **What:** Long titles now shorten to fit beside the actions. Version, update time and origin remain in the details and history instead of repeating in the header.

@@ -47,8 +47,8 @@ export function ArtifactActions({ teamId, id, version, title }: { teamId: string
   const t = useTranslations('team.loops');
   const subject: ArtifactSubject = { type: 'artifact', id, version };
   return <>
-    <Button variant="outline" size="sm" onClick={() => ask(subject)}><Sparkles aria-hidden />{label}</Button>
-    <Button variant="outline" size="sm" onClick={() => start(subject)}><MessageSquare aria-hidden />{t('startLoop')}</Button>
+    <Button variant="outline" size="sm" title={label} aria-label={label} onClick={() => ask(subject)}><Sparkles aria-hidden /><span className="hidden @3xl:inline">{label}</span></Button>
+    <Button variant="outline" size="sm" title={t('startLoop')} aria-label={t('startLoop')} onClick={() => start(subject)}><MessageSquare aria-hidden /><span className="hidden @3xl:inline">{t('startLoop')}</span></Button>
   </>;
 }
 
@@ -754,12 +754,13 @@ function LoopView({ id }: { id: string }) {
     <>
       <BackLink to={base} />
       <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{l.title}</h1>{l.archived && <ArchivedBadge />}
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <h1 title={l.title} className="truncate text-2xl font-semibold tracking-tight">{l.title}</h1>
           <StateBadge state={l.state} />
-          {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {l.archived && <ArchivedBadge />}
+          {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
           {t('line', { kind: t(`kind.${l.kind}`), owner: personName(l.owner) })}
           {l.progress.total > 0 && ` · ${t('progress', l.progress)}`}
         </p>
