@@ -25,8 +25,6 @@ import {
   type EditionSecurity,
   replacing,
   setEditionArtifacts,
-  setEditionPageAssistant,
-  setEditionLoopAsk,
   setEditionCommunity,
   setEditionModels,
   setEditionSecurity,
@@ -141,11 +139,9 @@ export interface WebExtension {
   community?: (locale: Locale) => EditionCommunity;
   /** What it adds to an artifact's frame, the stage's rail and its header (`EditionArtifacts`). */
   artifacts?: EditionArtifacts;
-  usePageAssistant?: Parameters<typeof setEditionPageAssistant>[0];
-  loopAsk?: Parameters<typeof setEditionLoopAsk>[0];
 }
 
-export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, teamNotice, teamsFilter, security, community, artifacts, usePageAssistant, loopAsk }: WebExtension = {}) {
+export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, teamNotice, teamsFilter, security, community, artifacts }: WebExtension = {}) {
   const locale = currentLocale();
   document.documentElement.lang = locale;
   void startAnalytics();
@@ -158,8 +154,6 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
   setEditionSecurity(security);
   setEditionCommunity(community);
   setEditionArtifacts(artifacts);
-  setEditionPageAssistant(usePageAssistant);
-  setEditionLoopAsk(loopAsk);
   window.addEventListener('vite:preloadError', reloadOnStaleChunk);
 
   // Workspace, for everyone in the team; Team management, for its admin, who alone

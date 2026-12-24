@@ -21,21 +21,24 @@ export function SpaceAsk({ teamId, id, title }: { teamId: string; id: string; ti
 }
 
 export function Actions({ act, label, toggle, open, selected, compact, archived }: {
-  act: (type: 'ask' | 'loop') => void; label: string; toggle?: () => void; open?: boolean; selected?: Quote; compact?: boolean; archived?: boolean;
+  act: (type: 'ask' | 'loop' | 'explain' | 'example') => void; label: string; toggle?: () => void; open?: boolean; selected?: Quote; compact?: boolean; archived?: boolean;
 }) {
   const t = useTranslations(words);
+  const q = useTranslations('questions');
   const side = useTranslations('team.artifacts');
   const toggleLabel = side(open ? 'hideRail' : 'showRail');
   const buttons = <>
     {!archived && <>
     <Button size="sm" variant={compact || selected ? 'ghost' : 'outline'} title={label} aria-label={label} onClick={() => act('ask')}><Sparkles aria-hidden />{!compact && <span className={selected ? '' : 'hidden @2xl:inline'}>{label}</span>}</Button>
+    {(selected || compact) && (['explain', 'example'] as const).map(action =>
+      <Button key={action} size="sm" variant="ghost" onClick={() => act(action)}>{q(`${action}Label`)}</Button>)}
     <Button size="sm" variant={compact || selected ? 'ghost' : 'outline'} title={t('loop')} aria-label={t('loop')} onClick={() => act('loop')}><LoopsIcon className="size-4" aria-hidden />{!compact && <span className={selected ? '' : 'hidden @2xl:inline'}>{t('loop')}</span>}</Button>
     </>}
     {toggle && <Button size="icon" className="size-8" variant="ghost" aria-pressed={open} aria-label={toggleLabel} title={toggleLabel} onClick={toggle}>{open ? <PanelRightClose aria-hidden /> : <PanelRightOpen aria-hidden />}</Button>}
   </>;
   if (!selected) return buttons;
-  return createPortal(<div onMouseDown={e => e.preventDefault()} className="fixed z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
-    style={{ top: Math.min(innerHeight - 50, selected.top + 6), left: innerWidth < 360 ? innerWidth / 2 : Math.max(172, Math.min(innerWidth - 172, selected.left)) }}>
+  return createPortal(<div onMouseDown={e => e.preventDefault()} className="fixed z-50 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+    style={{ top: Math.min(innerHeight - 96, selected.top + 6), left: innerWidth < 560 ? innerWidth / 2 : Math.max(272, Math.min(innerWidth - 272, selected.left)) }}>
     {selected.quote.length > 500 ? <span className="px-2 text-sm">{t('shorten')}</span> : buttons}
   </div>, document.body);
 }

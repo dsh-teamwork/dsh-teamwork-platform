@@ -216,6 +216,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   const [rail, setRail] = useState<Rail | null>(selected ? 'related' : params.has('history') || compare > 0 ? 'details' : null);
   const [placed, setPlaced] = useState(true);
   const [quote, setQuote] = useState<Quote | null>(null);
+  const questions = useTranslations('questions');
   const { ask, label: askLabel } = usePageAsk(team.id, doc?.title ?? '');
   const startLoop = useStartArtifactLoop(team.id);
   const list = usePageLoops(team.id, documentId, selected, rail === 'related', 'document');
@@ -627,7 +628,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   const top = (editing ? readProperties(editing.frontMatter) : properties) ?? NO_PROPERTIES;
   const ours = !!editing && doc.canEdit;
   const source: DocumentSubject = { type: 'document', id: doc.id, version: doc.version };
-  const collaborate = (type: 'ask' | 'loop', selection?: Quote | null) => {
+  const collaborate = (type: 'ask' | 'loop' | 'explain' | 'example', selection?: Quote | null) => {
     if (editing && (status !== 'saved' || editing.base !== doc.version || dirty())) return toast.error(collaboration('save'));
     if (selection === null) return toast.error(collaboration('lost'));
     if (selection && selection.quote.length > 500) return toast.error(collaboration('shorten'));
@@ -635,7 +636,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     window.getSelection()?.removeAllRanges();
     setQuote(null);
     if (type === 'loop') return startLoop(subject);
-    ask(subject);
+    ask(subject, type === 'ask' ? undefined : questions(`${type}Prompt`));
   };
   const look = coverLook(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null));
   const coverEdit = { cover: top.cover, onCover: (cover: string) => setProperty({ cover }), onUpload: (file: File) => void coverUpload.attach([file], false), uploading: coverUpload.busy };

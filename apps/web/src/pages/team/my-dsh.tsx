@@ -93,7 +93,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
     } catch {
       // A browser that keeps nothing opens the first online.
     }
-    const ready = state?.prompt ? hosts.filter(h => h.online && h.pairings.some(p => p.current && p.status === 'confirmed')) : [];
+    const ready = state?.question ? hosts.filter(h => h.online && h.pairings.some(p => p.current && p.status === 'confirmed')) : [];
     const choices = ready.length ? ready : hosts;
     const pick = choices.find((h) => h.id === last) ?? choices.find((h) => h.online) ?? choices[0]!;
     navigate(`${base}/${pick.id}${search}`, { replace: true, state });
@@ -250,9 +250,9 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
           notice={failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
           sessions={sessions}
           tasks={`${base}/${host.id}/tasks`}
-          started={(id, path) => {
+          started={(id, path, detached) => {
             if (path) setEvidence(old => old.key === evidenceKey ? {...old,created:{id,path}} : old);
-            void reload(true); navigate(`${base}/${host.id}/${id}`, { state: location.state });
+            void reload(true); navigate(`${base}/${host.id}/${id}`, { state: detached ? null : location.state });
           }}
         /></PageConfigurationContext.Provider>
       ) : (

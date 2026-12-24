@@ -20,11 +20,11 @@ the spaces its member may read, and cites the document its answer rests on.
 - A folder's menu opens it as a table: each document with its owner,
   status, tags and summary, to filter and sort.
 
-![A space with its description, folders, documents and Ask my DSH action](/docs-media/en/knowledge-space.webp)
+![A space with its description, folders, documents and Ask DSH action](/docs-media/en/knowledge-space.webp)
 
 ## Write and edit
 
-![Ask my DSH and Start a loop in the document header](/docs-media/en/knowledge-editor.webp)
+![Ask DSH and Start a loop in the document header](/docs-media/en/knowledge-editor.webp)
 
 If you edit the space, a document opens ready to write in: click into the
 text. **New document** in a space starts one, from one of its templates when the
@@ -70,12 +70,12 @@ screen to compare with theirs.
 
 The sidebar starts closed. The outline stays with the document as you scroll and hides when you open **Details** or **Related loops**.
 
-Choose **Ask my DSH** in a space to ask “Where is the refund policy?”
+Choose **Ask assistant** or **Ask DSH** in a space to ask “Where is the refund policy?”
 To check a particular clause, open the document and ask about the whole
 version or select up to 500 characters of saved text first.
 
-- **Ask my DSH:** open a draft in your own DSH. Check the question, version
-  and quote before sending. Teams with Cloud DSH see **Ask AI assistant** instead. This opens the assistant with an unsent draft. Neither option notifies teammates or starts a loop.
+- **Ask DSH:** open a draft in your own DSH. Check the question, version
+  and quote before sending. Teams with an available assistant see **Ask assistant** instead. This opens the assistant with an unsent draft. Neither option notifies teammates or starts a loop.
 - **Start a loop:** check the title, quote and recipients. The space owner is
   suggested unless that's you; in that case choose a teammate. Preview and
   confirm to send. Discuss it in the [loop](/docs/loops). Changing the document
