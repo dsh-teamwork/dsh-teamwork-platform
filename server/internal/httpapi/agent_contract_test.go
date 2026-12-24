@@ -12,9 +12,9 @@ import (
 )
 
 type agentOperation struct {
-	Native, Task, CLI, MCP, Access, Feature string
-	Web, Mobile, Panel                      string
-	NativeRoutes, Routes, Result            []string
+	Native, Task, CLI, MCP, Assistant, Access, Feature string
+	Web, Mobile, Panel                                 string
+	NativeRoutes, Routes, Result                       []string
 }
 
 func (op agentOperation) agentVisible() bool {
@@ -80,14 +80,14 @@ func TestAgentContract(t *testing.T) {
 	referenced := map[string]bool{}
 	for id, op := range c.Operations {
 		active := false
-		for surface, value := range map[string]string{"native": op.Native, "task": op.Task, "cli": op.CLI, "mcp": op.MCP, "web": op.Web, "mobile": op.Mobile, "panel": op.Panel} {
+		for surface, value := range map[string]string{"native": op.Native, "task": op.Task, "cli": op.CLI, "mcp": op.MCP, "web": op.Web, "mobile": op.Mobile, "panel": op.Panel, "assistant": op.Assistant} {
 			if value == "" || strings.HasPrefix(value, "-") && strings.TrimSpace(c.Reasons[value]) == "" {
 				t.Errorf("%s: declare %s or a documented exclusion in api/agent-operations.json", id, surface)
 			}
 			active = active || !strings.HasPrefix(value, "-")
 		}
 		local := op.Access == "local"
-		if !op.agentVisible() && (op.Native != "-human" || op.Task != "-human" || op.CLI != "-human" || op.MCP != "-human") {
+		if !op.agentVisible() && (op.Native != "-human" || op.Task != "-human" || op.CLI != "-human" || op.MCP != "-human" || op.Assistant != "-human") {
 			t.Errorf("%s: use -human for member-only operations", id)
 		}
 		if !active || !slices.Contains([]string{"read", "write", "local"}, op.Access) || len(op.Result) == 0 || local != (len(op.Routes) == 0) {
@@ -144,7 +144,7 @@ func TestAgentContract(t *testing.T) {
 			route := method + " " + path
 			if _, found := wire[route]; !found {
 				if strings.TrimSpace(c.ServiceOnly[route]) == "" {
-					t.Errorf("classify %s for all seven clients in api/agent-operations.json", route)
+					t.Errorf("classify %s for all clients in api/agent-operations.json", route)
 				}
 				delete(c.ServiceOnly, route)
 				wire[route] = agentSignature(operation)

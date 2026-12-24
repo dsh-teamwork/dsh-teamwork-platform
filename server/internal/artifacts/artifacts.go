@@ -11,6 +11,7 @@ import (
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/agentops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -25,9 +26,9 @@ import (
 
 // Limits (docs/tech/artifacts.md, "Object storage").
 const (
-	MaxVersionSize = 64 << 20
-	MaxFiles       = 255
-	MaxFileSize    = 32 << 20
+	MaxVersionSize = agentops.MaxVersionSize
+	MaxFiles       = agentops.MaxFiles
+	MaxFileSize    = agentops.MaxFileSize
 )
 
 // TeamQuota is the most a team's distinct artifact files may hold; a variable so

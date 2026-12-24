@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-24 — Share Teamwork request builders
+
+- **What:** Classify the assistant in the operation inventory and share request builders for knowledge, artifacts, page records and loops.
+- **Why:** Keep the same wire behavior across in-process clients.
+- **Breaking:** None.
+- **Upgrade:** Use the matching operation inventory and server package.
+- **Refs:** `docs/tech/harness-access.md`.
+
 ## 2026-12-24 — Normalize Teamwork operation names
 
 - **What:** Align names across seven clients, with distinct tools for artifact creation and updates, dictionary and record reads, and request and reply drafts.

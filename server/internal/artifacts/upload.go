@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/agentops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"io"
 	"log/slog"
@@ -12,8 +13,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"os"
-	"path"
-	"regexp"
+
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -52,35 +52,7 @@ type Published struct {
 // entries are each kind's one required file; an svg artifact is that file alone.
 var entries = map[string]string{"html": "index.html", "svg": "index.svg"}
 
-// types is every extension an artifact may hold and the type it is served as.
-// Anything else is refused: an artifact is an artifact, not a file share.
-var types = map[string]string{
-	".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8",
-	".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
-	".json": "application/json", ".map": "application/json",
-	".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".csv": "text/csv; charset=utf-8",
-	".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-	".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif", ".ico": "image/x-icon",
-	".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf",
-	".mp3": "audio/mpeg", ".wav": "audio/wav", ".mp4": "video/mp4", ".webm": "video/webm",
-	".wasm": "application/wasm",
-}
-
-var segment = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]*$`)
-
-// validPath is a relative, slash-separated path of plain names: no empty,
-// "." or ".." segment, and no hidden file.
-func validPath(p string) bool {
-	if p == "" || len(p) > 255 {
-		return false
-	}
-	for _, s := range strings.Split(p, "/") {
-		if !segment.MatchString(s) {
-			return false
-		}
-	}
-	return true
-}
+func validPath(name string) bool { return agentops.ValidArtifactPath(name) }
 
 // pending is one uploaded file, read into a temporary file and hashed.
 type pending struct {
@@ -152,7 +124,7 @@ func read(r *http.Request) (*upload, error) {
 			}
 			continue
 		}
-		ct, ok := types[strings.ToLower(path.Ext(name))]
+		ct, ok := agentops.ArtifactType(name)
 		if !validPath(name) || !ok || seen[name] {
 			u.close()
 			return nil, invalid("A file's path or type is not allowed: "+name, "files", name)

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/agentops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -419,6 +420,10 @@ func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string
 	if err := a.editor(c); err != nil {
 		return Document{}, err
 	}
+	expected := agentops.ExpectedRevision(ctx)
+	if expected != "" && expected != revision(d) {
+		return Document{}, stale()
+	}
 	title, folder := d.Title, d.FolderID
 	if in.Title != nil {
 		if title, err = name(*in.Title, 120, "title"); err != nil {
@@ -434,6 +439,9 @@ func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string
 	entry := activity.Entry{Subject: teamactivity.SubjectDocument, SubjectID: d.ID, SpaceID: d.SpaceID, Title: title}
 	err = s.inTx(ctx, func(tx *ent.Tx) error {
 		update := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.DeletedAtIsNil())
+		if expected != "" {
+			update.Where(knowledgedocument.Title(d.Title), knowledgedocument.CurrentVersion(d.CurrentVersion), knowledgedocument.FolderID(d.FolderID), knowledgedocument.UpdatedAt(d.UpdatedAt))
+		}
 		// A rename must not undo a concurrent move, or a move a rename.
 		if in.Title != nil {
 			update.SetTitle(title)
@@ -444,6 +452,9 @@ func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string
 		n, err := update.Save(ctx)
 		if err != nil {
 			return err
+		}
+		if n == 0 && expected != "" {
+			return stale()
 		}
 		if n == 0 {
 			return notFound()

@@ -33,6 +33,10 @@ const CJK = /[぀-ヿ㐀-䶿一-鿿豈-﫿가-힣ᄀ-ᇿㄱ-ㆎ]/;
 
 const ALLOWED = [
   {
+    match: (f) => /^(?:[^/]+\/)?server\/assistant\/bundled\/teamwork-(?:slides|research)\/template\/index\.html$/.test(f),
+    why: 'These two standalone product templates embed translated controls, report labels and language-specific number patterns for readers.',
+  },
+  {
     match: (f) => f === 'README.zh-CN.md',
     why: 'The requested Simplified Chinese getting-started guide is user-facing product documentation; developer documentation remains English.',
   },
