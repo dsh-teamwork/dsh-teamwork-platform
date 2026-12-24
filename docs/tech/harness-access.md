@@ -528,8 +528,14 @@ DSH.
 
 ## How done is verified
 
-`api/agent-operations.json` relates the four agent interfaces to the console,
-mobile services and plugin panel. A negative entry names an exclusion, not
+`api/agent-operations.json` maps shared operations to native tools, tasks, CLI,
+MCP, the console, mobile services, plugin panel and the team assistant.
+The assistant column lists space-separated tool names or a reason for exclusion.
+A suffix such as `loops.reply` selects the action on an aggregate tool.
+One operation may have multiple projections and one tool can support several
+operations. The server package `agentops` builds requests and resolves draft
+recipients. Clients supply the authorized team path, scope and credentials,
+validate their own arguments and present their own results. A negative entry names an exclusion, not
 a permission check. The server still authorizes every request. Saving a draft
 is distinct from sending it, as is proposing a document from writing it directly.
 The agent guide describes only agent actions. OpenAPI supplies the public wire
