@@ -30,8 +30,8 @@ var mcpVersions = []string{"2025-06-18", "2025-11-25"}
 const maxMCPBody = 16 << 20
 
 const mcpInstructions = "DSH Teamwork is a team's shared space: its knowledge base, the artifacts its members publish, and loops, " +
-	"the requests members send each other. Call list_teams first: every other tool takes a teamId. " +
-	"Use get_team to check the selected team. " + agentPolicy + " " +
+	"the requests members send each other. Call team_list first: every other tool takes a teamId. " +
+	"Use team_status for access and team_members for handles. " + agentPolicy + " " +
 	"Propose knowledge text changes. Renaming is immediate and requires direct editing rights. " +
 	"A loop is only ever drafted here; its person reads and sends it."
 
@@ -180,7 +180,7 @@ func (s *Server) runTool(mux *http.ServeMux, r *http.Request, t mcpTool, args ma
 			}
 		}
 	}
-	if recipients, supplied := args["to"]; t.name == "loop_save_draft" && supplied {
+	if recipients, supplied := args["to"]; t.name == "loop_draft_request" && supplied {
 		team, err := toolArgs(args).team()
 		if err != nil {
 			return toolText(err.Error(), true)
@@ -261,7 +261,7 @@ func draftRecipients(body []byte, raw any) ([]string, error) {
 		handle, _ := value.(string)
 		key := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(handle), "@"))
 		if key == "" || ids[key] == "" {
-			return nil, fmt.Errorf("to[%d]: use a unique member handle from get_team", i)
+			return nil, fmt.Errorf("to[%d]: use a unique member handle from team_members", i)
 		}
 		to = append(to, ids[key])
 	}
@@ -356,21 +356,30 @@ func textProp(description string) map[string]any {
 	return map[string]any{"type": "string", "description": description}
 }
 
-var teamID = textProp("The team's id, from list_teams.")
+var teamID = textProp("The team's id, from team_list.")
 var pageCursor = map[string]any{"type": "string", "minLength": 1, "maxLength": 64, "description": "Use the previous next with the same team and query. Omit on the first page; stop when next is empty."}
 
 // mcpTools are the tools, each one route of cliRoutes but the skills',
 // which move archives a chat client has no use for.
 var mcpTools = []mcpTool{
 	{
-		name: "list_teams", title: "List teams",
+		name: "team_list", title: "List teams",
 		description: "The teams this connection reaches, with their ids.",
 		props:       map[string]any{},
 		build:       func(toolArgs) (toolCall, error) { return getCall("/api/teams"), nil },
 	},
 	{
-		name: "get_team", title: "Get a team",
-		description: "Team edition, access (read or write), enabled capabilities, member role and handles for drafts. cloudDsh means the team is admitted, not that a computer is running. assistant and webSearch are team features, not additional MCP tools.",
+		name: "team_status", title: "Check team status",
+		description: "Team edition, access (read or write), enabled capabilities, and member role. cloudDsh means the team is admitted, not that a computer is running. assistant and webSearch are team features, not additional MCP tools.",
+		props:       map[string]any{"teamId": teamID}, required: []string{"teamId"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			return getCall(t), err
+		},
+	},
+	{
+		name: "team_members", title: "List team members",
+		description: "Team members, roles and handles for draft recipients.",
 		props:       map[string]any{"teamId": teamID}, required: []string{"teamId"},
 		build: func(a toolArgs) (toolCall, error) {
 			t, err := a.team()
@@ -424,7 +433,7 @@ var mcpTools = []mcpTool{
 	},
 	{
 		name: "knowledge_rename", title: "Rename a knowledge document", write: true,
-		description: "Change only the document title immediately. Requires an editor in a space allowing direct agent edits. For the icon, use knowledge_propose_change with YAML front matter.",
+		description: "Change only the document title immediately. Requires an editor in a space allowing direct agent edits. For the icon, use knowledge_update with YAML front matter.",
 		props:       map[string]any{"teamId": teamID, "documentId": textProp("The document's id."), "title": map[string]any{"type": "string", "minLength": 1, "maxLength": 120, "description": "New document title."}},
 		required:    []string{"teamId", "documentId", "title"},
 		build: func(a toolArgs) (toolCall, error) {
@@ -444,7 +453,7 @@ var mcpTools = []mcpTool{
 		},
 	},
 	{
-		name: "knowledge_propose_change", title: "Propose a change to a document", write: true,
+		name: "knowledge_update", title: "Propose a change to a document", write: true,
 		description: "Propose new text for a document, from the version you read. An editor may need to accept it before it applies.",
 		props: map[string]any{"teamId": teamID, "documentId": textProp("The document's id."),
 			"baseVersion": map[string]any{"type": "integer", "minimum": 1, "description": "The version the new text was written from."},
@@ -470,7 +479,7 @@ var mcpTools = []mcpTool{
 		},
 	},
 	{
-		name: "knowledge_propose_document", title: "Propose a new document", write: true,
+		name: "knowledge_create", title: "Propose a new document", write: true,
 		description: "Propose a new document in a space, in the folder the path names. An editor may need to accept it.",
 		props: map[string]any{"teamId": teamID, "spaceId": textProp("The space's id, from knowledge_tree."),
 			"folders":    map[string]any{"type": "array", "maxItems": 32, "items": map[string]any{"type": "string", "minLength": 1, "maxLength": 80}, "description": "Folder names from the space's root; empty for the root."},
@@ -531,24 +540,7 @@ var mcpTools = []mcpTool{
 			return getCall(t + "/artifacts/" + id), err
 		},
 	},
-	{
-		name: "artifact_publish", title: "Publish an artifact", write: true,
-		description: "Publish an HTML page (index.html and the files it loads) or an SVG picture (index.svg) to the team, " +
-			"or a new version of one when artifactId is given.",
-		props: map[string]any{"teamId": teamID, "artifactId": textProp("To publish a new version of this artifact; left out for a new one."),
-			"title": textProp("Its title."), "kind": map[string]any{"type": "string", "enum": []string{"html", "svg"}},
-			"note":        textProp("What this version changes."),
-			"baseVersion": map[string]any{"type": "integer", "minimum": 1, "description": "For a new version, the version it was made from."},
-			"files": map[string]any{"type": "array", "minItems": 1, "items": map[string]any{
-				"type": "object", "required": []string{"path", "content"}, "additionalProperties": false,
-				"properties": map[string]any{
-					"path":     textProp("Its path in the artifact, such as index.html or img/chart.png."),
-					"content":  textProp("Its content: text, or base64 when encoding is base64."),
-					"encoding": map[string]any{"type": "string", "enum": []string{"text", "base64"}},
-				}}}},
-		required: []string{"teamId", "title", "kind", "files"},
-		build:    buildArtifactUpload,
-	},
+	artifactUploadTool(false), artifactUploadTool(true),
 	{
 		name: "loop_list", title: "List loops",
 		description: "The member's loops in the team: waiting on them, theirs, done or archived.",
@@ -578,7 +570,7 @@ var mcpTools = []mcpTool{
 		},
 	},
 	{
-		name: "loop_drafts", title: "List loop drafts",
+		name: "loop_draft_list", title: "List loop drafts",
 		description: "The member's drafts in the team, waiting for them to read and send.",
 		props:       map[string]any{"teamId": teamID}, required: []string{"teamId"},
 		build: func(a toolArgs) (toolCall, error) {
@@ -587,45 +579,28 @@ var mcpTools = []mcpTool{
 		},
 	},
 	{
-		name: "loop_save_draft", title: "Draft a loop", write: true,
-		description: "Keep a draft for the member to send: a new loop to members (by handle) or the whole team, or, with loopId, a reply. " +
+		name: "loop_draft_request", title: "Draft a loop", write: true,
+		description: "Keep a draft for the member to send: a new loop to members (by handle) or the whole team. " +
 			"With draftId, replaces that draft's text. Nothing is sent.",
 		props: map[string]any{"teamId": teamID,
-			"draftId": textProp("A draft of the member's to replace."), "loopId": textProp("The loop a reply answers."),
-			"kind":  map[string]any{"type": "string", "enum": []string{"ask", "do", "review", "handoff"}, "description": "ask when left out."},
-			"title": textProp("A new loop's title."), "body": textProp("What it says, in Markdown."),
-			"to":       map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Members' handles, from get_team."},
+			"draftId": textProp("A draft of the member's to replace."),
+			"kind":    map[string]any{"type": "string", "enum": []string{"ask", "do", "review", "handoff"}, "description": "ask when left out."},
+			"title":   textProp("A new loop's title."), "body": textProp("What it says, in Markdown."),
+			"to":       map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Members' handles, from team_members."},
 			"everyone": map[string]any{"type": "boolean", "description": "To the whole team instead."},
 			"dueAt":    textProp("When it is needed by, RFC 3339.")},
 		required: []string{"teamId", "body"},
+		build:    buildLoopDraft,
+	}, {
+		name: "loop_draft_reply", title: "Draft a reply", write: true,
+		description: "Save an unsent reply to loopId. Use draftId only to replace that reply draft.",
+		props:       map[string]any{"teamId": teamID, "loopId": textProp("The loop being answered."), "draftId": textProp("Existing reply draft."), "body": textProp("Reply in Markdown.")},
+		required:    []string{"teamId", "loopId", "body"},
 		build: func(a toolArgs) (toolCall, error) {
-			t, err := a.team()
-			if err != nil {
+			if _, err := a.seg("loopId"); err != nil {
 				return toolCall{}, err
 			}
-			body, err := a.str("body")
-			if err != nil {
-				return toolCall{}, err
-			}
-			kind := a.optional("kind")
-			if kind == "" {
-				kind = "ask"
-			}
-			in := map[string]any{"kind": kind, "title": a.optional("title"), "body": body, "to": []string{}}
-			if to, ok := a["to"].([]string); ok {
-				in["to"] = to
-			}
-			if b, ok := a["everyone"].(bool); ok {
-				in["everyone"] = b
-			}
-			if due := a.optional("dueAt"); due != "" {
-				in["dueAt"] = due
-			}
-			if id := a.optional("draftId"); id != "" {
-				return sendJSON(http.MethodPut, t+"/loop-drafts/"+url.PathEscape(id), in), nil
-			}
-			in["loopId"] = a.optional("loopId")
-			return sendJSON(http.MethodPost, t+"/loop-drafts", in), nil
+			return buildLoopDraft(a)
 		},
 	},
 }
@@ -688,4 +663,64 @@ func buildArtifactUpload(a toolArgs) (toolCall, error) {
 		path += "/" + url.PathEscape(id) + "/versions"
 	}
 	return toolCall{method: http.MethodPost, path: path, body: buf.Bytes(), contentType: mw.FormDataContentType()}, nil
+}
+
+func artifactUploadTool(update bool) mcpTool {
+	props := map[string]any{"teamId": teamID,
+		"title": textProp("Its title."), "kind": map[string]any{"type": "string", "enum": []string{"html", "svg"}},
+		"note": textProp("What this version changes."),
+		"files": map[string]any{"type": "array", "minItems": 1, "items": map[string]any{
+			"type": "object", "required": []string{"path", "content"}, "additionalProperties": false,
+			"properties": map[string]any{
+				"path":     textProp("Its path in the artifact, such as index.html or img/chart.png."),
+				"content":  textProp("Its content: text, or base64 when encoding is base64."),
+				"encoding": map[string]any{"type": "string", "enum": []string{"text", "base64"}},
+			}}}}
+	tool := mcpTool{name: "artifact_create", title: "Create an artifact", description: "Create an HTML page (index.html and its files) or SVG picture (index.svg).", write: true, props: props, required: []string{"teamId", "title", "kind", "files"}, build: buildArtifactUpload}
+	if update {
+		tool.name, tool.title, tool.description = "artifact_update", "Update an artifact", "Publish a new version with the artifactId and baseVersion from artifact_read."
+		props["artifactId"] = textProp("Existing artifact ID.")
+		props["baseVersion"] = map[string]any{"type": "integer", "minimum": 1}
+		tool.required = append(tool.required, "artifactId", "baseVersion")
+		tool.build = func(a toolArgs) (toolCall, error) {
+			if _, err := a.seg("artifactId"); err != nil {
+				return toolCall{}, err
+			}
+			if _, err := stateInt(a, "baseVersion", 1); err != nil {
+				return toolCall{}, err
+			}
+			return buildArtifactUpload(a)
+		}
+	}
+	return tool
+}
+
+func buildLoopDraft(a toolArgs) (toolCall, error) {
+	t, err := a.team()
+	if err != nil {
+		return toolCall{}, err
+	}
+	body, err := a.str("body")
+	if err != nil {
+		return toolCall{}, err
+	}
+	kind := a.optional("kind")
+	if kind == "" {
+		kind = "ask"
+	}
+	in := map[string]any{"kind": kind, "title": a.optional("title"), "body": body, "to": []string{}}
+	if to, ok := a["to"].([]string); ok {
+		in["to"] = to
+	}
+	if b, ok := a["everyone"].(bool); ok {
+		in["everyone"] = b
+	}
+	if due := a.optional("dueAt"); due != "" {
+		in["dueAt"] = due
+	}
+	if id := a.optional("draftId"); id != "" {
+		return sendJSON(http.MethodPut, t+"/loop-drafts/"+url.PathEscape(id), in), nil
+	}
+	in["loopId"] = a.optional("loopId")
+	return sendJSON(http.MethodPost, t+"/loop-drafts", in), nil
 }

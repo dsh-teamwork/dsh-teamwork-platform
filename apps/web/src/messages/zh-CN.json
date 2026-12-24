@@ -1385,17 +1385,17 @@
           "actions": {
             "knowledge_search": "搜索知识库",
             "knowledge_read": "读取文档",
-            "knowledge_spaces": "查看知识空间列表",
-            "members": "查找成员",
+            "knowledge_tree": "查看知识空间列表",
+            "team_members": "查找成员",
             "knowledge_create": "新建知识文档",
-            "artifact_publish": "发布 HTML 成果"
+            "artifact_create": "发布 HTML 成果"
           },
           "fields": {
             "knowledge_search": "关键词",
             "knowledge_read": "文档 ID",
-            "members": "成员姓名（选填）",
+            "team_members": "成员姓名（选填）",
             "knowledge_create": "文档正文",
-            "artifact_publish": "HTML 源码"
+            "artifact_create": "HTML 源码"
           },
           "space": "知识空间 ID",
           "title": "标题",

@@ -14,7 +14,7 @@ import (
 type agentOperation struct {
 	Native, Task, CLI, MCP, Access, Feature string
 	Web, Mobile, Panel                      string
-	Routes, Result                          []string
+	NativeRoutes, Routes, Result            []string
 }
 
 func (op agentOperation) agentVisible() bool {
@@ -106,7 +106,7 @@ func TestAgentContract(t *testing.T) {
 			}
 			referenced[op.MCP] = true
 		}
-		for _, route := range op.Routes {
+		for _, route := range append(slices.Clone(op.Routes), op.NativeRoutes...) {
 			read, granted := grants[route]
 			if !strings.HasPrefix(op.CLI, "-") || !strings.HasPrefix(op.MCP, "-") {
 				if !granted || read != (op.Access == "read") {
@@ -126,7 +126,7 @@ func TestAgentContract(t *testing.T) {
 				t.Errorf("%s: fix missing OpenAPI route %s", id, route)
 				continue
 			}
-			if (method == "GET" || id == "artifact.view" || id == "loop.parse" || id == "loop.guidance") != (op.Access == "read") {
+			if (method == "GET" || id == "artifact.view_url" || id == "loop.parse" || id == "loop.guidance") != (op.Access == "read") {
 				t.Errorf("%s: wrong access for %s", id, route)
 			}
 			wire[route] = agentSignature(item.Operations()[method])

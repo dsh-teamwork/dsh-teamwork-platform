@@ -92,7 +92,7 @@ it('matches web operations against console calls and generated OpenAPI methods',
     if (op.web.startsWith('-')) {
       // Viewing a page does not open an editable file, and a send may prepare
       // a draft internally without offering the independent save-only action.
-      if (!['artifact.open', 'artifact.edit', 'loop.open', 'loop.reply'].includes(id) && op.routes.length) {
+      if (!['artifact.open', 'artifact.edit', 'loop.draft.request', 'loop.draft.reply'].includes(id) && op.routes.length) {
         expect.soft(op.routes.every(r => calls.has(normalize(r))), `${id}: declare web support for the new console call`).toBe(false);
       }
       continue;

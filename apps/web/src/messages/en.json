@@ -1385,17 +1385,17 @@
           "actions": {
             "knowledge_search": "Search knowledge",
             "knowledge_read": "Read a document",
-            "knowledge_spaces": "List knowledge spaces",
-            "members": "Find members",
+            "knowledge_tree": "List knowledge spaces",
+            "team_members": "Find members",
             "knowledge_create": "Create a document",
-            "artifact_publish": "Publish an HTML artifact"
+            "artifact_create": "Publish an HTML artifact"
           },
           "fields": {
             "knowledge_search": "Keywords",
             "knowledge_read": "Document ID",
-            "members": "Member name (optional)",
+            "team_members": "Member name (optional)",
             "knowledge_create": "Document content",
-            "artifact_publish": "HTML source"
+            "artifact_create": "HTML source"
           },
           "space": "Knowledge space ID",
           "title": "Title",

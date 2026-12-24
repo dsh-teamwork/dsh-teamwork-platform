@@ -241,6 +241,8 @@ try {
   return {answers:[{id:q.id,selected:approve?['Allow this once']:[]}]};
  }};
  registerKnowledgeTool({get,agents:{get:()=>exec.agent},effect:f=>f(),on:(_,fn)=>{gate=fn;return()=>{};},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,team:()=>team.id});
+ // This suite also runs against pinned, pre-normalization plugin releases.
+ const update=tool.parameters.properties.action.enum.includes('update')?'update':'propose';
  const copy=join(knowledgeSpace,'Runbook.md');
  const exec={agent:{session:{header:{id:'session-e2e',cwd:knowledgeSpace}}},signal:new AbortController().signal};
  const reference=await tool.execute({action:'read',documentId:created.id},exec);
@@ -248,7 +250,7 @@ try {
  assert.equal(reference.version,1);
  assert.match(reference.text,/Run the restart script/);
  await writeFile(copy,reference.text.replace('Run the restart script.','Drain traffic first, then run the restart script.'));
- const proposed=await tool.execute({action:'propose',documentId:created.id,baseVersion:1,note:'Drain first',path:'Runbook.md'},exec);
+ const proposed=await tool.execute({action:update,documentId:created.id,baseVersion:1,note:'Drain first',path:'Runbook.md'},exec);
  assert.equal(proposed.teamId,team.id);
  assert.equal(proposed.baseVersion,1);
  const unchanged=await browser(`teams/${team.id}/knowledge/documents/${created.id}`);
@@ -267,7 +269,7 @@ try {
  assert.equal(accepted.text,pending.text);
 
  // The same base is stale now: the tool answers with version 2 and its text, for the agent to reapply.
- const stale=await tool.execute({action:'propose',documentId:created.id,baseVersion:1,note:'Again',content:'# Runbook\n'},exec);
+ const stale=await tool.execute({action:update,documentId:created.id,baseVersion:1,note:'Again',content:'# Runbook\n'},exec);
  assert.equal(stale.stale,true);
  assert.equal(stale.version,2);
  assert.equal(stale.text,pending.text);
@@ -278,19 +280,19 @@ try {
  const chart=Buffer.from('\x89PNG\r\n\x1a\nchart','latin1');
  await writeFile(join(knowledgeSpace,'chart.png'),chart);
  const withChart=`${pending.text}\n![[diagram.png]]\n\n![[chart.png]]\n`;
- const charted=await tool.execute({action:'propose',documentId:created.id,baseVersion:2,note:'Add the chart',content:withChart,attachments:['chart.png']},exec);
+ const charted=await tool.execute({action:update,documentId:created.id,baseVersion:2,note:'Add the chart',content:withChart,attachments:['chart.png']},exec);
  assert.deepEqual(charted.attachments,['chart.png']);
  // Another file under the diagram's name is refused before anything is proposed, and the agent is told to rename it.
  await mkdir(join(knowledgeSpace,'other'));
  await writeFile(join(knowledgeSpace,'other','diagram.png'),chart);
- await assert.rejects(tool.execute({action:'propose',documentId:created.id,baseVersion:2,note:'Replace',content:'![[diagram.png]]',attachments:['other/diagram.png']},exec),/already has a different file named diagram\.png/);
+ await assert.rejects(tool.execute({action:update,documentId:created.id,baseVersion:2,note:'Replace',content:'![[diagram.png]]',attachments:['other/diagram.png']},exec),/already has a different file named diagram\.png/);
  await browser(`teams/${team.id}/knowledge/proposals/${charted.proposalId}/accept`,{});
  await verifyDocument(3,withChart,{'diagram.png':diagram,'chart.png':chart});
 
  // Saving directly, the admin's agent's change is version 4 at once, and the tool says so.
  await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'direct'},'PATCH');
  const review=args=>gate({...exec,name:'teamwork_knowledge',arguments:args},async()=>({kind:'allow'}));
- const change={action:'propose',documentId:created.id,baseVersion:3,note:'Direct',content:`${withChart}\nDone.\n`};
+ const change={action:update,documentId:created.id,baseVersion:3,note:'Direct',content:`${withChart}\nDone.\n`};
  assert.equal((await review(change)).kind,'deny');
  assert.equal((await browser(`teams/${team.id}/knowledge/documents/${created.id}`)).currentVersion,3);
  approve=true;
@@ -352,7 +354,8 @@ try {
  registerLoopTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,team:()=>team.id});
  const exec={agent:{session:{header:{id:'session-loop',cwd:tmpdir()}}},signal:new AbortController().signal};
  const panel=(method,path,body)=>client.teamApi(method,path,'',body,{actor:'person'});
- const kept=await tool.execute({action:'open',kind:'review',title:'Check the runbook',body:'Is the restart step right?',to:[`@${boHandle}`]},exec);
+ const draftActions=tool.parameters.properties.action.enum.includes('draft_request');
+ const kept=await tool.execute({action:draftActions?'draft_request':'open',kind:'review',title:'Check the runbook',body:'Is the restart step right?',to:[`@${boHandle}`]},exec);
  assert.match(kept.text,/Nothing was sent/);
  assert.deepEqual((await bo(`teams/${team.id}/loops?box=waiting`)).loops,[],'a draft reaches nobody');
  const drafts=(await panel('GET',`teams/${team.id}/loop-drafts`)).body.drafts;
@@ -373,7 +376,7 @@ try {
  const listed=await client.teamApi('GET',`teams/${team.id}/loops`,'box=waiting',undefined,{actor:'person'});
  assert.deepEqual(listed.body.loops.map(l=>l.id),[asked.id]);
  assert.equal((await panel('POST',`teams/${team.id}/loops/${asked.id}/claim`,{})).status,200);
- const replied=await tool.execute({action:'reply',loopId:asked.id,body:'The stub, for now.'},exec);
+ const replied=await tool.execute({action:draftActions?'draft_reply':'reply',loopId:asked.id,body:'The stub, for now.'},exec);
  assert.equal((await bo(`teams/${team.id}/loops/${asked.id}`)).state,'in_progress','a drafted reply reaches nobody');
  assert.equal((await panel('PUT',`teams/${team.id}/loop-drafts/${replied.draftId}`,{body:'The stub, until Friday.'})).status,200);
  assert.equal((await panel('POST',`teams/${team.id}/loop-drafts/${replied.draftId}/send`,{})).status,200);

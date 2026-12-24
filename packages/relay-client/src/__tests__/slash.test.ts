@@ -116,9 +116,9 @@ describe('explicit skill and command calls', () => {
     expect(relay.selectSkillTeam).not.toHaveBeenCalled();
   });
 
-  it.each(['knowledge_search', 'knowledge_read', 'knowledge_spaces', 'members', 'knowledge_create', 'artifact_publish'] as const)(
+  it.each(['knowledge_search', 'knowledge_read', 'knowledge_tree', 'team_members', 'knowledge_create', 'artifact_create'] as const)(
     'forwards %s only to the dedicated cross-team endpoint, preserving the supplied content', async operation => {
-      const input = { ...prompt, operation, prompt: operation === 'members' || operation === 'knowledge_spaces' ? '' : '  first\nsecond  ' };
+      const input = { ...prompt, operation, prompt: operation === 'team_members' || operation === 'knowledge_tree' ? '' : '  first\nsecond  ' };
       const call = vi.fn().mockResolvedValue({ text: 'Result', privateMeta: 'not for clients' });
       expect(await sessions(call).crossTeamTask('c', 's', input)).toEqual({ text: 'Result' });
       expect(call.mock.calls).toEqual([['c', 'teamwork/crossTeamTask', { request: { sessionId: 's', ...input } }]]);
@@ -139,7 +139,7 @@ describe('explicit skill and command calls', () => {
   });
 
   it('rejects unlisted cross-team operations, session overrides, extra fields and malformed results', async () => {
-    const input = { ...prompt, operation: 'members' } as const;
+    const input = { ...prompt, operation: 'team_members' } as const;
     const call = vi.fn().mockResolvedValueOnce({ text: 'Result', confirmation: true }).mockResolvedValueOnce({ confirmation: 'missing-text' });
     const client = sessions(call);
     for (const injected of [{ sessionId: 'other' }, { operation: 'knowledge_delete' }, { approved: true }, { confirmation: '' }, { spaceId: 1 }]) {

@@ -93,7 +93,7 @@ export async function bindSessionTeam(
 }
 export const CrossTeamRequestSchema = z.strictObject({
   teamId: z.string().min(1), bindingRevision: z.string().min(1), requestId: z.string().min(1),
-  operation: z.enum(['knowledge_search', 'knowledge_read', 'knowledge_spaces', 'members', 'knowledge_create', 'artifact_publish']),
+  operation: z.enum(['knowledge_search', 'knowledge_read', 'knowledge_tree', 'team_members', 'knowledge_create', 'artifact_create']),
   prompt: z.string(), title: z.string().optional(), spaceId: z.string().optional(), confirmation: z.string().min(1).optional(),
 });
 export type CrossTeamRequest = z.infer<typeof CrossTeamRequestSchema>;

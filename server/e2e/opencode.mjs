@@ -108,7 +108,10 @@ for (const [method, path] of [['POST', `llm/teams/${team.id}/chat/completions`],
 }
 
 // Connect: a dry run first, then the skill and the team's provider.
-const status = await teamwork('status');
+// Historical plugin builds have their own CLI grammar. Current names are also checked by parity.
+const normalized = (await exec('node', [DSH_TEAMWORK_CLI, '--help'])).includes('team status');
+const statusArgs = normalized ? ['team', 'status'] : ['status'];
+const status = await teamwork(...statusArgs);
 assert.deepEqual(status.teams.map((t) => t.id), [team.id]);
 const planned = await teamwork('connect', '--target', 'opencode', '--team', team.id);
 assert.equal(planned.applied, false);
@@ -146,17 +149,17 @@ const read = await teamwork('knowledge', 'read', doc.id, '--team', team.id, '--a
 assert.equal(read.version, 1);
 const lesson = join(work, 'lesson.md');
 writeFileSync(lesson, `${read.text}\nBack up the database before the migrations.\n`);
-const proposal = await teamwork('knowledge', 'propose', doc.id, '--team', team.id, '--base-version', '1', '--file', lesson, '--note', 'Learned in a failed deploy');
+const proposal = await teamwork('knowledge', normalized ? 'update' : 'propose', doc.id, '--team', team.id, '--base-version', '1', '--file', lesson, '--note', 'Learned in a failed deploy');
 const proposals = await browser(`teams/${team.id}/knowledge/proposals`);
 assert.ok(proposals.proposals.some((p) => p.id === proposal.id), `the proposal reached the team: ${JSON.stringify(proposals)}`);
 // A new document is proposed (ADR 0092): made at once where the space takes the agent's changes directly, and held
 // for an editor where it reviews them.
 const folder = await browser(`teams/${team.id}/knowledge/folders`, { spaceId: space.id, parentId: '', name: 'Runbooks' });
-const added = await teamwork('knowledge', 'add', '--team', team.id, '--space', space.id, '--folder', folder.id, '--title', 'Rollbacks', '--file', lesson, '--note', 'Learned in a failed deploy');
+const added = await teamwork('knowledge', normalized ? 'create' : 'add', '--team', team.id, '--space', space.id, '--folder', folder.id, '--title', 'Rollbacks', '--file', lesson, '--note', 'Learned in a failed deploy');
 assert.equal(added.state, 'accepted', `a direct space takes the new document: ${JSON.stringify(added)}`);
 assert.equal(added.folderId, folder.id);
 await browser(`teams/${team.id}/knowledge/spaces/${space.id}`, { edits: 'review' }, 'PATCH');
-const held = await teamwork('knowledge', 'add', '--team', team.id, '--space', space.id, '--title', 'Restores', '--file', lesson, '--note', 'Learned in a failed deploy');
+const held = await teamwork('knowledge', normalized ? 'create' : 'add', '--team', team.id, '--space', space.id, '--title', 'Restores', '--file', lesson, '--note', 'Learned in a failed deploy');
 assert.equal(held.state, 'pending', `a reviewing space holds the new document: ${JSON.stringify(held)}`);
 mkdirSync(join(work, 'report'));
 writeFileSync(join(work, 'report', 'index.html'), '<!doctype html><title>Progress</title><p>Deployed.</p>');
@@ -167,10 +170,10 @@ assert.equal(published.sharing, 'private');
 // A loop (docs/tech/loops.md): the CLI keeps a draft and sends nothing; its person sends it in the console, and the
 // CLI reads what was sent as the agent's.
 writeFileSync(join(work, 'ask.md'), 'Which region do we deploy to first?\n');
-const drafted = await teamwork('loop', 'open', '--team', team.id, '--kind', 'ask', '--title', 'First region', '--file', join(work, 'ask.md'), '--everyone');
+const drafted = await teamwork('loop', ...(normalized ? ['draft', 'request'] : ['open']), '--team', team.id, '--kind', 'ask', '--title', 'First region', '--file', join(work, 'ask.md'), '--everyone');
 assert.equal(drafted.sent, false);
 assert.equal(drafted.actor, 'agent');
-assert.equal((await teamwork('loop', 'drafts', '--team', team.id)).drafts.length, 1);
+assert.equal((await teamwork('loop', ...(normalized ? ['draft', 'list'] : ['drafts']), '--team', team.id)).drafts.length, 1);
 const opened = await browser(`teams/${team.id}/loop-drafts/${drafted.id}/send`, {});
 const mine = await teamwork('loop', 'list', '--team', team.id, '--box', 'mine');
 assert.ok(mine.teams[0].loops.some((l) => l.id === opened.id), `the CLI lists the loop: ${JSON.stringify(mine)}`);
@@ -219,6 +222,6 @@ await new Promise((resolve, reject) => {
   child.stderr.on('data', take);
   child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`login --paste exited ${code}:\n${out}`))));
 });
-assert.equal((await teamwork('status')).signedIn, true);
+assert.equal((await teamwork(...statusArgs)).signedIn, true);
 provider.close();
 console.log(`opencode e2e ok: the CLI signed in on loopback and by paste, connected OpenCode, ${seen.length} calls on one key, a proposal, an artifact and a team skill`);

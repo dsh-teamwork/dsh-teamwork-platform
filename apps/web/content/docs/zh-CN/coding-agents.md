@@ -23,7 +23,7 @@ Claude、ChatGPT 这类聊天应用没有终端，改为[通过 MCP 连接](#连
 
 1. 先检查现状，暂时不要改动任何东西。
 - 我的操作系统，以及 Node.js：运行 `node --version`，需要 20 或更新。
-- CLI：运行 `teamwork --version`；如果能运行，再运行 `teamwork status`。
+- CLI：运行 `teamwork --version`；如果能运行，再运行 `teamwork team status`。
 - 你是哪个 Agent，以及你的技能目录：Claude Code 是 ~/.claude/skills，Codex 是 ~/.codex/skills，OpenCode 是 ~/.config/opencode/skills。
 - 技能：这个目录里是否已经有 `teamwork/SKILL.md`。
 告诉我你发现了什么、还缺什么。
@@ -32,7 +32,7 @@ Claude、ChatGPT 这类聊天应用没有终端，改为[通过 MCP 连接](#连
 
 3. 安装或更新 CLI：`npm install -g @dsh-teamwork/cli@latest`，然后运行 `teamwork --version`。
 
-4. 登录由我自己完成。请我在自己的终端运行 `teamwork login`（如果我的团队用自己的服务器，加上 `--server <地址>`，先问我地址），打开它打印的链接，确认页面标题是"连接 Teamwork CLI"，再点"授权 Teamwork CLI"。不要替我登录，也不要打开或打印 CLI 配置目录里的文件。我说完成后，运行 `teamwork status`，把我的团队列给我看。
+4. 登录由我自己完成。请我在自己的终端运行 `teamwork login`（如果我的团队用自己的服务器，加上 `--server <地址>`，先问我地址），打开它打印的链接，确认页面标题是"连接 Teamwork CLI"，再点"授权 Teamwork CLI"。不要替我登录，也不要打开或打印 CLI 配置目录里的文件。我说完成后，运行 `teamwork team status`，把我的团队列给我看。
 
 5. 把技能装进第 1 步找到的技能目录，例如 `teamwork skill export ~/.claude/skills`。它会在那里写入 `teamwork/SKILL.md`，不需要登录。如果你不读取技能目录，告诉我，并改为在你的指令文件里加一句：`teamwork` 命令可以访问我的团队，`teamwork --help` 列出它能做什么。
 
@@ -74,7 +74,7 @@ CLI 以你的身份通过浏览器登录，和 DSH 插件一样。
 1. 在你自己的终端运行 `teamwork login`。如果团队用自己的服务器，加上地址：`teamwork login --server https://teamwork.example.com`。
 2. 在已登录控制台的浏览器里打开它打印的链接。
 3. 确认页面标题是 **连接 Teamwork CLI**，选择它可以访问的范围（见下文），点 **授权 Teamwork CLI**。这和 Claude、ChatGPT 连接时显示的是同一个授权页面。终端会自动完成登录。
-4. 运行 `teamwork status`，会列出你的团队。
+4. 运行 `teamwork team status`，会列出你的团队。
 
 如果浏览器和终端不在同一台电脑上，运行 `teamwork login --paste`，把页面显示的授权码粘贴进去。
 
@@ -91,7 +91,7 @@ CLI 以你的身份通过浏览器登录，和 DSH 插件一样。
 - 在支持共享数据的页面上查询记录，有权限时可新增或替换单条记录；
 - 读取协作事项并保存草稿，由你自己在控制台或 DSH 里发送；
 - 列出、发布和安装团队技能；
-- 用 `teamwork members` 列出团队成员，在文档里把某人设为负责人或提及他们（`@[名字](id)`）。
+- 用 `teamwork team members` 列出团队成员，在文档里把某人设为负责人或提及他们（`@[名字](id)`）。
 
 选择只读时，它只能做其中的读取。无论怎么选，它都不能调用团队模型，不能在协作事项里替你处理或发送草稿，也不能修改成员、预算或任何团队设置。无论 Agent 收到什么要求，都只能在这个范围内行动。
 
@@ -136,7 +136,7 @@ DSH 指团队会话中的原生工具。`/teamwork` 任务会先加载对应指�
 
 ## 确认团队能力和查看后续结果
 
-用 `teamwork status --json` 或 MCP 的 `get_team` 查看服务版本、成员角色、当前连接的读写权限和团队已开通的功能。`assistant` 表示团队助手可用，`cloudDsh` 表示团队已开通云端 DSH，不代表当前连接能操作助手或已有云电脑在运行。共享数据需要团队启用 `artifactState` 并具备相应的页面权限，无需启动云电脑。
+用 `teamwork team status --json` 或 MCP 的 `team_status` 查看服务版本、成员角色、当前连接的读写权限和团队已开通的功能。`assistant` 表示团队助手可用，`cloudDsh` 表示团队已开通云端 DSH，不代表当前连接能操作助手或已有云电脑在运行。共享数据需要团队启用 `artifactState` 并具备相应的页面权限，无需启动云电脑。
 
 - 知识搜索每个团队每页最多 30 条。网页、手机和 Teamwork 面板都能查看第一页之后的结果。查看下一页可用 `teamwork knowledge search "发布" --team TEAM --before CURSOR`，或在 `knowledge_search` 里传入 `before`，保持团队和关键词不变。
 - 用 `teamwork artifact list --team TEAM` 查自己的页面，加 `--list shared` 查别人分享的页面。翻页时保留原列表并加 `--before`。`teamwork artifact read PAGE --team TEAM` 查看页面信息和版本，不返回文件正文。MCP 对应 `artifact_list` 的 `list`、`before` 参数和 `artifact_read`。
@@ -150,7 +150,9 @@ MCP 和 CLI 的内容查询和写入结果会带上网页链接。CLI 直接显�
 - 发布、更新共享页面或读写共享数据时，链接打开对应页面。查询记录时用外层的 `url`，不要把记录内容里的网址当成页面地址。
 - 协作事项和草稿分别打开对应详情。转发链接不会改变谁能查看，也不会发送草稿。
 
-要查已归档的协作事项，运行 `teamwork loop list --box archived`，或给 `loop_list` 传入 `box: "archived"`。在 MCP 中起草请求时，把 `get_team` 返回的成员用户名传给 `loop_save_draft`，带不带 `@` 都可以。
+用 `teamwork team list` 或 `team_list` 选择团队。用 `knowledge_tree` 浏览知识树，`knowledge_create` 新建文档，`knowledge_update` 携带刚读取的版本提交修改。根据结果区分已生效和待审核。用 `artifact_create` 创建作品，`artifact_update` 携带作品 ID 和基础版本更新作品。用 `loop_draft_reply` 携带协作事项 ID 保存回复草稿，草稿不会发送。
+
+要查已归档的协作事项，运行 `teamwork loop list --box archived`，或给 `loop_list` 传入 `box: "archived"`。在 MCP 中起草请求时，把 `team_members` 返回的成员用户名传给 `loop_draft_request`，带不带 `@` 都可以。
 
 ## 更新共享页面里的数据
 
@@ -160,10 +162,10 @@ MCP 和 CLI 的内容查询和写入结果会带上网页链接。CLI 直接显�
 
 ### 先读字段，再读记录
 
-从页面地址 `/teams/TEAM/artifacts/PAGE` 取出团队和页面编号，替换示例中的 `TEAM` 和 `PAGE`。可用 `teamwork artifact state --help` 查看命令示例。MCP 先用 `list_teams` 和 `artifact_list` 查编号。调用 `artifact_state_get` 时先只传 `teamId` 和 `artifactId`，查看页面版本 `version`、字段、单位和允许的操作；再加 `path: "orders/1"` 读取这条记录的内容和修订号 `rev`。对应的 CLI 命令是：
+从页面地址 `/teams/TEAM/artifacts/PAGE` 取出团队和页面编号，替换示例中的 `TEAM` 和 `PAGE`。可用 `teamwork artifact state --help` 查看命令示例。MCP 先用 `team_list` 和 `artifact_list` 查编号。调用 `artifact_state_dictionary` 时先只传 `teamId` 和 `artifactId`，查看页面版本 `version`、字段、单位和允许的操作；再调用 `artifact_state_get` 并传入 `path: "orders/1"` 读取这条记录的内容和修订号 `rev`。对应的 CLI 命令是：
 
 ```sh
-teamwork artifact state get PAGE --team TEAM --json
+teamwork artifact state dictionary PAGE --team TEAM --json
 teamwork artifact state get PAGE --team TEAM --path orders/1 --json
 ```
 
