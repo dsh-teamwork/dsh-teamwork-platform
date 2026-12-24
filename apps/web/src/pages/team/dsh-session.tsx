@@ -1380,7 +1380,11 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             {preview?.length ? <>
               <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>
               <div ref={previewList} className="flex min-h-0 flex-col gap-5 overflow-y-auto">
-                {preview.map(row => <p key={row.id} className={cn('shrink-0 whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.kind === 'user' ? <ReferenceMessage text={row.text} /> : row.text}</p>)}
+                {preview.map(row => row.kind === 'assistant' ? (
+                  <div key={row.id} className="min-w-0 shrink-0"><SessionMarkdown text={row.text} passive /></div>
+                ) : (
+                  <p key={row.id} className="ml-auto max-w-[85%] shrink-0 whitespace-pre-wrap rounded-2xl bg-secondary px-4 py-2 [overflow-wrap:anywhere]"><ReferenceMessage text={row.text} /></p>
+                ))}
               </div>
             </> : <Loader role="status" className="mx-auto size-4 animate-spin text-muted-foreground" />}
         </div>}
@@ -1422,7 +1426,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 <ArtifactCard key={row.id} artifact={row.artifact} onOpen={() => openArtifact(row.artifact)} />
               ) : row.kind === 'assistant' ? (
                 <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
-                  <SessionMarkdown text={row.text} openFile={row.streaming ? undefined : openFile} />
+                  <SessionMarkdown text={row.text} streaming={row.streaming} openFile={row.streaming ? undefined : openFile} />
                   {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
                   <MessageActions text={row.text} createdAt={row.createdAt} onLoop={!handoff?.spaceId && !row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
                 </div>

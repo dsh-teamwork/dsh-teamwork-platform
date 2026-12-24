@@ -5,6 +5,21 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-24 — Render cached replies as Markdown when reopening a session
+
+- **What:** The web console formats cached replies before the live snapshot arrives, keeping links and images inactive during preview.
+- **Why:** Completed replies briefly showed raw Markdown on reopening.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`
+
+## 2026-12-24 — Format replies as they stream in the web console
+
+- **What:** Replies preview unfinished inline formatting and hold a possible table header until its delimiter arrives.
+- **Why:** Readers saw raw Markdown flash before the formatted reply.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console.
+- **Refs:** `packages/relay-client/src/markdown.ts`
 ## 2026-12-24 — Share Teamwork request builders
 
 - **What:** Classify the assistant in the operation inventory and share request builders for knowledge, artifacts, page records and loops.
