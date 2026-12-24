@@ -354,8 +354,8 @@ try {
  registerLoopTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,team:()=>team.id});
  const exec={agent:{session:{header:{id:'session-loop',cwd:tmpdir()}}},signal:new AbortController().signal};
  const panel=(method,path,body)=>client.teamApi(method,path,'',body,{actor:'person'});
- const drafts=tool.parameters.properties.action.enum.includes('draft_request');
- const kept=await tool.execute({action:drafts?'draft_request':'open',kind:'review',title:'Check the runbook',body:'Is the restart step right?',to:[`@${boHandle}`]},exec);
+ const draftActions=tool.parameters.properties.action.enum.includes('draft_request');
+ const kept=await tool.execute({action:draftActions?'draft_request':'open',kind:'review',title:'Check the runbook',body:'Is the restart step right?',to:[`@${boHandle}`]},exec);
  assert.match(kept.text,/Nothing was sent/);
  assert.deepEqual((await bo(`teams/${team.id}/loops?box=waiting`)).loops,[],'a draft reaches nobody');
  const drafts=(await panel('GET',`teams/${team.id}/loop-drafts`)).body.drafts;
@@ -376,7 +376,7 @@ try {
  const listed=await client.teamApi('GET',`teams/${team.id}/loops`,'box=waiting',undefined,{actor:'person'});
  assert.deepEqual(listed.body.loops.map(l=>l.id),[asked.id]);
  assert.equal((await panel('POST',`teams/${team.id}/loops/${asked.id}/claim`,{})).status,200);
- const replied=await tool.execute({action:drafts?'draft_reply':'reply',loopId:asked.id,body:'The stub, for now.'},exec);
+ const replied=await tool.execute({action:draftActions?'draft_reply':'reply',loopId:asked.id,body:'The stub, for now.'},exec);
  assert.equal((await bo(`teams/${team.id}/loops/${asked.id}`)).state,'in_progress','a drafted reply reaches nobody');
  assert.equal((await panel('PUT',`teams/${team.id}/loop-drafts/${replied.draftId}`,{body:'The stub, until Friday.'})).status,200);
  assert.equal((await panel('POST',`teams/${team.id}/loop-drafts/${replied.draftId}/send`,{})).status,200);
