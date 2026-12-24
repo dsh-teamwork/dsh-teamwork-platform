@@ -18,9 +18,8 @@ export function CommunityCard({ community }: { community: EditionCommunity & { q
     <div className="flex w-56 flex-col items-center gap-2 p-3 text-center text-sm">
       {/* The code stays black on white in either theme, so a phone reads it. */}
       <img src={community.qr.src} alt="" width={200} height={200} className="size-50 rounded-md bg-white" />
-      <p className="text-muted-foreground">{community.qr.caption}</p>
       <a href={community.href} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-4 hover:text-foreground">
-        {community.label}
+        {community.qr.caption}
       </a>
     </div>
   );

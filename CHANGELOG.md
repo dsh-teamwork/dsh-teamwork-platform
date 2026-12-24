@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-24 — Simplify community QR cards
+
+- **What:** Both home page cards open above their buttons and use the caption as the only link below the QR code.
+- **Why:** Avoid repeated labels and keep the code clear of content below the button.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** 12d4d7b1, c37225a9.
+
 ## 2026-12-24 — Render cached replies as Markdown when reopening a session
 
 - **What:** The web console formats cached replies before the live snapshot arrives, keeping links and images inactive during preview.

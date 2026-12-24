@@ -216,7 +216,7 @@ function Community({ community, className, footer }: { community: EditionCommuni
         <MessagesSquare aria-hidden className="size-4" />
         {community.label}
       </summary>
-      <div className={`absolute z-10 rounded-lg border bg-background text-foreground shadow-lg ${footer ? 'right-0 bottom-full mb-2' : 'left-0 top-full mt-2'}`}>
+      <div className={`absolute bottom-full z-10 mb-2 rounded-lg border bg-background text-foreground shadow-lg ${footer ? 'right-0' : 'left-0'}`}>
         <CommunityCard community={{ ...community, qr }} />
       </div>
     </details>
