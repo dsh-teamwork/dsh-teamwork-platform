@@ -228,7 +228,12 @@ func TestMCPRegisteredClient(t *testing.T) {
 		if _, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamA, "artifactId": "page", "path": "a/b", "version": 1, "rev": 0, "data": map[string]any{}}); !failed {
 			t.Fatal("read grant wrote state")
 		}
-		if !strings.Contains(names, "knowledge_read") || strings.Contains(names, "artifact_create") || strings.Contains(names, "propose") || strings.Contains(names, "knowledge_rename") {
+		for _, name := range []string{"knowledge_create", "knowledge_update", "knowledge_rename", "artifact_create", "artifact_update", "loop_draft_request", "loop_draft_reply"} {
+			if strings.Contains(names, name) {
+				t.Fatalf("read-only grant advertises %s", name)
+			}
+		}
+		if !strings.Contains(names, "knowledge_read") || !strings.Contains(names, "artifact_state_dictionary") {
 			t.Fatalf("a read-only client's tools: %s", names)
 		}
 		if out, failed := tool(t, e, access, "team_list", nil); failed || !strings.Contains(out, e.url+"/teams/"+teamA+"/home") || strings.Contains(out, teamB) {
@@ -342,8 +347,11 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 			t.Fatalf("token: %d %v", status, tokens)
 		}
 		access := tokens["access_token"].(string)
-		if !strings.Contains(strings.Join(toolNames(t, e, access), ","), "artifact_create") {
-			t.Fatal("a write client lacks its write tools")
+		available := strings.Join(toolNames(t, e, access), ",")
+		for _, name := range []string{"artifact_create", "artifact_update", "loop_draft_request", "loop_draft_reply", "knowledge_create", "knowledge_update"} {
+			if !strings.Contains(available, name) {
+				t.Fatalf("missing write tool %s", name)
+			}
 		}
 		if out, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamID, "artifactId": "page", "path": "metrics/today", "version": 2, "rev": 0, "data": map[string]any{"amount": 9007199254740993}}); failed || out != `{"artifactId":"page","request":"metrics/today:version=2:{\"data\":{\"amount\":9007199254740993},\"rev\":0}","teamId":"`+teamID+`","url":"`+e.url+`/teams/`+teamID+`/artifacts/page","version":2}` {
 			t.Fatal(out)

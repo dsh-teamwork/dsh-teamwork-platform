@@ -218,7 +218,6 @@
       "maxTokens": {"type": "integer", "minimum": 1},
       "vision": {"type": "boolean"},
       "reasoningEfforts": {"type": "array", "items": {"type": "string", "enum": ["minimal", "low", "medium", "high", "xhigh", "max"]}},
-      "version": {"type": "integer", "minimum": 0},
       "historyId": {"type": "string"}
     },
     "cli": {
