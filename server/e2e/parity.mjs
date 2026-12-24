@@ -318,6 +318,21 @@ await assert.rejects(knowledge('mcp', 'update'), err => JSON.parse(err.message).
 bearer = await grants('write');
 await status('write');
 await proposals();
+
+// Use a direct-edit space so the review fixture keeps its original policy.
+const direct = await browser(`${kb}/spaces`, { name: 'Reports' });
+const report = await browser(`${kb}/documents`, { spaceId: direct.id, title: 'Report', text: '---\nicon: "📰"\n---\nBody', note });
+for (const surface of ['cli', 'mcp']) {
+  const title = `Report via ${surface}`;
+  const renamed = await invoke(surface, 'knowledge.rename', { documentId: report.id, title }, [report.id, '--title', title]);
+  assert.equal(renamed.title, title);
+  assert.equal(renamed.url, `${BASE}/teams/${teamId}/knowledge/${report.id}`);
+  const saved = await browser(`${kb}/documents/${report.id}`);
+  assert.equal(saved.title, title);
+  assert.equal(saved.icon, '📰');
+  assert.equal(saved.currentVersion, 1);
+  assert.equal(saved.text, report.text);
+}
 const artifact = await pages();
 await drafts();
 

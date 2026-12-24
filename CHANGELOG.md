@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-24 — Rename knowledge documents from MCP and the CLI
+
+- **What:** Editors with write grants can rename a document where agents may edit directly. Tool help explains how to set the icon in YAML front matter.
+- **Why:** A Markdown heading alone leaves the old name in the tree.
+- **Breaking:** None
+- **Upgrade:** Refresh the MCP tool list after updating the server.
+- **Refs:** [ADR 0128](docs/adr/0128-document-titles-for-external-agents.md)
+
 ## 2026-12-23 — Knowledge search beyond the first page
 
 - **What:** The web console, mobile app and plugin panel now surface matches beyond the first 30. Shared client checks cover all three interfaces as well as agent actions.

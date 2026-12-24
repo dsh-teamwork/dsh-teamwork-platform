@@ -112,6 +112,7 @@ or the hosted service, kept with the closed edition rather than here.
 
 - [0096 — Invitations apply before admission](0096-invitations-apply-before-admission.md) — every invited applicant needs final admin identity review, including admin-issued links.
 
+- [0128 — Document titles for external agents](0128-document-titles-for-external-agents.md) — title changes under existing write grants.
 - [0127 — Shared page data for agents](0127-shared-page-data-for-agents.md) — scoped reads and revision-checked updates without publishing.
 
 The template:

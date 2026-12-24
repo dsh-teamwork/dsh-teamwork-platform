@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped, loops in the CLI, and MCP over OAuth; OpenCode is the first harness; team presets since removed · **Updated:** 2026-12-23
+> **Status:** Current — M1 to M7 of the execution plan shipped, loops in the CLI, and MCP over OAuth; OpenCode is the first harness; team presets since removed · **Updated:** 2026-12-24
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -95,6 +95,7 @@ teamwork members --team <id>
 teamwork knowledge spaces --team <id>
 teamwork knowledge search <query> [--team <id>]
 teamwork knowledge read <document> --team <id> [--at <version>]
+teamwork knowledge rename <document> --team <id> --title <title>
 teamwork knowledge propose <document> --team <id> --base-version <n> --file <path> --note <why>
 teamwork knowledge add --team <id> --space <id> --title <t> --file <path> --note <why>
 teamwork artifact create --team <id> --title <t> --directory <dir>
@@ -140,6 +141,7 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
   catalogue item. Without `--yes` each only lists the files it would create
   or change; neither writes anything at package install time, and
   `disconnect` and `uninstall` undo them.
+- **`knowledge rename`** changes the title immediately for an editor in a space that permits direct agent edits. It leaves the Markdown and folder unchanged. To change the icon, preserve the document's YAML front matter and set its `icon` property in a text proposal.
 - **`knowledge add`** proposes a new document (ADR 0092): the server makes it
   at once where the member edits a space that takes its agents' changes
   directly, and holds it for an editor everywhere else, a space that reviews
@@ -167,6 +169,7 @@ lists the client, with what it reaches, until it is revoked or lapses.
 | --- | --- | --- |
 | `list_teams`, `get_team` | `GET /api/teams`, `GET /api/teams/{teamId}` | |
 | `knowledge_tree`, `knowledge_search`, `knowledge_read` | the tree, search and a document | |
+| `knowledge_update_metadata` | PATCH the document title only (ADR 0128) | ✓ |
 | `knowledge_propose_change`, `knowledge_propose_document` | the two proposal routes (ADR 0092) | ✓ |
 | `artifact_list`, `artifact_read` | the member's artifacts | |
 | `artifact_publish` | a new artifact or version, its files inline | ✓ |

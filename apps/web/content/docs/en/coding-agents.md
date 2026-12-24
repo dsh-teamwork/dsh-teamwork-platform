@@ -166,6 +166,7 @@ This table covers agent actions. On the web, in the mobile app or in the Teamwor
 | List authorized teams or saved drafts | — | — | ✓ | ✓ |
 | Look up member handles | — | ✓ | ✓ | ✓ |
 | Browse, search, read and propose document changes | ✓ | ✓ | ✓ | ✓ |
+| Rename a document where direct agent edits are allowed | ✓ | — | ✓ | ✓ |
 | Manage folders, restore documents or review proposals | ✓ | — | — | — |
 | List, inspect and publish pages and new versions | ✓ | ✓ | ✓ | ✓ |
 | Open an editable copy or patch page files | ✓ | ✓ | — | — |
