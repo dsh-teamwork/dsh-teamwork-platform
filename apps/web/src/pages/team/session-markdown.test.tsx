@@ -6,8 +6,8 @@ import { chunks, reply } from '../../../../../packages/relay-client/src/__tests_
 import messages from '@/messages/en.json';
 import { SessionMarkdown } from './session-markdown';
 
-function renderMarkdown(text: string, openFile?: () => void) {
-  return renderToStaticMarkup(<IntlProvider locale="en" messages={messages} timeZone="UTC"><SessionMarkdown text={text} openFile={openFile} /></IntlProvider>);
+function renderMarkdown(text: string, openFile?: () => void, streaming = false) {
+  return renderToStaticMarkup(<IntlProvider locale="en" messages={messages} timeZone="UTC"><SessionMarkdown streaming={streaming} text={text} openFile={openFile} /></IntlProvider>);
 }
 
 describe('session Markdown', () => {
@@ -22,8 +22,10 @@ describe('session Markdown', () => {
   });
 
   it('promotes a streamed header to a table and enables its file target after the unfinished fence settles', () => {
-    const markup = (count: number, settled = false) => renderMarkdown(chunks.slice(0, count).join(''), settled ? vi.fn() : undefined);
-    expect(markup(1)).not.toContain('<table>');
+    const markup = (count: number, settled = false) => renderMarkdown(chunks.slice(0, count).join(''), settled ? vi.fn() : undefined, !settled);
+    expect(markup(1)).not.toContain('|');
+    expect(renderMarkdown('**hello', undefined, true)).toContain('<strong>hello</strong>');
+    expect(renderMarkdown('**hello')).toContain('**hello');
     expect(markup(2)).toContain('<table>');
     expect(markup(3)).toContain('\u670d\u52a1\u5728\u7ebf');
     expect(markup(4)).toContain('<pre><code class="language-sh">');

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 import remarkGfm from 'remark-gfm';
 
+import { streamingMarkdown } from '@dsh-teamwork/relay-client/markdown';
 import { fileReference } from '@dsh-teamwork/relay-client';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { FileTarget } from './session-files';
@@ -86,7 +87,7 @@ const components: Components = {
   },
 };
 
-export function SessionMarkdown({ text, openFile, passive }: { text: string; openFile?: (file: FileTarget) => void; passive?: boolean }) {
+export function SessionMarkdown({ text, openFile, passive, streaming }: { text: string; streaming?: boolean; openFile?: (file: FileTarget) => void; passive?: boolean }) {
   return (
     <div className="session-markdown min-w-0">
       <OpenFile.Provider value={openFile}>
@@ -98,7 +99,7 @@ export function SessionMarkdown({ text, openFile, passive }: { text: string; ope
           components={components}
           urlTransform={(url, key) => key === 'href' && fileReference(url) ? url : defaultUrlTransform(url)}
         >
-          {text}
+          {streaming ? streamingMarkdown(text) : text}
         </Markdown>
       </OpenFile.Provider>
     </div>

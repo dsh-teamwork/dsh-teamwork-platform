@@ -23,12 +23,22 @@ describe('reading an agent’s Markdown', () => {
   });
 
   it('promotes a streamed header to a table and keeps an unfinished fence as code after replay', () => {
-    const tags = (count: number) => parseMarkdown(chunks.slice(0, count).join('')).children
+    const tags = (count: number) => parseMarkdown(chunks.slice(0, count).join(''), true).children
       .flatMap((node) => node.type === 'element' ? [node.tagName] : []);
-    expect(tags(1)).toEqual(['p', 'p']);
+    expect(tags(1)).toEqual(['p']);
     expect(tags(2)).toEqual(['p', 'table']);
     expect(tags(3)).toEqual(['p', 'table']);
     expect(tags(4)).toEqual(['p', 'table', 'pre']);
+  });
+
+  it('repairs only the live preview and preserves literal pipes inside code', () => {
+    const preview = (text: string) => JSON.stringify(parseMarkdown(text, true));
+    expect(preview('**hello')).toContain('"tagName":"strong"');
+    expect(preview('`file')).toContain('"tagName":"code"');
+    expect(preview('[docs](https://exa')).not.toContain('https://exa');
+    expect(preview(chunks[0] + '|---|:')).not.toContain('|');
+    expect(preview('```sh\n\n| literal')).toContain('| literal');
+    expect(JSON.stringify(parseMarkdown('**hello'))).toContain('**hello');
   });
 
   it('produces native render nodes for nested lists, task lists, references and strikethrough', () => {
