@@ -1362,7 +1362,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 <ArtifactCard key={row.id} artifact={row.artifact} onOpen={() => openArtifact(row.artifact)} />
               ) : row.kind === 'assistant' ? (
                 <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
-                  <SessionMarkdown text={row.text} openFile={row.streaming ? undefined : openFile} />
+                  <SessionMarkdown text={row.text} streaming={row.streaming} openFile={row.streaming ? undefined : openFile} />
                   {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
                   <MessageActions text={row.text} createdAt={row.createdAt} />
                 </div>

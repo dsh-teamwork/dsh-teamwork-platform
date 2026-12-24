@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-24 — Format replies as they stream in the web console
+
+- **What:** Replies preview unfinished inline formatting and hold a possible table header until its delimiter arrives.
+- **Why:** Readers saw raw Markdown flash before the formatted reply.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console.
+- **Refs:** `packages/relay-client/src/markdown.ts`
+
 ## 2026-12-13 — Show preset names without repeating the team on the web
 
 - **What:** The new-session picker shows each preset name and any reason it is unavailable.
