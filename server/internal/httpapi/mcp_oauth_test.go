@@ -206,7 +206,7 @@ func TestMCPRegisteredClient(t *testing.T) {
 		access := tokens["access_token"].(string)
 
 		// What it reaches: reads alone, in team A alone.
-		if out, failed := tool(t, e, access, "get_team", map[string]any{"teamId": teamA}); failed || !strings.Contains(out, `"access":"read"`) {
+		if out, failed := tool(t, e, access, "team_status", map[string]any{"teamId": teamA}); failed || !strings.Contains(out, `"access":"read"`) {
 			t.Fatal(out)
 		}
 		if status, v := rpc(t, e, access, "initialize", map[string]any{"protocolVersion": "2025-06-18"}); status != 200 || v["result"].(map[string]any)["protocolVersion"] != "2025-06-18" {
@@ -222,17 +222,17 @@ func TestMCPRegisteredClient(t *testing.T) {
 		}
 		delete(args, "collection")
 		args["teamId"] = teamB
-		if _, failed := tool(t, e, access, "artifact_state_get", args); !failed {
+		if _, failed := tool(t, e, access, "artifact_state_dictionary", args); !failed {
 			t.Fatal("read another team")
 		}
 		if _, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamA, "artifactId": "page", "path": "a/b", "version": 1, "rev": 0, "data": map[string]any{}}); !failed {
 			t.Fatal("read grant wrote state")
 		}
-		if !strings.Contains(names, "knowledge_read") || strings.Contains(names, "artifact_publish") || strings.Contains(names, "propose") || strings.Contains(names, "knowledge_rename") {
+		if !strings.Contains(names, "knowledge_read") || strings.Contains(names, "artifact_create") || strings.Contains(names, "propose") || strings.Contains(names, "knowledge_rename") {
 			t.Fatalf("a read-only client's tools: %s", names)
 		}
-		if out, failed := tool(t, e, access, "list_teams", nil); failed || !strings.Contains(out, e.url+"/teams/"+teamA+"/home") || strings.Contains(out, teamB) {
-			t.Fatalf("list_teams: %s", out)
+		if out, failed := tool(t, e, access, "team_list", nil); failed || !strings.Contains(out, e.url+"/teams/"+teamA+"/home") || strings.Contains(out, teamB) {
+			t.Fatalf("team_list: %s", out)
 		}
 		if _, failed := tool(t, e, access, "knowledge_tree", map[string]any{"teamId": teamA}); failed {
 			t.Fatal("team A's knowledge refused")
@@ -240,7 +240,7 @@ func TestMCPRegisteredClient(t *testing.T) {
 		if out, failed := tool(t, e, access, "knowledge_tree", map[string]any{"teamId": teamB}); !failed || !strings.Contains(out, "team_not_found") {
 			t.Fatalf("team B's knowledge: %s", out)
 		}
-		if out, failed := tool(t, e, access, "knowledge_propose_document", map[string]any{"teamId": teamA, "spaceId": "x", "title": "T", "text": "t"}); !failed || !strings.Contains(out, "cli_forbidden") {
+		if out, failed := tool(t, e, access, "knowledge_create", map[string]any{"teamId": teamA, "spaceId": "x", "title": "T", "text": "t"}); !failed || !strings.Contains(out, "cli_forbidden") {
 			t.Fatalf("a read-only client wrote: %s", out)
 		}
 		// Its token opens nothing else of the API.
@@ -275,7 +275,7 @@ func TestMCPRegisteredClient(t *testing.T) {
 		if status, v := oauthForm(t, e, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {next["refresh_token"].(string)}, "client_id": {"another"}}); status != 400 || v["error"] != "invalid_grant" {
 			t.Fatalf("another client's refresh: %d %v", status, v)
 		}
-		if _, failed := tool(t, e, next["access_token"].(string), "list_teams", nil); failed {
+		if _, failed := tool(t, e, next["access_token"].(string), "team_list", nil); failed {
 			t.Fatal("the refreshed token refused")
 		}
 
@@ -342,7 +342,7 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 			t.Fatalf("token: %d %v", status, tokens)
 		}
 		access := tokens["access_token"].(string)
-		if !strings.Contains(strings.Join(toolNames(t, e, access), ","), "artifact_publish") {
+		if !strings.Contains(strings.Join(toolNames(t, e, access), ","), "artifact_create") {
 			t.Fatal("a write client lacks its write tools")
 		}
 		if out, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamID, "artifactId": "page", "path": "metrics/today", "version": 2, "rev": 0, "data": map[string]any{"amount": 9007199254740993}}); failed || out != `{"artifactId":"page","request":"metrics/today:version=2:{\"data\":{\"amount\":9007199254740993},\"rev\":0}","teamId":"`+teamID+`","url":"`+e.url+`/teams/`+teamID+`/artifacts/page","version":2}` {
@@ -390,8 +390,13 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 			}
 			return rows[0].(map[string]any)
 		}
-		info := call("get_team", map[string]any{})
+		info := call("team_status", map[string]any{})
 		check(info, "/home")
+		members := call("team_members", map[string]any{})
+		check(members, "/home")
+		if info["members"] != nil || members["members"] == nil || members["capabilities"] != nil {
+			t.Fatal("team tools must return distinct views")
+		}
 		flags := info["capabilities"].(map[string]any)
 		if info["edition"] != "community" || info["access"] != "write" || flags["knowledge"] != true || flags["cloudDsh"] != false || flags["assistant"] != false || len(flags) != 7 {
 			t.Fatal(info)
@@ -399,7 +404,7 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		if shared := call("artifact_list", map[string]any{"list": "shared"}); shared["list"] != "shared" {
 			t.Fatal(shared)
 		}
-		doc := call("knowledge_propose_document", map[string]any{"spaceId": space, "title": "Deploys", "text": "v1"})
+		doc := call("knowledge_create", map[string]any{"spaceId": space, "title": "Deploys", "text": "v1"})
 		if doc["actor"] != "agent" || doc["state"] != "accepted" {
 			t.Fatal(doc)
 		}
@@ -409,8 +414,8 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 			t.Fatal(page)
 		}
 		check(doc, docPath)
-		check(call("knowledge_propose_change", map[string]any{"documentId": docID, "baseVersion": 1, "text": "v2"}), docPath)
-		pending := call("knowledge_propose_document", map[string]any{"spaceId": space, "title": "Review", "text": "draft", "reviewOnly": true})
+		check(call("knowledge_update", map[string]any{"documentId": docID, "baseVersion": 1, "text": "v2"}), docPath)
+		pending := call("knowledge_create", map[string]any{"spaceId": space, "title": "Review", "text": "draft", "reviewOnly": true})
 		if pending["state"] != "pending" {
 			t.Fatal(pending)
 		}
@@ -425,16 +430,16 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		if renamed["title"] != "Release notes" || renamed["text"] != "v2" || renamed["currentVersion"] != float64(2) {
 			t.Fatal(renamed)
 		}
-		page := call("artifact_publish", map[string]any{"title": "Chart", "kind": "html", "files": []any{map[string]any{"path": "index.html", "content": "<h1>hi</h1>"}}})
+		page := call("artifact_create", map[string]any{"title": "Chart", "kind": "html", "files": []any{map[string]any{"path": "index.html", "content": "<h1>hi</h1>"}}})
 		pagePath := "/artifacts/" + page["id"].(string)
 		check(page, pagePath)
-		check(call("artifact_publish", map[string]any{"artifactId": page["id"], "baseVersion": 1, "title": "Chart", "kind": "html", "files": []any{map[string]any{"path": "index.html", "content": "<h1>updated</h1>"}}}), pagePath)
+		check(call("artifact_update", map[string]any{"artifactId": page["id"], "baseVersion": 1, "title": "Chart", "kind": "html", "files": []any{map[string]any{"path": "index.html", "content": "<h1>updated</h1>"}}}), pagePath)
 		check(call("artifact_read", map[string]any{"artifactId": page["id"]}), pagePath)
 		check(first(call("artifact_list", map[string]any{}), "artifacts"), pagePath)
-		draft := call("loop_save_draft", map[string]any{"title": "Review", "body": "Please look", "everyone": true})
+		draft := call("loop_draft_request", map[string]any{"title": "Review", "body": "Please look", "everyone": true})
 		draftPath := "/loops/drafts/" + draft["id"].(string)
 		check(draft, draftPath)
-		check(first(call("loop_drafts", map[string]any{}), "drafts"), draftPath)
+		check(first(call("loop_draft_list", map[string]any{}), "drafts"), draftPath)
 
 		// A document that does not name itself is no client.
 		if r := admin.get("/api/oauth/request?query=" + url.QueryEscape(authQuery(docs.URL+"/other.json", listener, "", e).Encode())); r.status != 400 || r.code() != "invalid_client" {

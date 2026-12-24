@@ -9,7 +9,7 @@ import (
 )
 
 // Decorate the tool result, not the underlying API or any user-provided data.
-// Keep list_teams an array and preserve exact numbers in shared records.
+// Keep team_list an array and preserve exact numbers in shared records.
 func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) {
 	var value any
 	dec := json.NewDecoder(bytes.NewReader(body))
@@ -23,7 +23,7 @@ func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) 
 	pages := team + "/artifacts"
 	loops := team + "/loops"
 	obj, _ := value.(map[string]any)
-	if obj == nil && name != "list_teams" {
+	if obj == nil && name != "team_list" {
 		return "", fmt.Errorf("unexpected response shape from %s", name)
 	}
 	id := func(item map[string]any) string { return url.PathEscape(toolArgs(item).optional("id")) }
@@ -42,9 +42,12 @@ func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) 
 		obj["teamId"] = args.optional("teamId")
 	}
 	switch name {
-	case "list_teams":
+	case "team_list":
 		items(value, func(row map[string]any) { row["url"] = teams + id(row) + "/home" })
-	case "get_team":
+	case "team_members":
+		value = map[string]any{"teamId": obj["teamId"], "members": obj["members"], "url": team + "/home"}
+	case "team_status":
+		delete(obj, "members")
 		obj["url"] = team + "/home"
 	case "knowledge_tree":
 		obj["url"] = knowledge
@@ -63,7 +66,7 @@ func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) 
 			link += "?version=" + url.QueryEscape(v.String())
 		}
 		obj["url"] = link
-	case "knowledge_propose_change", "knowledge_propose_document":
+	case "knowledge_update", "knowledge_create":
 		if obj["state"] == "accepted" {
 			obj["url"] = knowledge + "/" + url.PathEscape(toolArgs(obj).optional("documentId"))
 		} else {
@@ -76,9 +79,9 @@ func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) 
 		}
 		obj["url"] = pages
 		linkList("artifacts", pages)
-	case "artifact_read", "artifact_publish":
+	case "artifact_read", "artifact_create", "artifact_update":
 		obj["url"] = pages + "/" + id(obj)
-	case "artifact_state_get", "artifact_state_query", "artifact_state_put":
+	case "artifact_state_dictionary", "artifact_state_get", "artifact_state_query", "artifact_state_put":
 		obj["artifactId"] = args.optional("artifactId")
 		if version, ok := args["version"]; ok {
 			obj["version"] = version
@@ -89,10 +92,10 @@ func toolLinks(appURL, name string, args toolArgs, body []byte) (string, error) 
 		linkList("loops", loops)
 	case "loop_read":
 		obj["url"] = loops + "/" + id(obj)
-	case "loop_drafts":
+	case "loop_draft_list":
 		obj["url"] = loops
 		linkList("drafts", loops+"/drafts")
-	case "loop_save_draft":
+	case "loop_draft_request", "loop_draft_reply":
 		obj["url"] = loops + "/drafts/" + id(obj)
 	}
 	result, err := json.Marshal(value)

@@ -10,7 +10,7 @@ const { BASE, PLUGIN, DSH_TEAMWORK_HOME: home } = process.env;
 assert.match(BASE, /^http:\/\/localhost:\d+$/);
 const load = name => import(pathToFileURL(join(PLUGIN, `lib/${name}.js`)));
 const { TeamworkClient } = await load('client');
-const { registerKnowledgeTool } = await load('knowledge-tool');
+const { registerTeamTool, registerKnowledgeTool } = await load('knowledge-tool');
 const { registerArtifactTool } = await load('artifact-tool');
 const { registerLoopTool } = await load('loop-tool');
 const { installSkillService } = await load('skill-service');
@@ -72,7 +72,7 @@ function installed(register, team = () => teamId) {
     return tool.execute(input, { agent, signal });
   };
 }
-const native = { knowledge: installed(registerKnowledgeTool), artifact: installed(registerArtifactTool), loop: installed(registerLoopTool) };
+const native = { team: installed(registerTeamTool), knowledge: installed(registerKnowledgeTool), artifact: installed(registerArtifactTool), loop: installed(registerLoopTool) };
 const taskService = installSkillService({
   ...host, on: (event, fn) => { events[event] = fn; },
   tools: { include: tools => { registry = tools; } },
@@ -274,10 +274,10 @@ async function drafts() {
   const { handle } = (await browser(`teams/${teamId}`)).members.find(m => m.userId === userId);
   const expected = new Map();
   const base = `${BASE}/teams/${teamId}/loops`;
-  await assert.rejects(invoke('mcp', 'loop.open', { title: 'Invalid', body: 'Invalid', to: [handle, '@'] }), /to\[1\]/);
+  await assert.rejects(invoke('mcp', 'loop.draft.request', { title: 'Invalid', body: 'Invalid', to: [handle, '@'] }), /to\[1\]/);
   for (const surface of surfaces) {
     const title = `Question ${surface}`;
-    const draft = check(surface, 'loop.open', await invoke(surface, 'loop.open',
+    const draft = check(surface, 'loop.draft.request', await invoke(surface, 'loop.draft.request',
       { title, kind: 'ask', body: text.trim(), to: [`@${handle}`] },
       ['--kind', 'ask', '--title', title, '--file', file, '--to', handle]));
     if (surface === 'native' || surface === 'task') assert.match(draft.text, /Nothing was sent/);
@@ -288,7 +288,7 @@ async function drafts() {
   }
   assert.equal(expected.size, surfaces.length);
   for (const surface of ['cli', 'mcp']) {
-    const page = check(surface, 'loop.drafts', await invoke(surface, 'loop.drafts'));
+    const page = check(surface, 'loop.draft.list', await invoke(surface, 'loop.draft.list'));
     assert.equal(page.url, base);
     assert.equal(page.drafts.length, surfaces.length);
     assert.deepEqual(new Map(page.drafts.map(d => [d.url, d.title])), expected);

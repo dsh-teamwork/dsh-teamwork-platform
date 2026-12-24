@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 
 type Task = NonNullable<SlashPort['crossTeamTask']>;
 type Request = Parameters<Task>[2];
-const operations = ['knowledge_search', 'knowledge_read', 'knowledge_spaces', 'members', 'knowledge_create', 'artifact_publish'] as const;
+const operations = ['knowledge_search', 'knowledge_read', 'knowledge_tree', 'team_members', 'knowledge_create', 'artifact_create'] as const;
 
 /** A portal with its own form and no access to the chat draft, history, upload queue or model. */
 export function CrossTeamDialog({ team, revision, execute, blocked, close }: {
@@ -32,8 +32,8 @@ export function CrossTeamDialog({ team, revision, execute, blocked, close }: {
   const [finished, setFinished] = useState(false);
   const submitting = useRef(false);
   const create = operation === 'knowledge_create';
-  const write = create || operation === 'artifact_publish';
-  const valid = (operation === 'knowledge_spaces' || operation === 'members' || !!prompt.trim()) &&
+  const write = create || operation === 'artifact_create';
+  const valid = (operation === 'knowledge_tree' || operation === 'team_members' || !!prompt.trim()) &&
     (!write || !!title.trim()) && (!create || !!spaceId.trim());
 
   async function run() {
@@ -100,7 +100,7 @@ export function CrossTeamDialog({ team, revision, execute, blocked, close }: {
           {write && <label className="space-y-1"><span>{t('title')}</span>
             <Input value={title} disabled={busy} onChange={event => setTitle(event.target.value)} />
           </label>}
-          {operation !== 'knowledge_spaces' && <label className="space-y-1"><span>{t(`fields.${operation}`)}</span>
+          {operation !== 'knowledge_tree' && <label className="space-y-1"><span>{t(`fields.${operation}`)}</span>
             {write ? <Textarea rows={6} disabled={busy} value={prompt} onChange={event => setPrompt(event.target.value)} /> :
               <Input disabled={busy} value={prompt} onChange={event => { setPrompt(event.target.value); setResult(''); }} />}
           </label>}

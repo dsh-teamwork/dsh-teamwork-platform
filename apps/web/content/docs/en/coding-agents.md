@@ -32,7 +32,7 @@ If you can run commands on my computer, do the steps yourself. If you can't, wal
 
 1. Check what's already there. Don't change anything yet.
 - My OS, and Node.js: run `node --version`; it needs 20 or newer.
-- The CLI: run `teamwork --version`, and if it runs, `teamwork status`.
+- The CLI: run `teamwork --version`, and if it runs, `teamwork team status`.
 - Which agent you are, and your skills folder: Claude Code ~/.claude/skills, Codex ~/.codex/skills, OpenCode ~/.config/opencode/skills.
 - The skill: whether that folder already has `teamwork/SKILL.md`.
 Tell me what you found and what's missing.
@@ -41,7 +41,7 @@ Tell me what you found and what's missing.
 
 3. Install or update the CLI: `npm install -g @dsh-teamwork/cli@latest`, then `teamwork --version`.
 
-4. Signing in is mine to do. Ask me to run `teamwork login` in my own terminal (with `--server <address>` if my team runs its own server: ask me which), open the link it prints, check the page says "Connect Teamwork CLI", and click "Authorize Teamwork CLI". Don't sign in for me, and never open or print the files in the CLI's configuration folder. When I say it's done, run `teamwork status` and show me my teams.
+4. Signing in is mine to do. Ask me to run `teamwork login` in my own terminal (with `--server <address>` if my team runs its own server: ask me which), open the link it prints, check the page says "Connect Teamwork CLI", and click "Authorize Teamwork CLI". Don't sign in for me, and never open or print the files in the CLI's configuration folder. When I say it's done, run `teamwork team status` and show me my teams.
 
 5. Install the skill into your skills folder from step 1, e.g. `teamwork skill export ~/.claude/skills`. It writes `teamwork/SKILL.md` there and needs no sign-in. If you read no skills folder, tell me, and instead add one line to your instructions file: the `teamwork` command reaches my team, and `teamwork --help` lists what it does.
 
@@ -87,7 +87,7 @@ The CLI signs in as you, through the browser, like the DSH plugin does.
 3. Check that the page says **Connect Teamwork CLI**, choose what it may
    reach (below), and choose **Authorize Teamwork CLI**. It is the same page Claude or ChatGPT
    shows when it connects. The terminal finishes by itself.
-4. Run `teamwork status`: it lists your teams.
+4. Run `teamwork team status`: it lists your teams.
 
 If the browser is on another computer than the terminal, run
 `teamwork login --paste` and paste the code the page shows.
@@ -111,7 +111,7 @@ teams you chose, the CLI can:
 - query shared page data and, where permitted, create or replace one record;
 - read loops and keep drafts, which you send yourself in the console or DSH;
 - list, publish and install team skills;
-- list the team's members with `teamwork members`, so a document can name one
+- list the team's members with `teamwork team members`, so a document can name one
   as its owner or mention them (`@[Name](id)`).
 
 Read only leaves it the reading alone. Whatever you choose, it cannot call
@@ -180,13 +180,15 @@ DSH means native tools in a team session. A `/teamwork` task uses page guides fo
 
 ## Check team capabilities and find more results
 
-Use `teamwork status --json` or MCP `get_team` for the edition, your role, the connection’s read or write access, and the team's enabled features. `assistant` and `cloudDsh` describe the team, not permission to operate the assistant or a running computer. Shared data needs `artifactState` and page permissions, not a running computer.
+Use `teamwork team status --json` or MCP `team_status` for the edition, your role, the connection’s read or write access, and the team's enabled features. `assistant` and `cloudDsh` describe the team, not permission to operate the assistant or a running computer. Shared data needs `artifactState` and page permissions, not a running computer.
 
 - Knowledge search returns up to 30 matches per team per page. The web console, mobile app and Teamwork panel can show matches beyond the first page. For the next page use `teamwork knowledge search "release" --team TEAM --before CURSOR` or pass `before` to `knowledge_search` with the same team and query.
 - Run `teamwork artifact list --team TEAM` for your own pages and add `--list shared` for pages shared with you. Use `--before` with the same list. `teamwork artifact read PAGE --team TEAM` shows metadata and versions, not file contents. MCP uses `artifact_list` with `list` and `before`, then `artifact_read`.
 - Knowledge and shared record searches return `total` and `next`. For records, copy `next` into `before` in the query object, keeping the collection, filters and sort order. Stop when `next` is empty.
 
-For archived loops, run `teamwork loop list --box archived` or use `loop_list` with `box: "archived"`. To draft a request in MCP, give `loop_save_draft` the member’s handle from `get_team`, with or without `@`.
+Use `teamwork team list` or `team_list` to choose a team. Browse with `knowledge_tree`. Use `knowledge_create` for new documents and `knowledge_update` with the observed version for edits. Check whether the proposal was accepted or awaits review. Use `artifact_create` for new pages and `artifact_update` with the artifact ID and base version for revisions. Use `loop_draft_reply` with a loop ID for an unsent reply.
+
+For archived loops, run `teamwork loop list --box archived` or use `loop_list` with `box: "archived"`. To draft a request in MCP, give `loop_draft_request` the member’s handle from `team_members`, with or without `@`.
 
 ## Update shared page data
 
@@ -196,10 +198,10 @@ Try asking: “Read this page’s field definitions. Show the ten largest orders
 
 ### Read the fields and the record
 
-Use the IDs from `/teams/TEAM/artifacts/PAGE` in place of `TEAM` and `PAGE`. Run `teamwork artifact state --help` for CLI examples. In MCP, find them with `list_teams` and `artifact_list`. Call `artifact_state_get` with just `teamId` and `artifactId` for the page `version`, fields, units and update modes. Add `path: "orders/1"` for the record and its revision `rev`. The equivalent CLI commands are:
+Use the IDs from `/teams/TEAM/artifacts/PAGE` in place of `TEAM` and `PAGE`. Run `teamwork artifact state --help` for CLI examples. In MCP, find them with `team_list` and `artifact_list`. Call `artifact_state_dictionary` with just `teamId` and `artifactId` for the page `version`, fields, units and update modes. Call `artifact_state_get` with `path: "orders/1"` for the record and its revision `rev`. The equivalent CLI commands are:
 
 ```sh
-teamwork artifact state get PAGE --team TEAM --json
+teamwork artifact state dictionary PAGE --team TEAM --json
 teamwork artifact state get PAGE --team TEAM --path orders/1 --json
 ```
 

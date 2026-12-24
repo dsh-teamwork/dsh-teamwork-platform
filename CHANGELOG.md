@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-24 — Normalize Teamwork operation names
+
+- **What:** Align names across seven clients, with distinct tools for artifact creation and updates, dictionary and record reads, and request and reply drafts.
+- **Why:** A name should identify the same effect, including whether a write is reversible or still pending.
+- **Breaking:** Old action names and implicit state operations are retired. Access, approval and review rules are unchanged.
+- **Upgrade:** Update clients together, refresh MCP discovery, re-export CLI skills and migrate saved prompts using the operation inventory.
+- **Refs:** `api/agent-operations.json`, `docs/tech/harness-access.md`.
+
 ## 2026-12-24 — Rename knowledge documents from MCP and the CLI
 
 - **What:** Editors with write grants can use MCP `knowledge_rename` or CLI `knowledge rename` where agents may edit directly. Tool help explains how to set the icon in YAML front matter.

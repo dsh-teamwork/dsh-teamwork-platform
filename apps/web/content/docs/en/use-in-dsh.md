@@ -86,7 +86,7 @@ already installed it keeps it.
 
   1. Check what's already there. Don't change anything yet.
   - Node.js 20 or newer: `node --version`.
-  - The CLI: `teamwork --version`. If it is there, `teamwork status` says
+  - The CLI: `teamwork --version`. If it is there, `teamwork team status` says
     whether it is signed in, to which server, and in which teams.
   - Which coding agent you are. Only OpenCode has a `teamwork connect` target;
     any other agent uses the commands directly.
@@ -95,13 +95,13 @@ already installed it keeps it.
   2. Install or update the CLI: `npm install -g @dsh-teamwork/cli`
   (with sudo if npm's global folder needs it). Then `teamwork --version`.
 
-  3. Sign in, if `teamwork status` says I'm not signed in:
+  3. Sign in, if `teamwork team status` says I'm not signed in:
   - Run `teamwork login` and show me the link it prints. I open it, sign in and
     confirm. If the browser is on this computer, it finishes on its own.
   - If my browser is on another machine, I run `teamwork login --paste` myself
     in a terminal and paste the code the page shows.
   - A self-hosted team adds `--server <its address>`.
-  Then run `teamwork status` and show me my teams.
+  Then run `teamwork team status` and show me my teams.
 
   4. Connect:
   - OpenCode: run `teamwork connect --target opencode` and show me what it

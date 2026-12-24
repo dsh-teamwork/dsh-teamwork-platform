@@ -90,17 +90,19 @@ one who wants OpenCode asks an admin.
 `--json` on every command. Built (M2):
 
 ```
-teamwork login [--server <url>] [--paste] | logout | status
-teamwork members --team <id>
-teamwork knowledge spaces --team <id>
+teamwork login [--server <url>] [--paste] | logout
+teamwork team list | status
+teamwork team members --team <id>
+teamwork knowledge tree --team <id>
 teamwork knowledge search <query> [--team <id>]
 teamwork knowledge read <document> --team <id> [--at <version>]
 teamwork knowledge rename <document> --team <id> --title <title>
-teamwork knowledge propose <document> --team <id> --base-version <n> --file <path> --note <why>
-teamwork knowledge add --team <id> --space <id> --title <t> --file <path> --note <why>
+teamwork knowledge update <document> --team <id> --base-version <n> --file <path> --note <why>
+teamwork knowledge create --team <id> --space <id> --title <t> --file <path> --note <why>
 teamwork artifact create --team <id> --title <t> --directory <dir>
 teamwork artifact update <id> --team <id> --base-version <n> --directory <dir>
-teamwork artifact state get <page> --team <id> [--path <record>]
+teamwork artifact state dictionary <page> --team <id>
+teamwork artifact state get <page> --team <id> --path <record>
 teamwork artifact state query <page> --team <id> --file <query.json>
 teamwork artifact state put <page> --team <id> --path <record> --base-version <version> --rev <rev> --file <record.json>
 teamwork connect --target opencode [--team <id>] [--yes]   the Teamwork skill and the team's models
@@ -123,10 +125,10 @@ member sends in the console or DSH's Teamwork panel.
 ```
 teamwork loop list [--team <id>] [--box waiting|mine|done|all]
 teamwork loop read <loop> --team <id>
-teamwork loop drafts --team <id>
-teamwork loop open --team <id> --kind ask|do|review|handoff --title <t> --file <path> (--to <@handle,…> | --everyone)
+teamwork loop draft list --team <id>
+teamwork loop draft request --team <id> --kind ask|do|review|handoff --title <t> --file <path> (--to <@handle,…> | --everyone)
                    [--subject <ref>] [--refs <ref,…>] [--due <time>] [--draft <id>]
-teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft <id>]
+teamwork loop draft reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft <id>]
 ```
 
 - **Sign-in** is the plugin's loopback PKCE flow through `/plugin` with
@@ -142,7 +144,7 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
   or change; neither writes anything at package install time, and
   `disconnect` and `uninstall` undo them.
 - **`knowledge rename`** changes the title immediately for an editor in a space that permits direct agent edits. It leaves the Markdown and folder unchanged. To change the icon, preserve the document's YAML front matter and set its `icon` property in a text proposal.
-- **`knowledge add`** proposes a new document (ADR 0092): the server makes it
+- **`knowledge create`** proposes a new document (ADR 0092): the server makes it
   at once where the member edits a space that takes its agents' changes
   directly, and holds it for an editor everywhere else, a space that reviews
   them included.
@@ -167,16 +169,16 @@ lists the client, with what it reaches, until it is revoked or lapses.
 
 | Tool | Route | Needs write |
 | --- | --- | --- |
-| `list_teams`, `get_team` | `GET /api/teams`, `GET /api/teams/{teamId}` | |
+| `team_list`, `team_status`, `team_members` | `GET /api/teams`, `GET /api/teams/{teamId}` | |
 | `knowledge_tree`, `knowledge_search`, `knowledge_read` | the tree, search and a document | |
 | `knowledge_rename` | PATCH the document title only (ADR 0128) | ✓ |
-| `knowledge_propose_change`, `knowledge_propose_document` | the two proposal routes (ADR 0092) | ✓ |
+| `knowledge_update`, `knowledge_create` | the two proposal routes (ADR 0092) | ✓ |
 | `artifact_list`, `artifact_read` | the member's artifacts | |
-| `artifact_publish` | a new artifact or version, its files inline | ✓ |
-| `artifact_state_get`, `artifact_state_query` | dictionary or single record; filtered collection (ADR 0127) | |
+| `artifact_create`, `artifact_update` | a new artifact or version, its files inline | ✓ |
+| `artifact_state_dictionary`, `artifact_state_get`, `artifact_state_query` | dictionary or single record; filtered collection (ADR 0127) | |
 | `artifact_state_put` | create or replace one complete record without publishing a version | ✓ |
-| `loop_list`, `loop_read`, `loop_drafts` | the member's loops and drafts | |
-| `loop_save_draft` | keeping or changing a draft, never sending it | ✓ |
+| `loop_list`, `loop_read`, `loop_draft_list` | the member's loops and drafts | |
+| `loop_draft_request`, `loop_draft_reply` | keeping or changing a draft, never sending it | ✓ |
 
 MCP and CLI content results expose `url` for the web console, per item in lists.
 The target is the saved document or the pending proposal, the selected historical
