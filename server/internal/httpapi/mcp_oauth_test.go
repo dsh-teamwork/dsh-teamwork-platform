@@ -228,7 +228,7 @@ func TestMCPRegisteredClient(t *testing.T) {
 		if _, failed := tool(t, e, access, "artifact_state_put", map[string]any{"teamId": teamA, "artifactId": "page", "path": "a/b", "version": 1, "rev": 0, "data": map[string]any{}}); !failed {
 			t.Fatal("read grant wrote state")
 		}
-		if !strings.Contains(names, "knowledge_read") || strings.Contains(names, "artifact_publish") || strings.Contains(names, "propose") || strings.Contains(names, "knowledge_update_metadata") {
+		if !strings.Contains(names, "knowledge_read") || strings.Contains(names, "artifact_publish") || strings.Contains(names, "propose") || strings.Contains(names, "knowledge_rename") {
 			t.Fatalf("a read-only client's tools: %s", names)
 		}
 		if out, failed := tool(t, e, access, "list_teams", nil); failed || !strings.Contains(out, e.url+"/teams/"+teamA+"/home") || strings.Contains(out, teamB) {
@@ -420,7 +420,7 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		root := first(call("knowledge_tree", map[string]any{}), "spaces")
 		check(root, "/knowledge/spaces/"+space)
 		check(first(root, "documents"), docPath)
-		renamed := call("knowledge_update_metadata", map[string]any{"documentId": docID, "title": "Release notes"})
+		renamed := call("knowledge_rename", map[string]any{"documentId": docID, "title": "Release notes"})
 		check(renamed, docPath)
 		if renamed["title"] != "Release notes" || renamed["text"] != "v2" || renamed["currentVersion"] != float64(2) {
 			t.Fatal(renamed)

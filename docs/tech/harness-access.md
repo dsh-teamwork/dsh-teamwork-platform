@@ -169,7 +169,7 @@ lists the client, with what it reaches, until it is revoked or lapses.
 | --- | --- | --- |
 | `list_teams`, `get_team` | `GET /api/teams`, `GET /api/teams/{teamId}` | |
 | `knowledge_tree`, `knowledge_search`, `knowledge_read` | the tree, search and a document | |
-| `knowledge_update_metadata` | PATCH the document title only (ADR 0128) | ✓ |
+| `knowledge_rename` | PATCH the document title only (ADR 0128) | ✓ |
 | `knowledge_propose_change`, `knowledge_propose_document` | the two proposal routes (ADR 0092) | ✓ |
 | `artifact_list`, `artifact_read` | the member's artifacts | |
 | `artifact_publish` | a new artifact or version, its files inline | ✓ |

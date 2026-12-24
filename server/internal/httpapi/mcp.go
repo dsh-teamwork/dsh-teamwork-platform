@@ -423,7 +423,7 @@ var mcpTools = []mcpTool{
 		},
 	},
 	{
-		name: "knowledge_update_metadata", title: "Rename a knowledge document", write: true,
+		name: "knowledge_rename", title: "Rename a knowledge document", write: true,
 		description: "Change only the document title immediately. Requires an editor in a space allowing direct agent edits. For the icon, use knowledge_propose_change with YAML front matter.",
 		props:       map[string]any{"teamId": teamID, "documentId": textProp("The document's id."), "title": map[string]any{"type": "string", "minLength": 1, "maxLength": 120, "description": "New document title."}},
 		required:    []string{"teamId", "documentId", "title"},
