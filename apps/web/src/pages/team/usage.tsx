@@ -75,12 +75,12 @@ export function TeamUsagePage() {
   // A key's call is the team's, not a member's: it names the key, or says the key is gone.
   const who = (row: Entry) => row.gatewayKeyId ? t('keyCall', { name: keyNames.get(row.gatewayKeyId) ?? t('revokedKey') }) : names.get(row.userId) ?? t('formerMember');
   return <>
-    <PageHeader title={t('title')} description={t('description')} action={<div className="flex gap-2"><Button variant="outline" disabled={exporting} onClick={() => {
+    <PageHeader title={t('title')} description={t('description')} action={<div className="flex gap-2"><Button variant="ghost" disabled={exporting} onClick={() => {
       setExporting(true);
       const filters = new URLSearchParams(query);
       filters.delete('page'); filters.delete('size');
       void download(`teams/${team.id}/usage/export?${filters}`, 'teamwork-usage.csv').catch((error: unknown) => toast.error(word(error))).finally(() => setExporting(false));
-    }}><Download />{t('export')}</Button><Button variant="outline" onClick={refresh}><RefreshCw />{t('refresh')}</Button></div>} />
+    }}><Download />{t('export')}</Button><Button variant="ghost" onClick={refresh}><RefreshCw />{t('refresh')}</Button></div>} />
     <div className="flex flex-wrap gap-2">
       <Select label={t('period')} value={period} options={(['day', 'week', 'month'] as const).map((value) => ({ value, label: t(`periods.${value}`) }))} change={(v) => update('period', v)} />
       <Select label={t('member')} value={member} options={[{ value: '', label: t('allMembers') }, ...team.members.map((m) => ({ value: m.userId, label: personName(m) }))]} change={(v) => update('userId', v)} />
@@ -105,7 +105,7 @@ export function TeamUsagePage() {
       </table></div>}
     </Card>
     <p className="text-xs text-muted-foreground">{t('accountingHint')}</p>
-    {usage.data && <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground"><span>{t('count', { count: usage.data.total })}</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => update('page', String(page - 1))}>{t('previous')}</Button><Button variant="outline" size="sm" disabled={page * usage.data.size >= usage.data.total} onClick={() => update('page', String(page + 1))}>{t('next')}</Button></div></div>}
+    {usage.data && <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground"><span>{t('count', { count: usage.data.total })}</span><div className="flex gap-2"><Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => update('page', String(page - 1))}>{t('previous')}</Button><Button variant="ghost" size="sm" disabled={page * usage.data.size >= usage.data.total} onClick={() => update('page', String(page + 1))}>{t('next')}</Button></div></div>}
   </>;
 }
 

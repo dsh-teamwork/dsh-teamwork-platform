@@ -99,10 +99,10 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                         {passwords && (
                           <Button
                             size="sm"
-                            variant="ghost"
+                            variant="danger"
                             disabled={pending}
                             onClick={async () => {
-                              if (!(await confirmAction(t('members.resetConfirm')))) return;
+                              if (!(await confirmAction(t('members.resetConfirm'), { destructive: true, action: t('members.reset') }))) return;
                               run(async () => {
                                 const reset = await api<{ password: string }>(path(`members/${m.userId}/password`), { method: 'POST' });
                                 setHandover({ email: m.email ?? personName(m), password: reset.password });
@@ -124,7 +124,7 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                         </Button>
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="danger"
                           disabled={pending}
                           onClick={async () => {
                             if (await confirmAction(t('members.removeConfirm'), { destructive: true })) run(() => api(path(`members/${m.userId}`), { method: 'DELETE' }), t('members.removed'));
@@ -243,7 +243,7 @@ function Invitations({ teamId, reload, invites }: { teamId: string; reload: Relo
               </span>
               <Button
                 size="sm"
-                variant="ghost"
+                variant="danger"
                 disabled={pending}
                 onClick={() =>
                   run(async () => {

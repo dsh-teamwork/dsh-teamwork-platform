@@ -84,7 +84,7 @@ export function Confirm({ message, action, pending, cancel, confirm }: { message
     <section aria-label={action} className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
       <p>{message}</p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" disabled={pending} onClick={cancel}>
+        <Button variant="ghost" size="sm" disabled={pending} onClick={cancel}>
           {t('cancel')}
         </Button>
         <Button variant="destructive" size="sm" disabled={pending} onClick={confirm}>

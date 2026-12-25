@@ -5,7 +5,7 @@
  */
 
 import { TEAM_ICON_ART } from '@dsh-teamwork/shared';
-import { ImageUp, Trash2 } from 'lucide-react';
+import { ImageUp } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -118,7 +118,7 @@ function TeamIconCard() {
         <div className="flex flex-wrap items-center gap-4">
           <TeamIcon team={team} className="size-16" />
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={pending} onClick={() => picker.current?.click()}>
+            <Button variant="ghost" disabled={pending} onClick={() => picker.current?.click()}>
               <ImageUp />
               {t('upload')}
             </Button>
@@ -173,8 +173,7 @@ function DeleteTeam() {
           <CardTitle>{t('title')}</CardTitle>
           <CardDescription>{t('hint')}</CardDescription>
         </div>
-        <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setOpen(true)}>
-          <Trash2 />
+        <Button variant="danger" onClick={() => setOpen(true)}>
           {t('title')}
         </Button>
       </CardHeader>
@@ -205,7 +204,7 @@ function DeleteTeam() {
             <Input id="delete-team-confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
           </form>
           <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>
+            <Button variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
               {t('cancel')}
             </Button>
             <Button type="submit" form="delete-team" variant="destructive" disabled={pending || typed.trim() !== team.name.trim()}>

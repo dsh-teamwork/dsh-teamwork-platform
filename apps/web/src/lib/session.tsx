@@ -62,7 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   if (failed && !session) {
     return (
       <CardPage title={tc('appName')} description={t('unavailable')}>
-        <Button variant="outline" onClick={load}>
+        <Button variant="ghost" onClick={load}>
           {tc('retry')}
         </Button>
       </CardPage>

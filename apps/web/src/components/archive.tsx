@@ -1,4 +1,4 @@
-import { Archive, Search, Trash2 } from 'lucide-react';
+import { Archive, Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
@@ -45,9 +45,9 @@ export function ArchivedNotice({ busy, onRestore, onDelete }: {
     <Archive className="size-4 shrink-0 text-muted-foreground" aria-hidden />
     <p className="min-w-0 flex-1 text-muted-foreground">{t(onRestore ? 'archivedNotice' : 'archivedNoticeReader')}</p>
     {(onRestore || onDelete) && <span className="flex flex-wrap items-center gap-1">
-      {onRestore && <Button size="sm" variant="outline" disabled={busy} onClick={onRestore}>{t('archivedRestore')}</Button>}
-      {onDelete && <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={onDelete}>
-        <Trash2 className="size-4" aria-hidden />{t('archivedDelete')}
+      {onRestore && <Button size="sm" variant="ghost" disabled={busy} onClick={onRestore}>{t('archivedRestore')}</Button>}
+      {onDelete && <Button size="sm" variant="danger" disabled={busy} onClick={onDelete}>
+        {t('archivedDelete')}
       </Button>}
     </span>}
   </div>;

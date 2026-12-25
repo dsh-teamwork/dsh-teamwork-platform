@@ -158,13 +158,13 @@ function Identity({
           />
         </div>
         {personAvatar(image, id).kind === 'image' ? (
-          <button
+          <Button variant="danger" size="sm"
             type="button"
             onClick={() => void removeAvatar()}
-            className="text-xs text-muted-foreground hover:text-foreground"
+            className="px-2 text-xs"
           >
             {t('avatarRemove')}
-          </button>
+          </Button>
         ) : (
           <button
             type="button"

@@ -129,7 +129,7 @@ export function NameDialog({ title, description, label, initial = '', max, actio
           </Field>
           {children}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>{t('cancel')}</Button>
             <Button type="submit" disabled={busy || !trimmed || invalid || trimmed === initial}>{action}</Button>
           </DialogFooter>
         </form>

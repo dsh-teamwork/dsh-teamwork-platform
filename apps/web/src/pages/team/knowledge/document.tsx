@@ -666,7 +666,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
         </h1>
         {editing && !doc.canEdit ? (
           <div className="flex shrink-0 items-center gap-2">
-            <Button variant="outline" size="sm" disabled={saving} onClick={cancel}>{t('cancel')}</Button>
+            <Button variant="ghost" size="sm" disabled={saving} onClick={cancel}>{t('cancel')}</Button>
             <Button size="sm" disabled={saving || (editing.conflict && !editing.conflict.rebased)} onClick={() => setAsking('note')}>
               {t('propose')}
             </Button>
@@ -679,7 +679,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                   // Unsaved: the status is the way to save now rather than wait for the text to rest, and shows the keys that do it.
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="ghost"
                     className="mr-1"
                     onClick={() => void commit()}
                     title={t('saveNow', { keys: SAVE_KEYS })}
@@ -771,7 +771,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           </p>
             <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setShowConflict(!showConflict)}>{showConflict ? t('hideDifference') : t('showDifference')}</Button>
             {!editing.conflict.rebased && <Button size="sm" variant="ghost" className="h-7 px-2 text-foreground" onClick={rebase}>{t('rebase', { n: editing.conflict.current.version })}</Button>}
-            {doc.canEdit && !editing.conflict.rebased && <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => void discardMine()}>{t('discardMine')}</Button>}
+            {doc.canEdit && !editing.conflict.rebased && <Button size="sm" variant="danger" className="h-7 px-2" onClick={() => void discardMine()}>{t('discardMine')}</Button>}
             <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => void navigator.clipboard.writeText(mine()).then(() => toast.success(t('copiedText')))}>{t('copyMine')}</Button>
           </div>
           {showConflict && (
@@ -783,8 +783,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       {!editing && version > 0 && version !== doc.currentVersion && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm">
           <span className="min-w-0 flex-auto basis-56">{t('oldVersion', { n: version, current: doc.currentVersion })}</span>
-          {version >= 2 && <Button size="sm" variant="outline" onClick={() => compareVersion(version)}>{t('compare')}</Button>}
-          {doc.canEdit && <Button size="sm" variant="outline" disabled={busy} onClick={() => void restore(version)}>{t('restore')}</Button>}
+          {version >= 2 && <Button size="sm" variant="ghost" onClick={() => compareVersion(version)}>{t('compare')}</Button>}
+          {doc.canEdit && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void restore(version)}>{t('restore')}</Button>}
           <Link to={`${page}/${doc.id}`} className="text-sm underline underline-offset-4">{t('toCurrent')}</Link>
         </div>
       )}
@@ -1011,7 +1011,7 @@ function SaveDialog({ busy, onClose, onSave }: { busy: boolean; onClose: () => v
             <Input id="knowledge-note" value={text} maxLength={200} autoFocus onChange={(e) => setText(e.target.value)} placeholder={t('notePlaceholder')} />
           </Field>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>{t('cancel')}</Button>
             <Button type="submit" disabled={busy}>{t('propose')}</Button>
           </DialogFooter>
         </form>
@@ -1038,7 +1038,7 @@ function MoveDialog({ folders, from, onClose, submit }: { folders: { id: string;
         <Select label={t('moveTo')} value={to} options={options} change={setTo} className="w-full" />
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>{t('cancel')}</Button>
           <Button
             disabled={busy || to === from}
             onClick={() => {

@@ -544,7 +544,7 @@ function Setup({ steps }: { steps: readonly { key: 'model' | 'members'; hint: 'h
                 <span className="text-xs text-muted-foreground">{t(`steps.${step.key}.${step.hint}`)}</span>
               </span>
               {!step.done && (
-                <Button asChild size="sm" variant="outline">
+                <Button asChild size="sm" variant="ghost">
                   <Link to={step.href}>{t('go')}</Link>
                 </Button>
               )}

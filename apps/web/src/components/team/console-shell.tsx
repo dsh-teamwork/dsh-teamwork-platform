@@ -781,7 +781,7 @@ function TeamSwitcher({ team, teams, section, elsewhere, className }: { team: Te
           </DropdownMenu.Item>
           {/* An admin hands the team over first (Members), so only a member leaves from here. */}
           {team.role === 'member' && (
-            <DropdownMenu.Item className={menuItem} onSelect={leave}>
+            <DropdownMenu.Item className={cn(menuItem, 'text-destructive')} onSelect={leave}>
               <LogOut className="size-4" aria-hidden />
               {t('leave.submit')}
             </DropdownMenu.Item>

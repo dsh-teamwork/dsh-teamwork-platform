@@ -99,6 +99,7 @@ describe('the knowledge tree view options', () => {
     expect(container.querySelector('a[aria-label="Mentions"]')).toBeNull();
     expect(container.querySelector('[aria-label="Proposal to review"]')).not.toBeNull();
     expect(treeLabel()).toBe('Documents');
+    expect(container.querySelector('[aria-label="View options"]')?.textContent).toBe('');
 
     await viewOptions();
     expect(choices().map((choice) => [choice.textContent, choice.getAttribute('aria-checked')])).toEqual([
@@ -106,6 +107,7 @@ describe('the knowledge tree view options', () => {
     ]);
     await click(choices()[1]);
     expect(treeLabel()).toBe('Archived');
+    expect(container.querySelector('[aria-label="View options"]')?.textContent).toBe('1');
     expect(container.querySelector('h1')?.textContent).toBe('Handbook');
     expect(container.querySelector('section[aria-label="Archived"]')?.textContent).toContain('Deleted runbook');
 
@@ -123,6 +125,7 @@ describe('the knowledge tree view options', () => {
     expect(choices()[1].getAttribute('aria-checked')).toBe('true');
     await click(choices()[0]);
     expect(treeLabel()).toBe('Documents');
+    expect(container.querySelector('[aria-label="View options"]')?.textContent).toBe('');
     expect(container.querySelector('h1')?.textContent).toBe('Handbook');
   });
 });

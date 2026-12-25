@@ -6,7 +6,7 @@
  * runs them; nothing here is stored. A task runs only while the computer's DSH runs.
  */
 
-import { AlarmClock, ArrowLeft, Pause, Play, PencilLine, Plus, Trash2, TriangleAlert, Zap } from 'lucide-react';
+import { AlarmClock, ArrowLeft, Pause, Play, PencilLine, Plus, TriangleAlert, Zap } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Popover } from 'radix-ui';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -153,7 +153,7 @@ function NotFound({ base }: { base: string }) {
   return (
     <section className="flex flex-col items-start gap-3">
       <p className="text-sm text-muted-foreground">{t('notFound')}</p>
-      <Button asChild variant="outline" size="sm"><Link to={base}><ArrowLeft className="size-4" aria-hidden />{t('back')}</Link></Button>
+      <Button asChild variant="ghost" size="sm"><Link to={base}><ArrowLeft className="size-4" aria-hidden />{t('back')}</Link></Button>
     </section>
   );
 }
@@ -266,30 +266,29 @@ function TaskDetail({ computerId, task, base, sessionsBase, sessions, note }: {
         {note && <StopNote className="text-sm">{note}</StopNote>}
       </header>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" disabled={busy || task.running} onClick={() => void act(() => client.runTask(computerId, task.id), t('ran'))}>
+        <Button size="sm" variant="ghost" disabled={busy || task.running} onClick={() => void act(() => client.runTask(computerId, task.id), t('ran'))}>
           <Zap className="size-4" aria-hidden />
           {t('runNow')}
         </Button>
         {task.status !== 'ended' && (
           <>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => client.updateTask(computerId, task, { active: task.status !== 'active' }))}>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act(() => client.updateTask(computerId, task, { active: task.status !== 'active' }))}>
               {task.status === 'active' ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
               {t(task.status === 'active' ? 'pause' : 'resume')}
             </Button>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(true)}>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(true)}>
               <PencilLine className="size-4" aria-hidden />
               {t('edit')}
             </Button>
           </>
         )}
-        <Button size="sm" variant="outline" className="text-destructive" disabled={busy} onClick={async () => {
+        <Button size="sm" variant="danger" disabled={busy} onClick={async () => {
           if (!(await confirmAction(t('deleteConfirm', { title: task.title }), { destructive: true }))) return;
           void act(async () => {
             await client.deleteTask(computerId, task);
             navigate(base, { replace: true });
           }, t('deleted'));
         }}>
-          <Trash2 className="size-4" aria-hidden />
           {t('delete')}
         </Button>
       </div>
@@ -444,7 +443,7 @@ function TaskForm({ computerId, sessions, task, back, initialSession = '', cance
                 {[1, 2, 3, 4, 5, 6, 7].map((day) => {
                   const on = draft.weekdays.includes(day);
                   return (
-                    <Button key={day} type="button" size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on}
+                    <Button key={day} type="button" size="sm" variant="ghost" aria-pressed={on}
                       onClick={() => set({ weekdays: on ? draft.weekdays.filter((d) => d !== day) : [...draft.weekdays, day] })}>
                       {weekday(day)}
                     </Button>
@@ -493,7 +492,7 @@ function TaskForm({ computerId, sessions, task, back, initialSession = '', cance
       {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={busy || !draftReady(draft, timingFixed)}>{t(task ? 'save' : 'create')}</Button>
-        {cancel ? <Button type="button" variant="outline" onClick={cancel}>{t('cancel')}</Button> : <Button asChild variant="outline"><Link to={back}>{t('cancel')}</Link></Button>}
+        {cancel ? <Button type="button" variant="ghost" onClick={cancel}>{t('cancel')}</Button> : <Button asChild variant="ghost"><Link to={back}>{t('cancel')}</Link></Button>}
       </div>
     </form>
   );
@@ -519,7 +518,7 @@ export function SessionTasks({ computerId, tasks, items, sessionId, base }: {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <Button type="button" variant="outline" size="sm" aria-label={label} title={label}>
+        <Button type="button" variant="ghost" size="sm" aria-label={label} title={label}>
           <AlarmClock aria-hidden />
           {mine.active > 0 && <span className="tabular-nums">{mine.active}</span>}
         </Button>
