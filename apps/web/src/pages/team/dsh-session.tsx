@@ -550,9 +550,9 @@ function ComputerSessionList({ directories, scopedProjection, preview, cachedWor
   const filtered = view.filter !== defaultSessionView.filter;
   const newSession = () => {
     const content = <><Plus className="size-4" aria-hidden />{t('newSession')}</>;
-    if (unavailable) return <Button type="button" variant="ghost" disabled className="w-full">{content}</Button>;
+    if (unavailable) return <Button type="button" variant="outline" disabled className="w-full">{content}</Button>;
     return (
-      <Button asChild variant="ghost" className="w-full">
+      <Button asChild variant="outline" className="w-full">
         <Link to={base} onClick={onPick} aria-current={sessionId ? undefined : 'page'}>{content}</Link>
       </Button>
     );

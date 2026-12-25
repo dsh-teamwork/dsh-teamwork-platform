@@ -185,7 +185,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
         )}
       </div>
       {current?.canEdit && (
-        <Button variant="ghost" className="w-full" onClick={() => setNaming({ kind: 'document', space: current, folderId: '' })}>
+        <Button variant="outline" className="w-full" onClick={() => setNaming({ kind: 'document', space: current, folderId: '' })}>
           <Plus className="size-4" aria-hidden />
           {t('newDocument')}
         </Button>
