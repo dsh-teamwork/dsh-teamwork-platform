@@ -50,7 +50,7 @@ function InvitationDialog({ close }: { close:()=>void }) {
   {!!invites.error&&<Failure message={word(invites.error)} />}
   {own.length>0&&<details><summary className="text-sm text-muted-foreground">{t('mine',{count:own.length})}</summary><ul className="mt-2 flex max-h-52 flex-col gap-2 overflow-y-auto">{own.map((i)=><li key={i.id} className="flex items-center justify-between gap-2 border-t py-2 text-xs">
    <span className="text-muted-foreground">{ti('expires',{at:format.dateTime(new Date(i.expiresAt),{dateStyle:'medium',timeStyle:'short'})})}</span>
-   <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={()=>void run(async()=>{await api(`${path}/${encodeURIComponent(i.id)}`,{method:'DELETE'});if(created?.id===i.id)setCreated(null);},ti('revoked'))}>{ti('revoke')}</Button>
+   <Button type="button" size="sm" variant="danger" disabled={pending} onClick={()=>void run(async()=>{await api(`${path}/${encodeURIComponent(i.id)}`,{method:'DELETE'});if(created?.id===i.id)setCreated(null);},ti('revoked'))}>{ti('revoke')}</Button>
   </li>)}</ul></details>}
   <p className="text-xs text-muted-foreground">{t('private')}</p>
  </DialogContent></Dialog>;

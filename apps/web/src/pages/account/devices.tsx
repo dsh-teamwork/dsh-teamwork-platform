@@ -37,8 +37,7 @@ export function DevicesPage() {
         action={
           grants.data && grants.data.length > 0 ? (
             <Button
-              variant="outline"
-              className="text-destructive hover:text-destructive"
+              variant="danger"
               disabled={pending}
               onClick={async () => {
                 if (await confirmAction(t('revokeAllConfirm', { count: grants.data?.length ?? 0 }), { action: t('revokeAll'), destructive: true }))
@@ -87,8 +86,7 @@ export function DevicesPage() {
                       </div>
                       <Button
                         size="sm"
-                        variant="outline"
-                        className="text-destructive hover:text-destructive"
+                        variant="danger"
                         disabled={pending}
                         onClick={async () => {
                           if (await confirmAction(t('revokeConfirm', { client: t(`clients.${g.client}`) }), { action: t('revoke'), destructive: true }))

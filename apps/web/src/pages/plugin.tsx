@@ -134,7 +134,7 @@ export function PluginPage() {
             <Button className="flex-1" disabled={pending} onClick={() => void authorize()}>
               {t('confirm')}
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="ghost">
               <Link to="/teams">{t('cancel')}</Link>
             </Button>
           </div>

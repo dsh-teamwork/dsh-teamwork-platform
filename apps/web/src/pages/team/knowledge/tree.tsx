@@ -185,7 +185,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
         )}
       </div>
       {current?.canEdit && (
-        <Button variant="outline" className="h-[38px] w-full rounded-xl" onClick={() => setNaming({ kind: 'document', space: current, folderId: '' })}>
+        <Button variant="outline" className="w-full" onClick={() => setNaming({ kind: 'document', space: current, folderId: '' })}>
           <Plus className="size-4" aria-hidden />
           {t('newDocument')}
         </Button>
@@ -217,7 +217,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
             </Button>
             <ActionMenu
               label={t('viewOptions')}
-              icon={<SlidersHorizontal className="size-4" aria-hidden />}
+              className={deletedView ? 'w-auto gap-1 bg-brand/10 px-2 text-tool-selected' : undefined}
+              icon={<><SlidersHorizontal className="size-4" aria-hidden />{deletedView && <span className="text-xs">1</span>}</>}
               items={[
                 { label: t('documents'), heading: t('filterBy'), icon: <FileText className="size-4" aria-hidden />, checked: !deletedView, onSelect: () => void navigate(current ? `${page}/spaces/${current.id}` : page) },
                 ...((tree?.spaces.some((s) => s.canEdit) ?? false) ? [{ label: t('deleted.title'), icon: <Trash2 className="size-4" aria-hidden />, checked: deletedView, onSelect: () => void navigate(`${page}/deleted`) }] : []),

@@ -238,7 +238,7 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
         )}
         {listed.next && (
           <div className="flex justify-center">
-            <Button variant="outline" disabled={listed.loading} onClick={() => void listed.more().catch(() => toast.error(t('loadFailed')))}>{t('more')}</Button>
+            <Button variant="ghost" disabled={listed.loading} onClick={() => void listed.more().catch(() => toast.error(t('loadFailed')))}>{t('more')}</Button>
           </div>
         )}
         </>}
@@ -474,7 +474,7 @@ function Prompt({ text }: { text: string }) {
     <li className="flex items-center gap-3 rounded-lg border py-2.5 pr-2.5 pl-4 text-sm">
       <span className="flex-1 leading-relaxed">{text}</span>
       <Button
-        variant="outline"
+        variant="ghost"
         size="icon"
         aria-label={t('copy')}
         title={t('copy')}

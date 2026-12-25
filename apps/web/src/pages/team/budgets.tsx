@@ -43,7 +43,7 @@ export function TeamBudgetsPage() {
     <>
       <PageHeader title={t('title')} description={t('description')} action={
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => void Promise.all([data.reload(), notices.reload()])}><RefreshCw />{t('refresh')}</Button>
+          <Button variant="ghost" onClick={() => void Promise.all([data.reload(), notices.reload()])}><RefreshCw />{t('refresh')}</Button>
           <Button onClick={() => setEditing('new')}><Plus />{t('add')}</Button>
         </div>
       } />
@@ -175,7 +175,7 @@ function BudgetDialog({ current, policies, providers, keys, reload, close }: {
       {previous && !current && <p className="text-xs text-muted-foreground">{t('exists')}</p>}
       <DialogFooter>
         {current?.scope === 'member' && <Button type="button" variant="ghost" disabled={pending} onClick={() => void save({ ...base, enabled: false, points: null, input: null, output: null, total: null })}>{t('restoreDefault')}</Button>}
-        <Button type="button" variant="outline" disabled={pending} onClick={close}>{t('cancel')}</Button>
+        <Button type="button" variant="ghost" disabled={pending} onClick={close}>{t('cancel')}</Button>
         <Button type="submit" disabled={pending || !!previous && !current || (scope === 'member' || scope === 'provider' || scope === 'key') && !subjectId}>{t('save')}</Button>
       </DialogFooter>
     </form>

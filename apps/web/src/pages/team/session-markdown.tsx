@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 
 import { streamingMarkdown } from '@dsh-teamwork/relay-client/markdown';
 import { fileReference } from '@dsh-teamwork/relay-client';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { FileTarget } from './session-files';
 
@@ -23,7 +24,7 @@ const components: Components = {
     return (
       <div className="session-markdown-code">
         <pre ref={pre} {...props} />
-        <button type="button" aria-label={copied ? t('copied') : t('copyCode')} title={copied ? t('copied') : t('copyCode')}
+        <Button type="button" variant="ghost" size="icon" className="absolute right-1.5 top-1.5 size-8 rounded-md text-muted-foreground hover:text-foreground [&_svg]:size-4" aria-label={copied ? t('copied') : t('copyCode')} title={copied ? t('copied') : t('copyCode')}
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(pre.current?.textContent ?? '');
@@ -35,7 +36,7 @@ const components: Components = {
             }
           }}>
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-        </button>
+        </Button>
       </div>
     );
   },

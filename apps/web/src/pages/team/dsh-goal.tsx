@@ -1,4 +1,4 @@
-import { Check, Goal, Pause, Pencil, Play, Trash2, X } from 'lucide-react';
+import { Check, Goal, Pause, Pencil, Play, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
@@ -115,11 +115,11 @@ export function GoalDock({ computerId, sessionId, goal, activation, client }: Go
       {actionError && <span role="alert" className="min-w-0 flex-1 truncate text-xs text-destructive">{actionError}</span>}
       <div className="flex shrink-0 items-center gap-2">
         <ActionButton label={t('actions.edit')} onPress={() => { setDraft(current.objective); setEditing(true); }} disabled={pending}><Pencil className="size-3.5" /></ActionButton>
-        <ActionButton label={t('actions.clear')} onPress={() => void run(async () => {
+        <button aria-label={t('actions.clear')} type="button" className="h-7 rounded-md px-1.5 text-xs text-destructive hover:bg-destructive/10 disabled:opacity-40" onClick={() => void run(async () => {
           const id = current.id;
           await client.clearGoal(computerId, sessionId, ref());
           setClearedGoalId(id);
-        })} disabled={pending}><Trash2 className="size-3.5" /></ActionButton>
+        })} disabled={pending}>{t('actions.clear')}</button>
         <ActionButton label={t(resume ? 'actions.resume' : 'actions.pause')} onPress={() => void run(() => resume
           ? client.resumeGoal(computerId, sessionId, ref()) : client.pauseGoal(computerId, sessionId, ref()))}
           disabled={pending || (!resume && live === undefined)}>

@@ -115,6 +115,7 @@ Both declare the same scale; the console adds three outcome colours.
 | `--destructive` | `oklch(0.529 0.193 29)` | `oklch(0.711 0.166 22)` | Deleting, failing |
 | `--destructive-foreground` | `oklch(1 0 0)` | `oklch(0.15 0.002 286)` | |
 | `--brand` | `oklch(0.33 0.11 268)` | `oklch(0.452 0.124 270)` | Navy: team identity (below); in dark a lighter navy, still a fill under white text |
+| `--tool-selected` | `var(--brand)` | `oklch(0.82 0.07 268)` | Selected tool ink |
 | `--brand-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | Text on brand |
 | `--signal` | `oklch(0.765 0.14 73)` | `oklch(0.807 0.137 78)` | Amber: attention, as a dot or a line, never text |
 | `--success` | `oklch(0.527 0.137 150)` | `oklch(0.84 0.149 155)` | Green: a computer is online, as a dot and the word beside it |
@@ -344,6 +345,61 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   may be redrawn, an id is never renamed or reused.
 
 ## Component rules
+
+### Buttons across Web, App and Plugin
+
+Start with a borderless tool. Decide what the reader needs to understand,
+then decide what deserves emphasis. Use the same glyph and translated action
+name everywhere the action appears.
+
+| Intent | Web and App | Plugin | Examples |
+| --- | --- | --- | --- |
+| Familiar tool | ghost, icon size | ghost, icon only | Search, settings, reminders, more |
+| Action that needs a name | ghost | ghost | Ask assistant, start a request, copy link with context |
+| Editable value or distinct dialog alternative | outline | secondary | Sharing scope with a chevron, model picker |
+| Main next step | default | primary | Create, publish, confirm |
+
+- A task area has at most one solid action. Reading can have none. Keep
+  assistant and request actions quiet peers while reading. Give the request
+  its solid action in the composer. Plain text suffices for a clear verb.
+- On Web, outline the full-width New document and New session buttons
+  above sidebar lists. Keep the adjacent search and view tools borderless.
+  Hide the assistant action on completed, declined and archived loops.
+- **Destructive actions have two visual stages.** Use visible red text on
+  a transparent, borderless button for Remove, Delete, Revoke access,
+  Disconnect, Uninstall and Discard draft. Show an explicit verb even in
+  compact rows. Menus may keep a leading glyph beside the red label.
+  Keep the hit target and focus ring. Hover and press may add a faint tint.
+- Only the final destructive action in a confirmation dialog, sheet or
+  inline prompt gets a solid red fill with contrasting text. Keep Cancel
+  neutral. Name the affected object and explain the consequence. An action
+  that runs directly stays red text. Opening the archive, restoring a
+  deleted item and dismissing a picker stay neutral.
+- Use Button `variant="danger"` for entry across all three clients. For
+  confirmation use Web `confirmAction` with `destructive: true`, App
+  `ConfirmSheet` with `destructive`, or Plugin `Confirm` with `confirmDanger`.
+  Custom Web and App confirmation buttons use `variant="destructive"`.
+  Verify both stages in light and dark themes, including cancel and retry.
+- Give every icon a localized accessible name and a desktop tooltip. If a
+  touch user needs a tooltip to understand it, keep the text visible.
+  Keep the primary verb and the permission value when space runs short.
+  Move infrequent actions to More first.
+- Use neutral hover and a darker press, a visible keyboard focus ring and
+  reduced opacity for disabled controls. Block repeated submission while
+  busy. A persistent selection uses a light brand tint and legible blue ink
+  in both themes. Expose the state to assistive technology. Count applied
+  filters only, excluding sorting and grouping. Opening a menu alone
+  leaves the filter count unchanged.
+- Web uses a 36 px target, 18 px glyph and 14 px label, with 32/16 for
+  compact rows. Plugin uses 28–32 px compact targets, 16 px glyphs and
+  13 px labels. App uses 20–22 unit tool glyphs, 15–16 unit labels and
+  at least 44 pt on iOS or 48 dp on Android. Use 8 px corners (6 compact),
+  4 px between tools, 6–8 px between icon and text and 12–16 px between groups.
+- Review new actions in the shared Button first. Check narrow widths,
+  both themes, keyboard focus, names, selected and disabled states. Keep
+  the semantics of tabs, menu items, cards and form inputs intact.
+
+### Colour and interaction
 
 - **Never a literal colour.** No Tailwind palette step (`text-gray-600`,
   `text-green-600`) in a page and no hex in a component; a colour is a token.

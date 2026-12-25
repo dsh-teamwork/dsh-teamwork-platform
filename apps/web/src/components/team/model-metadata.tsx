@@ -115,7 +115,7 @@ export function ModelMetadataLookup<T extends Values>({ teamId, provider, model,
 
   return <div className="flex flex-col gap-2 text-sm">
     <div>
-      <Button type="button" variant="outline" size="sm" disabled={disabled || busy || !model.trim()} onClick={() => void refresh()}>
+      <Button type="button" variant="ghost" size="sm" disabled={disabled || busy || !model.trim()} onClick={() => void refresh()}>
         <RefreshCw className={busy ? 'animate-spin' : undefined} aria-hidden />
         {t(busy ? 'loading' : pricing ? 'refreshPrices' : 'refresh')}
       </Button>
@@ -139,7 +139,7 @@ export function ModelMetadataLookup<T extends Values>({ teamId, provider, model,
       <Field id={`${id}-query`} label={t('query')} hint={source === 'models_dev' ? t('queryHint') : undefined}>
         <div className="flex gap-2">
           <Input id={`${id}-query`} value={query} maxLength={200} disabled={disabled} onChange={(e) => { setQuery(e.target.value); setCandidates(null); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void search(); } }} />
-          <Button type="button" variant="outline" disabled={disabled || busy || !query.trim()} onClick={() => void search()}>{t('lookup')}</Button>
+          <Button type="button" variant="ghost" disabled={disabled || busy || !query.trim()} onClick={() => void search()}>{t('lookup')}</Button>
         </div>
       </Field>
       {candidates?.models.length === 0 && <p>{t('empty')}</p>}

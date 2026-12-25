@@ -566,7 +566,7 @@ export function IconButton({ label, onClick, disabled, pressed, children }: { la
       onClick={onClick}
       className={cn(
         'flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40 disabled:hover:bg-transparent',
-        pressed && 'bg-accent text-foreground',
+        pressed && 'bg-brand/10 text-tool-selected',
       )}
     >
       {children}

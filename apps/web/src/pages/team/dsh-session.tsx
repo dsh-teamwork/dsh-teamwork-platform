@@ -6,7 +6,7 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, Trash2, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -42,7 +42,7 @@ import {
   recallPrompt, type PromptCursor, type PromptRows,
   rowsOf,
   queueDockState,
-  archiveFilters, sessionGroupings, workspaceRows, sessionSorts, visibleSessionGroups, orderedSessionGroups, readSessionView,
+  archiveFilters, defaultSessionView, sessionGroupings, workspaceRows, sessionSorts, visibleSessionGroups, orderedSessionGroups, readSessionView,
   mergedSessionSearch, requiredSessionWatermark, sessionTimeBucket,
   SESSION_WATERMARK_BASE,
   type SessionView,
@@ -547,11 +547,12 @@ function ComputerSessionList({ directories, scopedProjection, preview, cachedWor
     document.addEventListener('click', outside);
     return () => document.removeEventListener('click', outside);
   }, [searchOpen, query]);
+  const filtered = view.filter !== defaultSessionView.filter;
   const newSession = () => {
     const content = <><Plus className="size-4" aria-hidden />{t('newSession')}</>;
-    if (unavailable) return <Button type="button" variant="outline" disabled className="h-[38px] w-full rounded-xl">{content}</Button>;
+    if (unavailable) return <Button type="button" variant="outline" disabled className="w-full">{content}</Button>;
     return (
-      <Button asChild variant="outline" className="h-[38px] w-full rounded-xl">
+      <Button asChild variant="outline" className="w-full">
         <Link to={base} onClick={onPick} aria-current={sessionId ? undefined : 'page'}>{content}</Link>
       </Button>
     );
@@ -591,8 +592,9 @@ function ComputerSessionList({ directories, scopedProjection, preview, cachedWor
           {!searchOpen && (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <Button type="button" size="icon" variant="ghost" className="size-8" disabled={!!unavailable} aria-label={t('viewOptions')} title={t('viewOptions')}>
+                <Button type="button" size="icon" variant="ghost" className="h-8 w-auto min-w-8 gap-1 px-1" data-filtered={filtered} disabled={!!unavailable} aria-label={t('viewOptions')} aria-description={filtered ? '1' : undefined} title={t('viewOptions')}>
                   <SlidersHorizontal className="size-4" />
+                  {filtered && <span className="text-xs">1</span>}
                 </Button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
@@ -960,7 +962,7 @@ function RenameSessionDialog({ computerId, session, onClose }: { computerId: str
           />
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('renameCancel')}</Button>
+            <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>{t('renameCancel')}</Button>
             <Button type="submit" disabled={busy || !draft.trim()}>{t('actions.rename')}</Button>
           </DialogFooter>
         </form>
@@ -1433,7 +1435,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
               ) : row.kind === 'failed' ? (
                 <div key={row.id} role="alert" className="flex items-start gap-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive">
                   <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{row.noModel ? t('noModel') : t('turnFailed', { message: row.message })}</p>
-                  <Button type="button" size="sm" variant="outline" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
+                  <Button type="button" size="sm" variant="ghost" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
                 </div>
               ) : row.kind === 'work' ? (
                 <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} /></div>
@@ -1473,7 +1475,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                   </label>
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" type="submit" disabled={busy}>{t('submitAnswer')}</Button>
-                    <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', selected: [] }))}>{t('skipQuestion')}</Button>
+                    <Button size="sm" type="button" variant="ghost" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', selected: [] }))}>{t('skipQuestion')}</Button>
                   </div>
                 </form> : <div className="flex flex-wrap gap-2">
                   {state.pending.options.map((option) => (
@@ -2140,7 +2142,7 @@ export function QueuedMessages({ queue, running, disabled, update }: {
           <span className="min-w-0 flex-1 truncate text-[13px] leading-5" title={item.text}>{item.text.replace(/\s+/g, ' ').trim()}</span>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" className={actionClass} aria-label={t('edit')} title={t(item.editable ? 'edit' : 'editUnsupported')} disabled={disabled || saving || !item.editable} onClick={() => { setEditing(item); setText(item.text); setFailure(false); }}><SquarePen className="size-3.5" aria-hidden /></button>
-            <button type="button" className={actionClass} aria-label={t('withdraw')} title={t('withdraw')} disabled={disabled || saving} onClick={() => void change(item.id, { kind: 'remove' })}><Trash2 className="size-3.5" aria-hidden /></button>
+            <Button type="button" variant="danger" size="sm" className="h-7 px-1.5 text-xs" aria-label={t('withdraw')} title={t('withdraw')} disabled={disabled || saving} onClick={() => void change(item.id, { kind: 'remove' })}>{t('withdraw')}</Button>
             <button type="button" className={actionClass} aria-label={t('steer')} title={t(running ? 'steer' : 'steerUnavailable')} disabled={disabled || saving || !running} onClick={() => void change(item.id, { kind: 'steer' })}><ArrowUp className="size-3.5" aria-hidden /></button>
           </div>
         </>}
@@ -2367,7 +2369,7 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
                 options={[{ value: 'queue', label: t('queueMessage') }, { value: 'steer', label: t('steerMessage') }]}
                 className="h-7 w-auto max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />
             )}
-            <Button type={stopAction ? 'button' : 'submit'} size="icon" className="size-7 rounded-full"
+            <Button type={stopAction ? 'button' : 'submit'} size="icon" variant="default" className="size-7 rounded-full"
               aria-label={actionLabel} title={stopAction ? t('stopEsc') : actionLabel}
               disabled={stopAction ? stopAction.disabled : !can} onClick={stopAction?.run}>
               {stopAction ? <Square className="fill-current" aria-hidden /> : <ArrowUp aria-hidden />}

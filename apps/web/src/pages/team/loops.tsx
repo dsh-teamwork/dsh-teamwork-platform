@@ -42,8 +42,8 @@ export function ArtifactActions({ teamId, id, version, title }: { teamId: string
   const t = useTranslations('team.loops');
   const subject: ArtifactSubject = { type: 'artifact', id, version };
   return <>
-    <Button variant="outline" size="sm" title={label} aria-label={label} onClick={() => ask(subject)}><Sparkles aria-hidden /><span className="hidden @3xl:inline">{label}</span></Button>
-    <Button variant="outline" size="sm" title={t('startLoop')} aria-label={t('startLoop')} onClick={() => start(subject)}><MessageSquare aria-hidden /><span className="hidden @3xl:inline">{t('startLoop')}</span></Button>
+    <Button variant="ghost" size="sm" title={label} aria-label={label} onClick={() => ask(subject)}><Sparkles aria-hidden /><span className="hidden @3xl:inline">{label}</span></Button>
+    <Button variant="ghost" size="sm" title={t('startLoop')} aria-label={t('startLoop')} onClick={() => start(subject)}><MessageSquare aria-hidden /><span className="hidden @3xl:inline">{t('startLoop')}</span></Button>
   </>;
 }
 
@@ -352,7 +352,7 @@ function LoopRow({ l, base, me, archived, waiting, reload }: { l: Summary; base:
         {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
       </span>}
       actions={<>
-      {waiting && !answering(l, me) && <Button type="button" variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('readReplies')}</Link></Button>}
+      {waiting && !answering(l, me) && <Button type="button" variant="ghost" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('readReplies')}</Link></Button>}
       <ActionMenu label={t('more')} items={[
         ...(l.owner.id === me || team.role === 'admin' ? [
           { icon: <Archive className="size-4" aria-hidden />, label: t(archived ? 'restore' : 'archive'), onSelect: () => void run(async () => {
@@ -656,7 +656,7 @@ function LoopRecipients({ value: f, change }: { value: Fields; change: (f: Field
           </label></li>)}
         </ul>
         {others.filter((m) => personMatches(m, query)).length === 0 && <p className="px-2 text-xs text-muted-foreground">{t('members.noMatch')}</p>}
-        <Popover.Close asChild><Button type="button" variant="secondary" size="sm">{t('compose.done')}</Button></Popover.Close>
+        <Popover.Close asChild><Button type="button" variant="ghost" size="sm">{t('compose.done')}</Button></Popover.Close>
       </Popover.Content></Popover.Portal>
     </Popover.Root>
   );
@@ -732,7 +732,7 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
           <p className="text-sm">{t('lifecycle.discardHint')}</p>
           <div className="flex gap-2"><Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(false)}>{t('cancel')}</Button><Button type="button" variant="destructive" disabled={pending} onClick={() => void discard()}>{t('lifecycle.confirmDiscard')}</Button></div>
         </div> : <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(true)}><Trash2 className="size-4" aria-hidden />{t('draft.discard')}</Button>
+          <Button type="button" variant="danger" disabled={pending} onClick={() => setDiscarding(true)}>{t('draft.discard')}</Button>
           <Button type="button" disabled={!canSend || pending} onClick={() => setConfirming(true)}><Send className="size-4" aria-hidden />{t('compose.previewSend')}</Button>
         </div>}
         <ConfirmLoopSend open={confirming} close={() => setConfirming(false)} pending={pending} canSend={canSend}
@@ -933,8 +933,8 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
   const [forwardTo, setForwardTo] = useState('');
   const [discarding, setDiscarding] = useState(false);
   const asked = answering(l, me);
-  if (l.archived) return null;
-  if (!canActOnLoop(l, me)) return <Button variant="outline" size="sm" onClick={() => ask()}>{label}</Button>;
+  if (l.archived || l.state === 'done' || l.state === 'declined') return null;
+  if (!canActOnLoop(l, me)) return <Button variant="ghost" size="sm" onClick={() => ask()}>{label}</Button>;
   const reviewing = reviewedAt === lastEvent;
   const text = texts[intent];
   const select = (next: LoopIntent) => { if (pending || discarding) return; setIntent(next); setReviewedAt(null); setDiscarding(false); };
@@ -962,24 +962,24 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
     <section className="flex w-full min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="loop-action">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="loop-action" className="text-sm font-semibold">{t('workspace.action')}</h2>
-        <Button type="button" variant="outline" size="sm" onClick={() => ask()}>{label}</Button>
-        {asked && l.myState !== 'in_progress' && <Button type="button" variant="outline" size="sm" disabled={pending}
+        <Button type="button" variant="ghost" size="sm" onClick={() => ask()}>{label}</Button>
+        {asked && l.myState !== 'in_progress' && <Button type="button" variant="ghost" size="sm" disabled={pending}
           onClick={() => void run(() => api(`${path}/claim`, { method: 'POST', body: {} }))}>{q('claim')}</Button>}
         {asked && l.assist && <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => void run(async () => {
           const result = await api<Schemas['LoopGuidance']>(`${path}/guidance`, { method: 'POST', body: {} });
           const action = result.basedOn === lastEvent ? result.action : null;
           setPlan({ event: lastEvent, text: action ? [t('prompt.suggestedAction', { action: action.text }), ...action.evidence.map(e => e.quote)].join('\n') : q('noPlan') });
         })}>{q('plan')}</Button>}
-        {!asked && l.state === 'awaiting' && <Button type="button" variant="secondary" size="sm" onClick={() => ask(q('bringPrompt'))}>{q('bringLabel')}</Button>}
+        {!asked && l.state === 'awaiting' && <Button type="button" variant="ghost" size="sm" onClick={() => ask(q('bringPrompt'))}>{q('bringLabel')}</Button>}
       </div>
       {plan && plan.event === lastEvent && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{plan.text}</p>}
       <div role="group" aria-label={t('lifecycle.next')} className="flex flex-wrap gap-2">
         {(owner ? (l.state === 'awaiting' ? ['complete', 'follow-up'] as const : ['complete'] as const)
           : l.audience === 'members' ? ['reply', 'forward', 'decline'] as const : ['reply', 'decline'] as const).map((mode) => (
-          <button key={mode} type="button" aria-pressed={intent === mode} disabled={pending || discarding} onClick={() => select(mode)}
-            className={cn('min-h-9 rounded-md border px-2.5 text-sm', intent === mode ? 'border-brand/25 bg-brand/10 font-medium text-brand' : 'border-transparent text-muted-foreground hover:bg-accent')}>
+          <Button variant="ghost" key={mode} type="button" aria-pressed={intent === mode} disabled={pending || discarding} onClick={() => select(mode)}
+            className="px-2.5 text-muted-foreground">
             {t(`lifecycle.mode.${mode}`)}
-          </button>
+          </Button>
         ))}
       </div>
       <form className="flex min-w-0 flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
@@ -995,8 +995,8 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
         {discarding ? <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/40 p-3"><p className="flex-1 text-sm">{t('lifecycle.discardHint')}</p><Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(false)}>{t('cancel')}</Button><Button type="button" variant="destructive" disabled={pending} onClick={() => void discard()}>{t('lifecycle.confirmDiscard')}</Button></div>
           : <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              {asked && <Button type="button" variant="secondary" size="sm" onClick={() => ask(q(`${l.kind}Prompt`))}>{q(`${l.kind}Label`)}</Button>}
-              {intent === 'reply' && draft && <Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(true)}>{t('draft.discard')}</Button>}</div>
+              {asked && <Button type="button" variant="ghost" size="sm" onClick={() => ask(q(`${l.kind}Prompt`))}>{q(`${l.kind}Label`)}</Button>}
+              {intent === 'reply' && draft && <Button type="button" variant="danger" disabled={pending} onClick={() => setDiscarding(true)}>{t('draft.discard')}</Button>}</div>
             <Dialog open={reviewing} onOpenChange={open => { if (!pending) setReviewedAt(open ? lastEvent : null); }}>
               <DialogTrigger asChild>
                 <Button className="ml-auto" type="button" disabled={pending || !canAct}><Send className="size-4" aria-hidden />{t(`lifecycle.preview.${intent}`)}</Button>

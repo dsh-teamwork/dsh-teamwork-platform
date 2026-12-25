@@ -6,7 +6,7 @@
  * activity, which the home's feed and its notice to a space's owner share.
  */
 
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
@@ -111,12 +111,11 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
               meta={[spaces.get(d.spaceId)?.name, folder(d)].filter(Boolean).join(' / ')}
               actions={
                 <span className="flex flex-wrap items-center gap-1">
-                  <Button size="sm" variant="outline" disabled={busy !== '' || !!d.folderId && !folder(d) && destinations[d.id] === undefined} onClick={() => void act(d, false)}>
+                  <Button size="sm" variant="ghost" disabled={busy !== '' || !!d.folderId && !folder(d) && destinations[d.id] === undefined} onClick={() => void act(d, false)}>
                     <RotateCcw className="size-4" aria-hidden />
                     {t('restore')}
                   </Button>
-                  <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={busy !== ''} onClick={() => void act(d, true)}>
-                    <Trash2 className="size-4" aria-hidden />
+                  <Button size="sm" variant="danger" disabled={busy !== ''} onClick={() => void act(d, true)}>
                     {t('purge')}
                   </Button>
                 </span>

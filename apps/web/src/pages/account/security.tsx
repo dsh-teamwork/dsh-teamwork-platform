@@ -43,7 +43,7 @@ export function SecurityPage() {
         description={t.rich('sessionHint', { devices: (chunks) => <Link to="/account/devices" className="underline underline-offset-4 hover:text-foreground">{chunks}</Link> })}
       />
       <Section title={t('pages.delete')} description={t('deleteHint')} action={
-        <Button asChild variant="outline" className="text-destructive hover:text-destructive">
+        <Button asChild variant="danger">
           <Link to="/account/delete"><Trash2 aria-hidden />{t('pages.delete')}</Link>
         </Button>
       } />

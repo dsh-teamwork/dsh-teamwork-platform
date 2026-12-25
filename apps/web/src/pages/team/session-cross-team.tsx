@@ -109,8 +109,8 @@ export function CrossTeamDialog({ team, revision, execute, blocked, close }: {
         {blocked && <p role="status" className="text-muted-foreground">{t('busy')}</p>}
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={close}>{t('close')}</Button>
-          {review && !finished && <Button type="button" variant="outline" disabled={busy} onClick={() => {
+          <Button type="button" variant="ghost" disabled={busy} onClick={close}>{t('close')}</Button>
+          {review && !finished && <Button type="button" variant="ghost" disabled={busy} onClick={() => {
             setReview(undefined); setResult(''); setError('');
           }}>{t('edit')}</Button>}
           {!finished && <Button key={review ? 'confirm' : 'request'} type={review ? 'button' : 'submit'}

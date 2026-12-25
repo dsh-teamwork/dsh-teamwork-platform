@@ -87,7 +87,7 @@ function MemberLayout() {
   if (failed) {
     return (
       <CardPage title={tc('appName')} description={word(failed)}>
-        <Button variant="outline" onClick={() => void Promise.all([team.reload(), teams.reload()])}>
+        <Button variant="ghost" onClick={() => void Promise.all([team.reload(), teams.reload()])}>
           {tc('retry')}
         </Button>
       </CardPage>
