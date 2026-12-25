@@ -17,7 +17,7 @@ const words = 'team.knowledge.collaboration';
 
 export function SpaceAsk({ teamId, id, title }: { teamId: string; id: string; title: string }) {
   const { ask, label } = usePageAsk(teamId, title);
-  return <Button size="sm" variant="outline" onClick={() => ask({ type: 'space', id })}><Sparkles aria-hidden />{label}</Button>;
+  return <Button size="sm" variant="ghost" onClick={() => ask({ type: 'space', id })}><Sparkles aria-hidden />{label}</Button>;
 }
 
 export function Actions({ act, label, toggle, open, selected, compact, archived }: {
@@ -104,7 +104,7 @@ export function RelatedLoops({ list, source, placed, onRefocus, onStart, archive
     if (found && article.current?.parentElement) article.current.parentElement.scrollTop = article.current.offsetTop;
   }, [found, selected]);
   return <>
-    {!archived && <Button size="sm" variant="outline" className="self-start" onClick={onStart ?? (() => startLoop(source))}><LoopsIcon className="size-4" aria-hidden />{t('loop')}</Button>}
+    {!archived && <Button size="sm" variant="ghost" className="self-start" onClick={onStart ?? (() => startLoop(source))}><LoopsIcon className="size-4" aria-hidden />{t('loop')}</Button>}
     {!!error || (selected && !seeking && !subject && !offset && !more) ? <p role="alert">{t('unavailable')}</p> : !loops?.length && loops && !offset && <p className="text-muted-foreground">{t('noLoops')}</p>}
     {!error && loops?.map(loop => <article key={loop.id} ref={loop.id === selected ? article : undefined} className={cn('relative space-y-2 rounded-md border p-3 transition-colors hover:bg-accent/50 focus-within:border-brand', selected === loop.id && 'border-brand')}>
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -124,8 +124,8 @@ export function RelatedLoops({ list, source, placed, onRefocus, onStart, archive
       {placed !== undefined && selected === loop.id && loop.subject?.quote && (!placed || loop.subject.version !== source.version) && <p role="alert">{t('lost')}</p>}
     </article>)}
     {(!!offset || more) && <div className="flex justify-between gap-2">
-      <Button size="sm" variant="outline" disabled={!offset} onClick={() => setOffset(offset - 100)}>{t('previous')}</Button>
-      <Button size="sm" variant="outline" disabled={!more} onClick={() => setOffset(offset + 100)}>{t('next')}</Button>
+      <Button size="sm" variant="ghost" disabled={!offset} onClick={() => setOffset(offset - 100)}>{t('previous')}</Button>
+      <Button size="sm" variant="ghost" disabled={!more} onClick={() => setOffset(offset + 100)}>{t('next')}</Button>
     </div>}
   </>;
 }

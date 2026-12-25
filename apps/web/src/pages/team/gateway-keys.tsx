@@ -150,7 +150,7 @@ function GatewayKeyList({ keys, reload, onRevoked }: { keys: GatewayKey[]; reloa
           </span>
         </div>
         {/* A revoked key stops every harness that uses it at once, and cannot be brought back: ask first. */}
-        <Button size="sm" variant="ghost" disabled={pending} onClick={async () => {
+        <Button size="sm" variant="danger" disabled={pending} onClick={async () => {
           if (!(await confirmAction(t('revokeConfirm', { name: k.name }), { action: t('revoke'), destructive: true }))) return;
           void run(async () => {
             await api(`teams/${team.id}/gateway-keys/${k.id}`, { method: 'DELETE' });

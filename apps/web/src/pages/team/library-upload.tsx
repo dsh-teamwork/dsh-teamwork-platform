@@ -154,8 +154,8 @@ export function PluginDialog({ teamId, configs, initialTarget, reload, onClose }
         )}
         {targetMissing && <p role="alert" className="text-sm text-destructive">{t('targetUnavailable')}</p>}
         <DialogFooter>
-          {plugin && <Button variant="outline" disabled={busy} onClick={resetPreview}>{t('replaceFile')}</Button>}
-          <Button variant="outline" disabled={busy} onClick={onClose}>
+          {plugin && <Button variant="ghost" disabled={busy} onClick={resetPreview}>{t('replaceFile')}</Button>}
+          <Button variant="ghost" disabled={busy} onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button
@@ -293,8 +293,8 @@ export function SkillDialog({ teamId, configs, initialTarget, memberAsset, reloa
         {failure !== null && <p role="alert" className="text-sm text-destructive">{word(failure)}</p>}
         {targetMissing && <p role="alert" className="text-sm text-destructive">{t('targetUnavailable')}</p>}
         <DialogFooter>
-          {archive && <Button variant="outline" disabled={busy} onClick={() => setArchive(null)}>{t('replaceFile')}</Button>}
-          <Button variant="outline" disabled={busy} onClick={onClose}>
+          {archive && <Button variant="ghost" disabled={busy} onClick={() => setArchive(null)}>{t('replaceFile')}</Button>}
+          <Button variant="ghost" disabled={busy} onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button

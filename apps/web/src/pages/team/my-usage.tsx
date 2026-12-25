@@ -44,14 +44,14 @@ export function TeamMyUsagePage() {
   const budgets = useApi<Budgets>(`teams/${team.id}/budgets`);
   const refresh = () => { setAnchor((n) => Math.max(Date.now(), n + 1)); void budgets.reload(); };
   return <>
-    <PageHeader title={t('title')} description={t('description')} action={<Button variant="outline" onClick={refresh}><RefreshCw />{tu('refresh')}</Button>} />
+    <PageHeader title={t('title')} description={t('description')} action={<Button variant="ghost" onClick={refresh}><RefreshCw />{tu('refresh')}</Button>} />
     {!!budgets.error && <p role="alert" className="text-sm text-destructive">{word(budgets.error)} <Button variant="ghost" size="sm" onClick={() => void budgets.reload()}>{tu('refresh')}</Button></p>}
     {budgets.data ? <Limits budgets={budgets.data} /> : !budgets.error && <section aria-busy="true" className="h-20 rounded-lg border" />}
     <section className="flex flex-col gap-4" aria-label={t('periodUsage')}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div role="group" aria-label={t('period')} className="flex w-fit rounded-lg border p-0.5">{PERIODS.map((d) => <button key={d} type="button" aria-pressed={d === days}
           onClick={() => setParams((current) => { const next = new URLSearchParams(current); next.set('days', String(d)); return next; }, { replace: true })}
-          className={cn('rounded-md px-3 py-1.5 text-sm', d === days ? 'bg-secondary font-medium' : 'text-muted-foreground hover:text-foreground')}>{t('days', { count: d })}</button>)}</div>
+          className={cn('rounded-md px-3 py-1.5 text-sm', d === days ? 'bg-brand/10 font-medium text-tool-selected' : 'text-muted-foreground hover:text-foreground')}>{t('days', { count: d })}</button>)}</div>
         <p className="text-xs text-muted-foreground">{t('scope')} · {format.dateTime(new Date(anchor - days * DAY), { dateStyle: 'medium', timeStyle: 'short' })} – {format.dateTime(new Date(anchor), { dateStyle: 'medium', timeStyle: 'short' })} · {zone}</p>
       </div>
       {!!stats.error && <p role="alert" className="text-sm text-destructive">{word(stats.error)} <Button variant="ghost" size="sm" onClick={() => void stats.reload()}>{tu('refresh')}</Button></p>}
@@ -177,7 +177,7 @@ export function Daily({ stats }: { stats: Stats }) {
   return <Card>
     <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
       <CardTitle>{t('trend')}</CardTitle>
-      <div role="group" aria-label={t('trendMetric')} className="flex gap-1">{(['points', 'calls'] as const).map((m) => <button key={m} type="button" aria-pressed={selected === m} onClick={() => { setMetric(m); setActive(null); }} className={cn('rounded-md px-3 py-1 text-sm', selected === m ? 'bg-secondary font-medium' : 'text-muted-foreground')}>{t(m)}</button>)}</div>
+      <div role="group" aria-label={t('trendMetric')} className="flex gap-1">{(['points', 'calls'] as const).map((m) => <button key={m} type="button" aria-pressed={selected === m} onClick={() => { setMetric(m); setActive(null); }} className={cn('rounded-md px-3 py-1 text-sm', selected === m ? 'bg-brand/10 font-medium text-tool-selected' : 'text-muted-foreground')}>{t(m)}</button>)}</div>
     </CardHeader>
     <CardContent>
       <p aria-live="polite" className="mb-4 min-h-5 text-xs text-muted-foreground tabular-nums">{shown ? `${label(shown.day)} · ${t('dayPoints', { points: usagePoints(shown.points, locale) })} · ${t('dayCalls', { calls: shown.calls })}` : t('trendHint')}</p>

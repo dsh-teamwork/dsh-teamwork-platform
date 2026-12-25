@@ -21,7 +21,7 @@
  * coming online or going away moves the page along by itself.
  */
 
-import { AlarmClock, ArrowLeft, Check, ExternalLink, Laptop, Loader, Monitor, MonitorSmartphone, RotateCw, Settings, ShieldCheck, Smartphone, Trash2, WifiOff, type LucideIcon } from 'lucide-react';
+import { AlarmClock, ArrowLeft, Check, ExternalLink, Laptop, Loader, Monitor, MonitorSmartphone, RotateCw, Settings, ShieldCheck, Smartphone, WifiOff, type LucideIcon } from 'lucide-react';
 import { useCallback, useMemo, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -281,7 +281,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
             <PinGate computerId={computerId} state={pin} lockedHint={t('lockedHint')} />
           ) : unreachable ? (
             <State icon={WifiOff} title={t('unreachableTitle', { name: host.name })} body={unreachable}>
-              {canRetry && <Button variant="outline" onClick={() => void reload()}>
+              {canRetry && <Button variant="ghost" onClick={() => void reload()}>
                 <RotateCw className="size-4" aria-hidden />
                 {t('retry')}
               </Button>}
@@ -297,8 +297,8 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
 
 /** One of the square buttons at the end of the column's header; `open` marks the page it opens as the one shown. */
 const headerButton = (open: boolean) => cn(
-  'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-  open && 'border-brand text-foreground',
+  'flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground active:bg-secondary-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+  open && 'bg-brand/10 text-tool-selected',
 );
 
 /**
@@ -331,7 +331,7 @@ function ColumnHeader({ host, twin, paired, settings, tasks, base }: { host: MyC
           aria-current={tasks ? 'page' : undefined}
           className={headerButton(tasks)}
         >
-          <AlarmClock className="size-4" aria-hidden />
+          <AlarmClock className="size-4.5" aria-hidden />
         </Link>
       )}
       <Link
@@ -341,7 +341,7 @@ function ColumnHeader({ host, twin, paired, settings, tasks, base }: { host: MyC
         aria-current={settings ? 'page' : undefined}
         className={headerButton(settings)}
       >
-        <Settings className="size-4" aria-hidden />
+        <Settings className="size-4.5" aria-hidden />
       </Link>
     </div>
   );
@@ -371,7 +371,7 @@ function OpenNativeWeb({ host, returnTo }: { host: MyComputer; returnTo: string 
     }
   }
   return (
-    <Button variant="outline" disabled={opening} onClick={() => void open()}>
+    <Button variant="ghost" disabled={opening} onClick={() => void open()}>
       <ExternalLink className="size-4" aria-hidden />
       {t('openWeb')}
     </Button>
@@ -412,8 +412,7 @@ function RemoveComputer({ host, removed }: { host: MyComputer; removed: () => vo
     }
   }
   return (
-    <Button variant="outline" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => void remove()}>
-      <Trash2 className="size-4" aria-hidden />
+    <Button variant="danger" disabled={busy} onClick={() => void remove()}>
       {t('removeComputer')}
     </Button>
   );
@@ -509,7 +508,7 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
                   ].filter(Boolean).join(' · ')}
                 </span>
               </span>
-              <Button variant="outline" size="sm" disabled={busy} onClick={() => void remove(device)}>{t('revoke')}</Button>
+              <Button variant="danger" size="sm" disabled={busy} onClick={() => void remove(device)}>{t('revoke')}</Button>
             </li>
           );
         })}
@@ -624,7 +623,7 @@ function Rename({ host, renamed }: { host: MyComputer; renamed: () => void }) {
       <label htmlFor="computer-name" className="font-semibold">{t('nameLabel')}</label>
       <div className="flex max-w-md gap-2">
         <Input id="computer-name" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
-        <Button type="submit" variant="outline" disabled={busy || next === '' || next === host.name}>{t('saveName')}</Button>
+        <Button type="submit" variant="default" disabled={busy || next === '' || next === host.name}>{t('saveName')}</Button>
       </div>
       <p className="text-xs text-muted-foreground">{t('nameHelp')}</p>
     </form>

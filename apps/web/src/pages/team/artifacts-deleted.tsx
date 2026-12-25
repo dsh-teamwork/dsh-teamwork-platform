@@ -5,7 +5,7 @@
  * sharing and deletions with who made each, a person or their agent, and from where, which the stage's rail lists.
  */
 
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -57,12 +57,11 @@ export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChan
             <TeamRow key={p.id} title={p.title} icon={<ARTIFACT_ICON className="size-4" aria-hidden />}
               person={p.deletedBy} at={p.deletedAt} meta={t('owner', { name: personName(p.owner) })}
               actions={<>
-                <Button size="sm" variant="outline" disabled={busy !== ''} onClick={() => void act(p, false)}>
+                <Button size="sm" variant="ghost" disabled={busy !== ''} onClick={() => void act(p, false)}>
                   <RotateCcw className="size-4" aria-hidden />
                   {t('restore')}
                 </Button>
-                <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={busy !== ''} onClick={() => void act(p, true)}>
-                  <Trash2 className="size-4" aria-hidden />
+                <Button size="sm" variant="danger" disabled={busy !== ''} onClick={() => void act(p, true)}>
                   {t('purge')}
                 </Button>
               </>} />

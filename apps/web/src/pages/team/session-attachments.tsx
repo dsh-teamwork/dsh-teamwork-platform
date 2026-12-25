@@ -42,7 +42,7 @@ function Failure({ error, retry }: { error: unknown; retry: () => void }) {
   return (
     <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
       <p>{message}</p>
-      {canRetryRelayError(error, 'read') && !(error instanceof RelayError && error.code === 'configuration_unsupported') && <Button type="button" variant="outline" size="sm" onClick={retry}>{t('retry')}</Button>}
+      {canRetryRelayError(error, 'read') && !(error instanceof RelayError && error.code === 'configuration_unsupported') && <Button type="button" variant="ghost" size="sm" onClick={retry}>{t('retry')}</Button>}
     </div>
   );
 }
@@ -128,7 +128,7 @@ function AttachmentDialog(source: Source & { onClose: () => void }) {
             <p className="m-auto flex items-center gap-2 text-sm text-muted-foreground"><FileText className="size-4" />{t('unsupported')}</p>
           )}
         </div>
-        <Button type="button" variant="outline" size="sm" className="self-end" disabled={!bytes} onClick={download}>
+        <Button type="button" variant="ghost" size="sm" className="self-end" disabled={!bytes} onClick={download}>
           <Download className="size-4" />{t('download')}
         </Button>
       </DialogContent>

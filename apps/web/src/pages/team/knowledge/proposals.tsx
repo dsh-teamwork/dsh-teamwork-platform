@@ -12,7 +12,7 @@
  * version or declines it with a reason, and its author may withdraw it.
  */
 
-import { ArrowLeft, Bot, Check, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Bot, Check, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -177,14 +177,13 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
         {pending && (
           <div className="flex flex-wrap items-center gap-2">
             {mine && (
-              <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await confirmAction(t('withdrawConfirm'))) && void decide('withdraw')}>
-                <Undo2 className="size-4" aria-hidden />
+              <Button size="sm" variant="danger" disabled={busy} onClick={async () => (await confirmAction(t('withdrawConfirm'), { destructive: true, action: t('withdraw') })) && void decide('withdraw')}>
                 {t('withdraw')}
               </Button>
             )}
             {p.canDecide && (
               <>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => setDeclining(true)}>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDeclining(true)}>
                   <X className="size-4" aria-hidden />
                   {t('decline')}
                 </Button>
@@ -282,7 +281,7 @@ function DeclineDialog({ busy, onClose, onDecline }: { busy: boolean; onClose: (
             <Textarea id="decline-reason" value={reason} maxLength={500} autoFocus onChange={(e) => setReason(e.target.value)} />
           </Field>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>{t('cancel')}</Button>
             <Button type="submit" disabled={busy || !reason.trim()}>{t('decline')}</Button>
           </DialogFooter>
         </form>

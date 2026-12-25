@@ -8,7 +8,7 @@
  * with everything in it.
  */
 
-import { ArrowLeft, Check, PenLine, Search, ShieldCheck, Trash2, TriangleAlert, Users, UsersRound, X } from 'lucide-react';
+import { ArrowLeft, Check, PenLine, Search, ShieldCheck, TriangleAlert, Users, UsersRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -220,12 +220,11 @@ export function SpaceSettings({ team, space, onChanged, onDeleted }: {
         )}
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => setDeleting(true)}>
-            <Trash2 className="size-4" aria-hidden />
+          <Button variant="danger" disabled={busy} onClick={() => setDeleting(true)}>
             {t('delete')}
           </Button>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button variant="outline" asChild><Link to={`/teams/${team.id}/knowledge/spaces/${space.id}`}>{t('cancel')}</Link></Button>
+            <Button variant="ghost" asChild><Link to={`/teams/${team.id}/knowledge/spaces/${space.id}`}>{t('cancel')}</Link></Button>
             <Button disabled={busy || !access || !name.trim()} onClick={() => void save()}>{t('save')}</Button>
           </div>
         </div>
@@ -239,7 +238,7 @@ export function SpaceSettings({ team, space, onChanged, onDeleted }: {
               onChange={(event) => { setTyped(event.target.value); setMismatch(false); }} />
             {mismatch && <p role="alert" className="text-sm text-destructive">{t('nameMismatch', { name: space.name })}</p>}
             <DialogFooter>
-              <Button variant="outline" disabled={busy} onClick={() => { setDeleting(false); setTyped(''); setMismatch(false); }}>{t('cancel')}</Button>
+              <Button variant="ghost" disabled={busy} onClick={() => { setDeleting(false); setTyped(''); setMismatch(false); }}>{t('cancel')}</Button>
               <Button variant="destructive" disabled={busy} onClick={() => void remove()}>{t('delete')}</Button>
             </DialogFooter>
           </DialogContent>

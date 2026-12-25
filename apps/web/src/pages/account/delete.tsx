@@ -6,7 +6,6 @@
  * names it. The email typed back is the confirmation the server checks too.
  */
 
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -59,8 +58,7 @@ function DeleteSection({ email, teams }: { email: string | null; teams: TeamSumm
         title={t('pages.delete')}
         description={t('deleteHint')}
         action={
-        <Button variant="outline" className="text-destructive hover:text-destructive" disabled={blocking.length > 0} onClick={() => setOpen(true)}>
-          <Trash2 />
+        <Button variant="danger" disabled={blocking.length > 0} onClick={() => setOpen(true)}>
           {t('delete')}
         </Button>
         }
@@ -72,7 +70,7 @@ function DeleteSection({ email, teams }: { email: string | null; teams: TeamSumm
             {blocking.map((team) => (
               <li key={team.id} className="flex items-center gap-3 border-t px-4 py-3 first:border-t-0">
                 <span className="min-w-0 flex-1 truncate font-medium">{team.name}</span>
-                <Button asChild size="sm" variant="outline">
+                <Button asChild size="sm" variant="ghost">
                   <Link to={`/teams/${team.id}/members`}>{t('openMembers')}</Link>
                 </Button>
               </li>
@@ -120,7 +118,7 @@ function DeleteSection({ email, teams }: { email: string | null; teams: TeamSumm
             <Input id="delete-confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
           </form>
           <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>
+            <Button variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
               {t('cancel')}
             </Button>
             <Button type="submit" form="delete-account" variant="destructive" disabled={pending || typed.trim().toLowerCase() !== expected.toLowerCase()}>

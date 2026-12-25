@@ -122,7 +122,7 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
         <Input className="max-w-xs" aria-label={tl('search')} placeholder={tl('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
         <div role="group" aria-label={tl('filter')} className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
-            <Button key={f} size="sm" variant={filter === f ? 'secondary' : 'outline'} aria-pressed={filter === f} onClick={() => setFilter(f)} className="rounded-full">
+            <Button key={f} size="sm" variant="ghost" aria-pressed={filter === f} onClick={() => setFilter(f)} className="rounded-full">
               {t(`filters.${f}`)}
               {f === 'behind' && behind > 0 && <span className="text-xs text-muted-foreground tabular-nums" title={t('waiting', { count: behind })}>{behind}</span>}
             </Button>
@@ -145,7 +145,7 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
                   onClick={() => setSort(value)}
                   className={cn(
                     'rounded-md px-2 py-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                    sort === value ? 'bg-secondary font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+                    sort === value ? 'bg-brand/10 font-medium text-tool-selected' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {t(`sort.${value}`)}
@@ -246,13 +246,13 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
       <span className="flex w-32 shrink-0 items-center justify-end gap-2 text-xs">
         {item.assetArchived ? null : isBehind(item) ? (
           // Amber, as a dot: this recommendation waits on the admin (docs/design.md, "Component rules").
-          <Button size="sm" variant="outline" disabled={pending} onClick={recommend} title={t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}>
+          <Button size="sm" variant="ghost" disabled={pending} onClick={recommend} title={t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}>
             {t('manage.recommendVersion', { version: item.version })}
           </Button>
         ) : isRecommended(item) ? (
           <span className="text-muted-foreground">{t('state.recommended', { version: item.recommendedVersion ?? 0 })}</span>
         ) : (
-          <Button size="sm" variant="outline" disabled={pending} onClick={recommend}>
+          <Button size="sm" variant="ghost" disabled={pending} onClick={recommend}>
             {t('manage.recommend')}
           </Button>
         )}

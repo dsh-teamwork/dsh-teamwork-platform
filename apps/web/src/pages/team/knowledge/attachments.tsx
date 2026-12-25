@@ -195,7 +195,7 @@ function RenameDialog({ renaming }: { renaming: Renaming }) {
             <Input id="attachment-name" value={name} maxLength={120} autoFocus onChange={(e) => setName(e.target.value)} />
           </Field>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => renaming.answer(null)}>{t('skip')}</Button>
+            <Button type="button" variant="ghost" onClick={() => renaming.answer(null)}>{t('skip')}</Button>
             <Button type="submit" disabled={!valid}>{t('attachAs')}</Button>
           </DialogFooter>
         </form>

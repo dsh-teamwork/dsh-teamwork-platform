@@ -125,10 +125,10 @@ function History({ team }: { team: Team }) {
 
       {rows.data && (offset > 0 || rows.data.length === PAGE) && (
         <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
+          <Button variant="ghost" size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
             {t('previous')}
           </Button>
-          <Button variant="outline" size="sm" disabled={rows.data.length < PAGE} onClick={() => setOffset(offset + PAGE)}>
+          <Button variant="ghost" size="sm" disabled={rows.data.length < PAGE} onClick={() => setOffset(offset + PAGE)}>
             {t('next')}
           </Button>
         </div>
@@ -197,12 +197,12 @@ function RevisionRow({ row, team, current, names, onRestore }: { row: Revision; 
           )}
           {row.kind !== 'model' && !current?.assetOwnerId && (
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => download(`teams/${team.id}/history/${row.id}/export`, `teamwork-${row.id}.tgz`))}>
+              <Button size="sm" variant="ghost" disabled={pending} onClick={() => void run(() => download(`teams/${team.id}/history/${row.id}/export`, `teamwork-${row.id}.tgz`))}>
                 <Download />
                 {t('export')}
               </Button>
               {!live && (
-                <Button size="sm" variant="outline" onClick={onRestore}>
+                <Button size="sm" variant="ghost" onClick={onRestore}>
                   <RotateCcw />
                   {t('restore')}
                 </Button>
@@ -230,7 +230,7 @@ function RestoreDialog({ teamId, row, current, reload, onClose }: { teamId: stri
           <DialogDescription>{t('confirm', { version: row.version, base: current?.version ?? 0 })}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" disabled={pending} onClick={onClose}>
+          <Button variant="ghost" disabled={pending} onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button

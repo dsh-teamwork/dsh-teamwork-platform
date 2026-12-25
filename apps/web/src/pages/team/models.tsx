@@ -10,7 +10,7 @@
  */
 
 import { catalogEntry, catalogVendors, PROVIDER_CATALOG, type CatalogProvider } from '@dsh-teamwork/shared';
-import { Info, KeyRound, Plus, Tag, Trash2 } from 'lucide-react';
+import { Info, KeyRound, Plus, Tag } from 'lucide-react';
 import { createElement, useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
@@ -134,7 +134,7 @@ function Models({ team, configs, providers, reload }: Props) {
         {models.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-4 py-10 text-center text-sm text-muted-foreground">
             {t('empty')}
-            <Button variant="outline" onClick={() => setAdding(true)}>
+            <Button variant="ghost" onClick={() => setAdding(true)}>
               <Plus />
               {t('addProvider')}
             </Button>
@@ -169,7 +169,7 @@ function Models({ team, configs, providers, reload }: Props) {
           </DialogHeader>
           <div className={cn('grid min-h-0 gap-6', providers.length > 0 && 'lg:grid-cols-2')}>
             <section className="flex min-w-0 flex-col gap-4" aria-label={t('newProvider')}>
-              {adding !== true && <Button variant="outline" className="self-start" onClick={() => setAdding(true)}><Plus />{t('newProvider')}</Button>}
+              {adding !== true && <Button variant="ghost" className="self-start" onClick={() => setAdding(true)}><Plus />{t('newProvider')}</Button>}
               <ConnectPanel
                 key={adding === true ? 'new' : adding.id}
                 teamId={team.id}
@@ -222,8 +222,8 @@ function ProviderCard({ teamId, reload, provider, count, onAddModels }: { teamId
           <KeyRound className="size-4" aria-hidden />
         </Button>
         <Button
-          size="icon"
-          variant="ghost"
+          size="sm"
+          variant="danger"
           aria-label={t('remove')}
           title={t('remove')}
           disabled={pending}
@@ -231,7 +231,7 @@ function ProviderCard({ teamId, reload, provider, count, onAddModels }: { teamId
             if (await confirmAction(t('removeProviderConfirm', { name: provider.name }), { destructive: true })) void run(() => api(`teams/${teamId}/providers/${provider.id}`, { method: 'DELETE' }), t('providerRemoved'));
           }}
         >
-          <Trash2 className="size-4" aria-hidden />
+          {t('remove')}
         </Button>
       </div>
       {rekey && <RekeyDialog teamId={teamId} reload={reload} provider={provider} onClose={() => setRekey(false)} />}
@@ -264,7 +264,7 @@ function UnpricedNotice({ teamId, models, referenceOf, reload }: { teamId: strin
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm">
       <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">{t('unpricedNotice', { count: unpriced.length })}</span>
-      <Button size="sm" variant="outline" disabled={pending} onClick={() => void fill()}>
+      <Button size="sm" variant="ghost" disabled={pending} onClick={() => void fill()}>
         <Tag />
         {t(pending ? 'fillingRates' : 'fillRates')}
       </Button>
@@ -307,7 +307,7 @@ function ModelRow({ teamId, reload, model, referenceProvider, baseUrl }: { teamI
           </Button>}
           <Button
             size="sm"
-            variant="ghost"
+            variant="danger"
             disabled={pending}
             onClick={async () => {
               if (await confirmAction(t('removeModelConfirm', { name: model.name }), { destructive: true })) void run(() => api(`teams/${teamId}/configs/${model.id}`, { method: 'DELETE' }), t('modelRemoved'));
@@ -616,7 +616,7 @@ function ConnectPanel({
 
         <DialogFooter>
           {pick && !connected && !existing && (
-            <Button variant="outline" onClick={() => setPick(null)}>
+            <Button variant="ghost" onClick={() => setPick(null)}>
               {t('back')}
             </Button>
           )}
