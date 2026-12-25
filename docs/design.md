@@ -362,6 +362,9 @@ name everywhere the action appears.
 - A task area has at most one solid action. Reading can have none. Keep
   assistant and request actions quiet peers while reading. Give the request
   its solid action in the composer. Plain text suffices for a clear verb.
+- On Web, outline the full-width New document and New session buttons
+  above sidebar lists. Keep the adjacent search and view tools borderless.
+  Hide the assistant action on completed, declined and archived loops.
 - **Destructive actions have two visual stages.** Use visible red text on
   a transparent, borderless button for Remove, Delete, Revoke access,
   Disconnect, Uninstall and Discard draft. Show an explicit verb even in

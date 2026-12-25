@@ -85,6 +85,11 @@ describe("a loop's actions", () => {
     const { question } = useLocation().state;
     return <p data-context={question.context} data-initial={question.initial}>session</p>;
   }
+  it.each(['done', 'declined'] as const)('hides the assistant action when a loop is %s', (state) => {
+    render(loop({ state }), 'b');
+    expect(container.querySelector('button')).toBeNull();
+  });
+
   const buttons = () => [...container.querySelectorAll('button')].map((b) => b.textContent);
 
   const click = async (label: string) => {

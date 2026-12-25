@@ -856,7 +856,7 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
   const [forwardTo, setForwardTo] = useState('');
   const [discarding, setDiscarding] = useState(false);
   const asked = answering(l, me);
-  if (l.archived) return null;
+  if (l.archived || l.state === 'done' || l.state === 'declined') return null;
   if (!canActOnLoop(l, me)) return <Button variant="ghost" size="sm" onClick={() => ask()}>{label}</Button>;
   const reviewing = reviewedAt === lastEvent;
   const text = texts[intent];
