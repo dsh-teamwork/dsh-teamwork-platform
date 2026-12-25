@@ -266,6 +266,7 @@
     "sessionPrompt": "What changed in the team this week, and what is waiting on me?",
     "byok": "BYOK model service",
     "newLoop": "New loop",
+    "addReference": "Add reference",
     "loopRequest": "Ask Bo to check the refund page copy by Friday",
     "loopWho": "Who is this for?",
     "loopDetails": "Edit request details",
