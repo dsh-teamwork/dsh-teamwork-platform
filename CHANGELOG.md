@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-25 — Manage loop references together in the web console
+
+- **What:** New loops and drafts show a single list of removable cards with one document and artifact picker.
+- **Why:** Keep the originating version and passage intact without asking senders to classify references.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [Loops](docs/tech/loops.md)
+
 ## 2026-12-24 — Simplify community QR cards
 
 - **What:** Both home page cards open above their buttons and use the caption as the only link below the QR code.

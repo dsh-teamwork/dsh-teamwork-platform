@@ -282,6 +282,9 @@ async function consoleShots({ out, state, L }) {
       await page.waitForTimeout(2500);
       const from = page.at();
       await page.press(page.getByText(L.newLoop, { exact: true }).first());
+      await page.press(page.getByRole('button', { name: L.addReference }));
+      await page.press(page.getByRole('button').filter({ hasText: L.checklistDoc }).first());
+      await page.getByRole('link').filter({ hasText: L.checklistDoc }).first().waitFor();
       await page.press(page.locator('main textarea').first());
       await page.keyboard.type(L.loopRequest, { delay: 45 });
       await page.waitForTimeout(600);

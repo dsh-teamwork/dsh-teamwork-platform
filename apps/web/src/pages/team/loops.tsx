@@ -9,7 +9,8 @@ import { confirmAction } from '@/components/confirm';
 import { ArchivedBadge, ArchivedNotice, ArchiveToolbar } from '@/components/archive';
 import { Archive, ArrowLeft, ArrowRight, Bot, CheckCheck, ChevronRight, CircleAlert, Clock, HelpCircle, Inbox, MessageSquare, Plus, Search, Send, Sparkles, Trash2, Users } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import { useRef, useState, type ReactNode } from 'react';
+import { artifactReferenceCandidates } from '@dsh-teamwork/relay-client';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
@@ -54,13 +55,80 @@ function sourcePath(teamId: string, subject: Schemas['LoopSubject']) {
 function PageLink({ subject, loop, title }: { subject: Schemas['LoopSubject']; loop?: Loop; title?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.loops');
-  const page = useApi<{ title: string; archived: boolean }>(!title && subject.version ? sourcePath(team.id, subject) : null);
-  return <><Link className="flex min-w-0 flex-col gap-1 rounded-md border-l-2 border-brand bg-muted/40 px-3 py-2 text-sm hover:bg-muted" to={subjectPath(team.id, subject, loop?.id)}>
+  const page = useApi<{ title: string; archived: boolean }>(!title ? sourcePath(team.id, subject) : null);
+  return <Link className="flex min-w-0 flex-1 flex-col gap-1 rounded-md border-l-2 border-brand bg-muted/40 px-3 py-2 text-sm hover:bg-muted" to={subjectPath(team.id, subject, loop?.id)}>
     <span className="truncate font-medium text-foreground underline-offset-2 hover:underline">
       {title ?? page.data?.title ?? t(`subject.${subject.type}`)}{subject.version && ` · ${t('pageVersion', { n: subject.version })}`}
     </span>
     {subject.quote && <blockquote className="whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">{subject.quote}</blockquote>}
-  </Link>
+  </Link>;
+}
+
+type Citation = { page: Schemas['LoopSubject']; title?: string; source?: boolean };
+const refKey = ({ page }: Citation) => `${page.type}:${page.id}`;
+
+// The server also lists the source in refs. Keep its full location on one card only.
+function citations(subject?: Draft['subject'], refs: string[] = [], title?: string) {
+  const cards: Citation[] = subject ? [{ page: subject, title, source: true }] : [];
+  for (const ref of new Set(refs)) {
+    if (subject && ref === refKey(cards[0])) continue;
+    const [type, id] = ref.split(':');
+    if (type === 'document' || type === 'artifact') cards.push({ page: { type, id } });
+  }
+  return cards;
+}
+
+function referenceFields(cards: Citation[]) {
+  const subject = cards.find(c => c.source)?.page;
+  return { ...(subject && { subject }), refs: cards.filter(c => !c.source).map(refKey) };
+}
+
+function CitationPicker({ add, selected }: { add: (card: Citation) => void; selected: string[] }) {
+  const { team } = useTeam();
+  const path = teamPath(team.id);
+  const t = useTranslations('team.loops');
+  const tree = useApi<Schemas['KnowledgeTree']>(`${path}/knowledge`);
+  const [query, search] = useState('');
+  const term = query.trim().toLowerCase();
+  const [pages, setPages] = useState<{ term: string; results?: Citation[] }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = setTimeout(() => {
+      void artifactReferenceCandidates(term,
+        (list, before) => api<Schemas['ArtifactList']>(`${path}/artifacts?list=${list}${before ? `&before=${encodeURIComponent(before)}` : ''}`, { signal }),
+        () => !signal.aborted).then(items => {
+          if (!signal.aborted) setPages({ term, results: items.map(item => ({ page: { type: 'artifact', id: item.id }, title: item.label })) });
+        }, () => { if (!signal.aborted) setPages({ term }); });
+    }, term ? 160 : 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [path, term]);
+  const docs: Citation[] = tree.data?.spaces.flatMap(space => space.documents.filter(doc => doc.title.toLowerCase().includes(term))
+    .map(doc => ({ page: { type: 'document' as const, id: doc.id }, title: doc.title }))) ?? [];
+  const current = pages?.term === term ? pages : undefined;
+  const choices = [...docs, ...(current?.results ?? [])].filter(c => !selected.includes(refKey(c)));
+  return <div className="flex min-w-0 flex-col gap-2 rounded-lg border p-2 text-sm">
+    <Input type="search" aria-label={t('cite.search')} placeholder={t('cite.search')} value={query} onChange={e => search(e.target.value)} />
+    <div className="max-h-52 overflow-y-auto">
+      {choices.map(c => <button key={refKey(c)} type="button" onClick={() => add(c)} className="flex min-h-10 w-full items-center gap-2 rounded-md px-2 hover:bg-accent">
+        <span className="shrink-0 text-xs text-muted-foreground">{t(`subject.${c.page.type}`)}</span><span className="truncate">{c.title}</span>
+      </button>)}
+    </div>
+    <span role="status" className="text-xs text-muted-foreground">{tree.error || (current && !current.results) ? t('cite.failed') : !tree.data || !current ? t('cite.loading') : !choices.length ? t('cite.empty') : null}</span>
+  </div>;
+}
+
+function Citations({ cards, change, loop }: { cards: Citation[]; loop?: Loop; change?: (cards: Citation[]) => void }) {
+  const t = useTranslations('team.loops');
+  const [open, toggle] = useState(false);
+  return <>{cards.map(c => <div key={refKey(c)} className="flex min-w-0 items-center gap-1">
+    <PageLink subject={c.page} title={c.title} loop={c.source ? loop : undefined} />
+    {change && <Button type="button" size="sm" variant="ghost" aria-label={t('cite.remove', { name: c.title ?? t(`subject.${c.page.type}`) })} onClick={() => change(cards.filter(other => other !== c))}><Trash2 aria-hidden /></Button>}
+  </div>)}
+    {change && (cards.length >= 10 ? <p className="text-xs text-muted-foreground">{t('cite.limit')}</p> : <>
+      <Button type="button" className="self-start" size="sm" variant="ghost" aria-expanded={open} onClick={() => toggle(!open)}><Plus aria-hidden />{t('cite.add')}</Button>
+      {open && <CitationPicker selected={cards.map(refKey)} add={card => { change([...cards, card]); toggle(false); }} />}
+    </>)}
   </>;
 }
 
@@ -449,6 +517,7 @@ function LoopComposer({ page, owner }: { page?: { title: string }; owner?: strin
     everyone: search.get('everyone') === '1' && team.members.some((m) => m.userId !== me),
     to: team.members.filter((m) => m.userId !== me && m.userId === (owner ?? search.get('to'))).map((m) => m.userId), due: '',
   }));
+  const [cards, setCards] = useState(() => citations(subject, [], page?.title));
   const [review, setReview] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reading, setReading] = useState(false);
@@ -487,8 +556,8 @@ function LoopComposer({ page, owner }: { page?: { title: string }; owner?: strin
         navigate(`${base}/${loop.id}`);
         return;
       }
-      if (subject) {
-        const draft = await api<Draft>(`${teamPath(team.id)}/loop-drafts`, { method: 'POST', body: { ...sent(f), subject } });
+      if (cards.length) {
+        const draft = await api<Draft>(`${teamPath(team.id)}/loop-drafts`, { method: 'POST', body: { ...sent(f), ...referenceFields(cards) } });
         // Kept, not sent: its sender sees who cannot read what it links first.
         if (draft.unreadable.length > 0) return setHeld(draft);
         const loop = await api<Loop>(`${teamPath(team.id)}/loop-drafts/${encodeURIComponent(draft.id)}/send`, { method: 'POST', body: {} });
@@ -522,13 +591,13 @@ function LoopComposer({ page, owner }: { page?: { title: string }; owner?: strin
             <LoopRecipients key={busy || held ? 'locked' : 'editable'} value={f} change={setF} />
           </div>
           <div className="flex flex-col gap-3 px-5 pt-5 pb-3">
+            <Citations cards={cards} change={setCards} />
             {review && <Input id="loop-title" aria-label={t('titleLabel')} maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={t('workspace.titlePlaceholder')}
               className="h-auto rounded-none border-0 px-0 py-1 text-lg font-medium shadow-none focus-visible:ring-0 md:text-lg" />}
             <Textarea id="loop-body" aria-label={t(review ? 'bodyLabel' : 'compose.input')} rows={review ? 7 : 6} maxLength={20000} value={f.body}
               onChange={(e) => setF({ ...f, body: e.target.value })} placeholder={t('compose.placeholder')}
               className="min-h-44 resize-y rounded-none border-0 px-0 py-0 text-base leading-relaxed shadow-none focus-visible:ring-0 md:text-base"
               onKeyDown={(e) => { if (!review && !e.repeat && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); primary(); } }} />
-            {subject && <PageLink subject={subject} title={page?.title} />}
           </div>
           {review && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pb-3 text-xs text-muted-foreground">
             <span>{t(`kind.${f.kind}`)}</span>{f.due && <span>{t('compose.due', { when: f.due.replace('T', ' ') })}</span>}
@@ -554,7 +623,7 @@ function LoopComposer({ page, owner }: { page?: { title: string }; owner?: strin
         {!review && <p className="text-right text-xs text-muted-foreground" role="status">{t('compose.hint')}</p>}
         <ConfirmLoopSend open={confirming} close={() => setConfirming(false)} pending={pending} canSend={ready(f)}
           text={f.body} title={f.title} recipients={f.everyone ? t('members.everyone') : team.members.filter(m => f.to.includes(m.userId)).map(personName).join(', ')}
-          warning={<>{subject && <PageLink subject={subject} title={page?.title} />}{held && <Unreadable list={held.unreadable} />}</>} confirmLabel={t(held ? 'sendAnyway' : 'compose.send')} send={() => void submit()} />
+          warning={<><Citations cards={cards} />{held && <Unreadable list={held.unreadable} />}</>} confirmLabel={t(held ? 'sendAnyway' : 'compose.send')} send={() => void submit()} />
       </form>
       {!review && !f.body && <div className="flex flex-wrap gap-2" aria-label={t('guide.try')}>
         {(['ask', 'review', 'handoff'] as const).map((kind) => <button key={kind} type="button" disabled={busy} onClick={() => setF({ ...f, kind, body: t(`compose.suggestions.${kind}`) })} className="min-h-9 rounded-full border px-3 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{t(`guide.examples.${kind}.title`)}</button>)}
@@ -622,12 +691,19 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
   const [confirming, setConfirming] = useState(false);
   const { pending, run } = useMutation(reload);
   const path = `${teamPath(team.id)}/loop-drafts/${encodeURIComponent(d.id)}`;
-  const body = d.loop ? { body: f.body.trim(), refs: d.refs } : { ...sent(f), refs: d.refs, ...(d.subject ? { subject: d.subject } : {}) };
+  const [cards, setCards] = useState(() => citations(d.subject, d.refs));
+  const body = d.loop ? { body: f.body.trim(), refs: cards.map(refKey) } : { ...sent(f), ...referenceFields(cards) };
   const send = () => run(async () => {
-    await api(path, { method: 'PUT', body });
+    const saved = await api<Draft>(path, { method: 'PUT', body });
+    // Show newly affected readers before sending an edited draft.
+    if (saved.unreadable.some(u => u.people.some(p => !d.unreadable.some(old => old.ref === u.ref && old.people.some(person => person.id === p.id))))) {
+      setConfirming(false);
+      return;
+    }
     const loop = await api<Loop>(`${path}/send`, { method: 'POST', body: {} });
+    toast.success(t(d.loop ? 'replied' : 'opened'));
     done(loop.id);
-  }, d.loop ? t('replied') : t('opened'));
+  });
   const discard = () => run(async () => { await api(path, { method: 'DELETE' }); done(); }, t('draft.discarded'));
   const canSend = d.loop ? f.body.trim() !== '' : ready(f);
   return (
@@ -645,8 +721,8 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
             <span className="ml-auto"><Origin draft={d} /></span>
           </div>
           <div className="flex flex-col gap-3 px-5 pt-5 pb-3">
+            <Citations cards={cards} change={setCards} />
             {!d.loop && <Input aria-label={t('titleLabel')} maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className="h-auto border-0 px-0 text-lg font-medium focus-visible:ring-0 md:text-lg" />}
-            {d.subject && <PageLink subject={d.subject} />}
             <Textarea aria-label={t(d.loop ? 'reply' : 'bodyLabel')} rows={7} maxLength={20000} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="min-h-44 border-0 px-0 text-base leading-relaxed focus-visible:ring-0 md:text-base" />
           </div>
           {!d.loop && <LoopSettings value={f} change={setF} />}
@@ -662,7 +738,7 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
         <ConfirmLoopSend open={confirming} close={() => setConfirming(false)} pending={pending} canSend={canSend}
           text={f.body} title={d.loop ? undefined : f.title}
           recipients={d.loop ? personName(d.loop.owner) : f.everyone ? t('members.everyone') : team.members.filter(m => f.to.includes(m.userId)).map(personName).join(', ')}
-          warning={<>{d.subject && <PageLink subject={d.subject} />}<Unreadable list={d.unreadable} /></>} confirmLabel={t('compose.send')} send={() => void send()} />
+          warning={<><Citations cards={cards} /><Unreadable list={d.unreadable} /></>} confirmLabel={t('compose.send')} send={() => void send()} />
       </form>
     </div>
   );
@@ -757,7 +833,7 @@ function LoopView({ id }: { id: string }) {
       </header>
       {l.archived && <LoopArchived l={l} path={path} back={base} manages={l.owner.id === me || team.role === 'admin'} reload={loop.reload} />}
       <Unreadable list={l.unreadable ?? []} />
-      {l.subject && <PageLink subject={l.subject} loop={l} />}
+      <Citations cards={citations(l.subject, l.events[0]?.refs)} loop={l} />
       <div className={cn('grid items-start gap-4', canActOnLoop(l, me) && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]')}>
         <div className="min-w-0">
           <section aria-label={t('workspace.request')}>
@@ -803,6 +879,7 @@ function EventRow({ event, first = false, last }: { event: Loop['events'][number
             )}
             <When at={event.createdAt} />
           </p>
+          {!first && <Citations cards={citations(null, event.refs)} />}
           {event.body && <div className="pt-1 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{event.body}</div>}
         </div>
       </div>

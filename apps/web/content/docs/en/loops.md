@@ -23,6 +23,8 @@ loops and replies, but only you send them.
 
 ![A new loop, from one sentence to the check before sending](/docs-media/en/loop-new.gif)
 
+Use **Add reference** in a new loop or draft to search documents and artifacts. The original page, version and selected passage stay together on one card. You can remove cards or add up to ten references in total.
+
 Nothing is sent until you confirm; no AI call or keyboard shortcut sends for
 you. You can also start from an [artifact](/docs/artifacts). Opening a loop
 does not share a document or page. A recipient without access can read the request but

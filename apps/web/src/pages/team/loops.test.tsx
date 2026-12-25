@@ -415,6 +415,23 @@ describe('an action-first loops workspace', () => {
     expect(container.querySelector('blockquote')?.closest('a')?.getAttribute('href')).toBe('/teams/t1/knowledge/report?version=3&loop=L1');
   });
 
+  it('deduplicates a draft source, keeping its passage separate from added references', async () => {
+    const draft = { id: 'D1', loop: null, kind: 'ask', title: 'Review', body: 'Check', to: [person('a')], everyone: false,
+      subject: selection, refs: ['artifact:report'], dueAt: null, unreadable: [], updatedAt: 'now' };
+    answers.set('teams/t1/loop-drafts', { drafts: [draft] });
+    answers.set('teams/t1/loop-drafts/D1', { ...draft, unreadable: [{ ref: 'document:k1', people: [person('a')] }] });
+    answers.set('teams/t1/artifacts/report', { title: 'Revenue' });
+    answers.set('teams/t1/knowledge', { spaces: [{ documents: [{ id: 'k1', title: 'Policy' }] }] });
+    await render('/teams/t1/loops/drafts/D1');
+    expect(container.querySelectorAll('a[href*="artifacts/report"]')).toHaveLength(1);
+    await click(button('Add reference'));
+    await click([...container.querySelectorAll('button')].find(b => b.textContent?.includes('Policy'))!);
+    await click(send());
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Policy');
+    await click(confirmSend());
+    expect(calls.filter(c => c.body)).toEqual([{ path: 'teams/t1/loop-drafts/D1', body: expect.objectContaining({ subject: selection, refs: ['document:k1'] }) }]);
+  });
+
   it('keeps a page quote out of the address, title and body, previews with its owner and stops at access warnings', async () => {
     loopAssist = true;
     answers.set('teams/t1/artifacts/report', { owner: person('a'), title: 'Revenue' });
@@ -675,6 +692,7 @@ describe('an action-first loops workspace', () => {
     const draft = { id: 'D1', loop: record, kind: 'ask', title: '', body: 'Thirty days.', to: [], everyone: false, subject: null, refs: ['document:k1'], dueAt: null,
       actor: 'agent', client: 'plugin', computer: 'mac', sessionId: 's', unreadable: [], createdAt: record.createdAt, updatedAt: record.updatedAt };
     answers.set('teams/t1/loop-drafts', { drafts: [draft] });
+    answers.set('teams/t1/loop-drafts/D1', draft);
     answers.set('teams/t1/loop-drafts/D1/send', record);
     answers.set('teams/t1/loops/L1', record);
     await render('/teams/t1/loops/drafts/D1');
