@@ -74,7 +74,7 @@ describe('reading DSH', () => {
       turn: 1, step: 1, message: { content: [{ type: 'text', text: 'Done' }] },
     } }, { items: [] });
     expect(user).toEqual([{ type: 'item', item: { kind: 'user', id: 'seq-9', text: 'Deploy?', createdAt } }]);
-    expect(assistant).toEqual([{ type: 'item', item: { kind: 'assistant', id: 'assistant-1-1', text: 'Done', createdAt } }]);
+    expect(assistant).toEqual([{ type: 'item', item: { kind: 'assistant', id: 'assistant-1-1', text: 'Done', turn: 1, createdAt } }]);
   });
 
   it('says where older history begins only when the window does not reach the session’s start', () => {
@@ -171,7 +171,7 @@ describe('reading DSH', () => {
     const recovered = snapshotOf({ ...baseline, records: [{ event: { type: 'assistant/message', seq: 12, data: {
       turn: 2, step: 1, interrupted: true, message: { content: [{ type: 'text', text: 'Stopped' }] },
     } } }] }, streams);
-    expect(recovered.items).toEqual([{ kind: 'assistant', id: 'assistant-2-1', interrupted: true, text: 'Stopped' }]);
+    expect(recovered.items).toEqual([{ kind: 'assistant', id: 'assistant-2-1', turn: 2, interrupted: true, text: 'Stopped' }]);
     expect(streams.attempts.size).toBe(0);
   });
 });

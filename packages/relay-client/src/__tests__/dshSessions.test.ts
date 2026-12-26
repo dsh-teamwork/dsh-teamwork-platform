@@ -331,6 +331,16 @@ describe('a computer\'s sessions over any link', () => {
       request: expect.objectContaining({ turnWindow: { minMessages: 20, minTurns: 2 }, assistantStream: true })
     }), expect.any(Function));
     const count = seen.mock.calls.length;
+    call.mockResolvedValueOnce({ totalTurns: 2, latestSeq: 24, items: [{ turn: 1, promptSeq: 0, startSeq: 1, prompt: 'hello', response: '' }] });
+    expect(await sessions.turnIndex!('computer', 'session', 0)).toMatchObject({ totalTurns: 2 });
+    expect(call).toHaveBeenLastCalledWith('computer', 'teamwork/turnIndex', { request: { sessionId: 'session', startTurn: 0, limit: 50 } });
+    const frame = { anchorSeq: 0, firstSeq: 0, lastSeq: 0, hasEarlier: false, hasLater: true,
+      records: [{ type: 'event', event: { seq: 0, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'hello' }] } } }] };
+    call.mockResolvedValueOnce(frame);
+    expect(await sessions.sessionWindow!('computer', 'session', 0, 8, 41)).toMatchObject({ earlier: null, before: 1, items: [{ id: 'seq-0', text: 'hello' }] });
+    expect(call).toHaveBeenLastCalledWith('computer', 'teamwork/sessionWindow', { request: { sessionId: 'session', anchorSeq: 0, before: 8, after: 41 } });
+    call.mockResolvedValueOnce(frame);
+    await expect(sessions.sessionWindow!('computer', 'session', 3, 8, 41)).rejects.toThrow();
     call.mockResolvedValueOnce({ records: [{ event: { seq: 7, type: 'turn/start', data: { turn: 2 } } }], hasMore: true });
     const detached = await sessions.historyPage!('computer', 'session', 10, 6);
     expect(detached.markers).toEqual([{ seq: 7, turn: 2, start: true }]);

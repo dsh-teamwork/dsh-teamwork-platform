@@ -406,7 +406,8 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Pa
       return said || reasoning.trim() ? [{ type: 'item', item: {
         kind: 'assistant', id: step, text: said,
         ...(createdAt ? { createdAt } : {}),
-        ...(reasoning.trim() ? { reasoning, turn } : {}),
+        ...(turn !== undefined ? { turn } : {}),
+        ...(reasoning.trim() ? { reasoning } : {}),
         ...(data.interrupted === true ? { interrupted: true } : {}),
       } }] : [];
     }

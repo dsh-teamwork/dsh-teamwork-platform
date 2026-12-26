@@ -1,4 +1,5 @@
-import type { ConversationItem, RelayClient } from '@dsh-teamwork/relay-client';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RelayError, type ConversationItem, type RelayClient } from '@dsh-teamwork/relay-client';
 
 /** One known Turn in the loaded conversation, used by Chat's navigation rail. */
 export interface TurnEntry {
@@ -77,8 +78,63 @@ export function visibleAnchors(turns: TurnEntry[], items: readonly ConversationI
   return anchors;
 }
 
+type IndexPage = Awaited<ReturnType<NonNullable<RelayClient['turnIndex']>>>;
+type Summary = IndexPage['items'][number];
 type Page = Awaited<ReturnType<NonNullable<RelayClient['historyPage']>>>;
-export type HistoryWindow = Pick<Page, 'items' | 'earlier'> & { before: number };
+export type HistoryWindow = Pick<Page, 'items' | 'earlier'> & { before: number; hasLater?: boolean; target?: { turn: number; id: string } };
+
+/** Per-visit cache: hover and click share reads, and only a few directory pages survive. */
+function directoryCache(client: Pick<RelayClient, 'turnIndex' | 'sessionWindow'>, computer: string, id: string) {
+    const pending = new Map<number, Promise<IndexPage>>();
+    const entries = new Map<number, Summary>();
+    let unsupported = false;
+    async function load(turn: number) {
+      if (!client.turnIndex || !client.sessionWindow || !id || unsupported) return;
+      if (turn && entries.has(turn)) return entries.get(turn);
+      const start = turn ? Math.floor((turn - 1) / 50) * 50 + 1 : 0;
+      let request = pending.get(start);
+      if (!request) {
+        request = client.turnIndex(computer, id, start).finally(() => pending.delete(start));
+        pending.set(start, request);
+      }
+      try {
+        const page = await request;
+        for (const item of page.items) {
+          entries.delete(item.turn);
+          entries.set(item.turn, item);
+        }
+        while (entries.size > 200) entries.delete(entries.keys().next().value!);
+        return turn ? entries.get(turn) : page.totalTurns;
+      } catch (error) {
+        if (error instanceof RelayError && error.code === 'configuration_unsupported') unsupported = true;
+        else throw error;
+      }
+    }
+    return { entries, load };
+}
+
+export function useTurnDirectory(client: Pick<RelayClient, 'turnIndex' | 'sessionWindow'>, computer: string, id: string, ready: boolean, latest?: number) {
+  const cache = useMemo(() => directoryCache(client, computer, id), [client, computer, id]);
+  const [snapshot, setSnapshot] = useState<{ cache: typeof cache; total: number; entries: Map<number, Summary> }>();
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    // Discovery is optional. An unavailable index must never block a live conversation.
+    void cache.load(0).then(total => {
+      if (current && typeof total === 'number') setSnapshot({ cache, total, entries: new Map(cache.entries) });
+    }, () => { /* A click retries the read and reports any failure. */ });
+    return () => { current = false; };
+  }, [cache, ready, latest]);
+  const resolve = useCallback(async (turn: number) => {
+    const item = await cache.load(turn);
+    if (!item || typeof item === 'number') return;
+    setSnapshot(previous => previous?.cache === cache && previous.entries.get(turn) !== item
+      ? { ...previous, entries: new Map(cache.entries) } : previous);
+    return item;
+  }, [cache]);
+  const current = ready && snapshot?.cache === cache ? snapshot : undefined;
+  return { total: current?.total, entries: current?.entries, resolve };
+}
 
 /** Old bridges may discard the first records of a large frame. Never step over that gap. */
 export async function adjacentPage(current: HistoryWindow, before: number, read: (cursor: number, size: number) => Promise<Page>) {

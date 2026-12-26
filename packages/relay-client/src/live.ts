@@ -608,6 +608,8 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
     clearGoal: sessions.clearGoal,
     older: sessions.older,
     historyPage: sessions.historyPage,
+    turnIndex: sessions.turnIndex,
+    sessionWindow: sessions.sessionWindow,
     createSession: sessions.createSession,
     configuration: sessions.configuration,
     skillContext: sessions.skillContext,

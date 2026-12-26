@@ -99,7 +99,7 @@ import { QuestionCitation } from './question-citation';
 import { useHandoff, useStartArtifactLoop, type Question } from './page-handoff';
 import { useConversationScroll, useOpeningHistory } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
-import { adjacentPage, seekTurn, turnsOf, visibleAnchors, type HistoryWindow } from './session-turns';
+import { adjacentPage, seekTurn, turnsOf, useTurnDirectory, visibleAnchors, type HistoryWindow } from './session-turns';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
@@ -110,7 +110,7 @@ import { useCommands, useSlash, type ComposerCommands, type SlashOptions } from 
 /** What the session parts speak to: a computer's sessions and its PIN. */
 export type SessionClient = Pick<
   RelayClient,
-  | 'listSessions' | 'watchSessions' | 'searchSessions' | 'watchWorkspaces' | 'follow' | 'older' | 'historyPage' | 'createSession' | 'configuration' | 'selectModel'
+  | 'listSessions' | 'watchSessions' | 'searchSessions' | 'watchWorkspaces' | 'follow' | 'older' | 'historyPage' | 'turnIndex' | 'sessionWindow' | 'createSession' | 'configuration' | 'selectModel'
   | 'getGoal' | 'editGoal' | 'pauseGoal' | 'resumeGoal' | 'clearGoal'
   | 'uploadCapabilities' | 'startUpload' | 'uploadChunk' | 'finishUpload' | 'cancelUpload' | 'cancel' | 'prompt' | 'updateQueue' | 'answer'
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
@@ -1176,7 +1176,10 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const turns = useMemo(() => reading ? turnsOf(reading.items) : liveTurns, [reading, liveTurns]);
   const shownRows = visibleConversationRows(rows, isWorkOpen);
   const turnAnchors = visibleAnchors(turns, items, new Set(shownRows.map(row => row.id)));
-  const total = relay.historyPage && state.earlier !== null ? liveTurns.at(-1)?.turn : undefined;
+  if (reading?.target) turnAnchors.set(reading.target.id, reading.target.turn);
+  const latestTurn = liveTurns.at(-1)?.turn;
+  const index = useTurnDirectory(relay, computerId, id, hasSnapshot && !unavailable && !state.closed, latestTurn);
+  const total = index.total ? Math.max(index.total, latestTurn ?? 0) : relay.historyPage && state.earlier !== null ? latestTurn : undefined;
   const destination = useRef<number | 'latest' | 'top' | null>(null);
   function backToLive(target: number | 'latest') {
     lookup.current?.abort();
@@ -1192,21 +1195,42 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
     if (before === undefined && scroll.scrollToTurn(turn)) return;
     if (before === undefined && reading && liveTurns.some(entry => entry.turn === turn)) return backToLive(turn);
     const read = relay.historyPage;
-    if (!read || state.earlier === null) return setFailed(t('turnUnavailable'));
     const controller = new AbortController();
     lookup.current = controller;
     setSeeking(turn);
     try {
       const fetchPage = async (cursor: number, size: number) => {
+        if (!read) throw new RelayError('configuration_unsupported');
         const result = await read(computerId, id, cursor, size);
         controller.signal.throwIfAborted();
         return result;
       };
-      const page = before !== undefined && reading ? await adjacentPage(reading, before, fetchPage) : await seekTurn(turn, state.earlier, fetchPage);
+      let page: HistoryWindow | null = null;
+      if (relay.sessionWindow && index.total) {
+        try {
+          if (before !== undefined && reading) {
+            const older = before <= reading.before && before === reading.earlier;
+            page = await relay.sessionWindow(computerId, id, older ? Math.max(0, before - 1) : reading.before, older ? 49 : 0, older ? 0 : 49);
+          } else {
+            const entry = await index.resolve(turn);
+            controller.signal.throwIfAborted();
+            if (entry) {
+              page = await relay.sessionWindow(computerId, id, entry.promptSeq, 8, 41);
+              const promptId = `seq-${entry.promptSeq}`;
+              if (page.items.some(item => item.kind === 'user' && item.id === promptId)) page.target = { turn, id: promptId };
+            }
+          }
+        } catch (error) {
+          if (!(error instanceof RelayError && error.code === 'configuration_unsupported')) throw error;
+        }
+      }
+      if (!page && state.earlier !== null && !controller.signal.aborted) {
+        page = before !== undefined && reading ? await adjacentPage(reading, before, fetchPage) : await seekTurn(turn, state.earlier, fetchPage);
+      }
       if (controller.signal.aborted) return;
       if (!page) return setFailed(t('turnUnavailable'));
       const visible = visibleConversationRows(rowsOf(page.items), isWorkOpen);
-      if (before === undefined) {
+      if (before === undefined && !page.target) {
         const anchors = visibleAnchors(turnsOf(page.items), page.items, new Set(visible.map(row => row.id)));
         if (![...anchors.values()].includes(turn)) return setFailed(t('turnUnavailable'));
       }
@@ -1508,7 +1532,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             )}
             {renderMessages(showPreview)}
             {reading && <Button type="button" variant="ghost" size="sm" className="self-center" disabled={seeking !== null}
-              onClick={() => state.earlier === null || reading.before >= state.earlier ? backToLive(liveTurns[0]?.turn ?? 'latest')
+              onClick={() => reading.hasLater === false || state.earlier === null || reading.before >= state.earlier ? backToLive(liveTurns[0]?.turn ?? 'latest')
                 : void navigateTurn(turns.at(-1)?.turn ?? 1, Math.min(state.earlier, reading.before + 40))}>{t('newerMessages')}</Button>}
             {!reading && (isThinking(rows, running) || (rows.length === 0 && sent && !failed)) && (
               <p role="status" className="flex items-center gap-2 text-muted-foreground">
@@ -1605,7 +1629,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             <ArrowDown aria-hidden />{state.pending && t(state.pending.kind === 'approval' ? 'pendingApproval' : 'pendingAnswer')}
           </button>
         )}
-        {!hero && !staging && <TurnRail total={total} turns={reading ? [...liveTurns, ...turns] : turns} activeTurn={scroll.activeTurn} onNavigate={turn => void navigateTurn(turn)} />}
+        {!hero && !staging && <TurnRail total={total} turns={reading ? [...liveTurns, ...turns] : turns} activeTurn={scroll.activeTurn}
+          summaries={index.entries} onPreview={index.total ? index.resolve : undefined} onNavigate={turn => void navigateTurn(turn)} />}
       </div>
       {composerNode}
     </div>

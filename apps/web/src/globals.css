@@ -857,8 +857,16 @@ body:has(.tide-story) {
   box-shadow: 0 8px 28px color-mix(in oklab, var(--foreground) 12%, transparent);
   pointer-events: none;
 }
+.session-turn-toggle {
+  display: flex; position: absolute; bottom: 100%; width: 1.75rem; height: 1.75rem;
+  align-items: center; justify-content: center; color: var(--muted-foreground);
+  border-radius: 50%; background: var(--background);
+}
+.session-turn-toggle:hover { background: var(--accent); }
 @container (max-width: 900px) {
-  .session-turn-rail { display: none; }
+  .session-turn-rail[data-expanded="false"] .session-turn-rail-scroll { display: none; }
+  .session-turn-rail-scroll { background: var(--background); border-radius: 8px; }
+  .session-turn-toggle { border: 1px solid var(--border); }
 }
 @media (prefers-reduced-motion: reduce) {
   .session-turn-mark::before { transition: none; }

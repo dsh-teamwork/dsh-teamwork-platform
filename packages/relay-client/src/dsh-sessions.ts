@@ -67,6 +67,8 @@ export type DshSessions = Pick<
   | 'clearGoal'
   | 'older'
   | 'historyPage'
+  | 'turnIndex'
+  | 'sessionWindow'
   | 'createSession'
   | 'configuration'
   | 'skillContext' | 'crossTeamTask' | 'selectSkillTeam' | 'invokeSkill' | 'skillStatus' | 'commandCatalog' | 'executeCommand'
@@ -215,6 +217,18 @@ const TASK_HISTORY_PAGE = 20;
 /** How many messages one read of older history asks for, as many as DSH's own opening window. */
 const HISTORY_PAGE = 50;
 const turnMarker = z.object({ seq: z.number().int(), type: z.string(), data: z.object({ turn: z.number().int() }) });
+const sequence = z.number().int().nonnegative();
+const directoryPage = z.object({
+  totalTurns: sequence, latestSeq: z.number().int().min(-1),
+  items: z.array(z.object({
+    turn: z.number().int().positive(), promptSeq: sequence, startSeq: sequence, endSeq: sequence.optional(),
+    timestamp: z.number().optional(), prompt: z.string().max(512), response: z.string().max(1024),
+  })).max(50),
+});
+const windowPage = z.object({
+  anchorSeq: sequence, firstSeq: sequence, lastSeq: sequence, hasEarlier: z.boolean(), hasLater: z.boolean(),
+  records: z.array(z.object({ event: z.looseObject({ seq: sequence, type: z.string() }) })).min(1).max(101),
+});
 
 /** DSH's and the bridge's refusals, in the words the screens already have. */
 const DSH_ERRORS: Record<string, RelayErrorCode> = {
@@ -742,6 +756,18 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         if (!streamId || streamId === 'opening') return;
         link.close(computerId, streamId, true);
       };
+    },
+
+    async turnIndex(computerId, sessionId, startTurn) {
+      return directoryPage.parse(await call(computerId, 'teamwork/turnIndex', { request: { sessionId, startTurn, limit: HISTORY_PAGE } }));
+    },
+
+    async sessionWindow(computerId, sessionId, anchorSeq, before, after) {
+      const page = windowPage.parse(await call(computerId, 'teamwork/sessionWindow', { request: { sessionId, anchorSeq, before, after } }));
+      if (page.anchorSeq !== anchorSeq || page.records[0]!.event.seq !== page.firstSeq || page.records.at(-1)!.event.seq !== page.lastSeq
+        || !page.records.some(record => record.event.seq === anchorSeq)) throw new RelayError('unavailable');
+      const { items } = historyOf(page);
+      return { items, earlier: page.hasEarlier ? page.firstSeq : null, before: page.lastSeq + 1, hasLater: page.hasLater };
     },
 
     async historyPage(computerId, sessionId, beforeSeq, maxMessages) {

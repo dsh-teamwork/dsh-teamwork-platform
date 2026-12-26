@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-26 — Preview and open indexed DSH turns on the web
+
+- **What:** Open the turn list on narrow screens, enter a turn number or preview a distant prompt and jump to its surrounding messages.
+- **Why:** An indexed jump avoids repeated page probes and leaves live history intact.
+- **Breaking:** None. Older plugins retain page-based navigation. Phone paging and follow requests are unchanged.
+- **Upgrade:** Use a Teamwork plugin supporting the directory and window reads for indexed previews.
+- **Refs:** `apps/web/content/docs/en/my-dsh.md`.
+
 ## 2026-12-26 — Seek earlier DSH turns on the web
 
 - **What:** The web rail offers numbered turns beyond the opening window and reads historical excerpts separately from the live conversation.

@@ -181,9 +181,18 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).not.toContain('Saved reply');
   });
 
-  it('opens an unloaded turn separately, then returns to the current live page with its old cursor', async () => {
+  it.each(['indexed', 'unsupported', 'legacy'])('opens a detached turn and returns to the live page (%s)', async mode => {
     relay.follow = vi.fn(() => () => {});
     relay.older = vi.fn(async () => {});
+    if (mode !== 'legacy') {
+      relay.turnIndex = vi.fn(async () => {
+        if (mode === 'unsupported') throw new RelayError('configuration_unsupported');
+        return { totalTurns: 11, latestSeq: 103, items: [{ turn: 1, promptSeq: 0, startSeq: 1, prompt: 'Indexed question', response: 'Preview' }] };
+      });
+      relay.sessionWindow = vi.fn(async () => ({ earlier: null, before: 1, hasLater: true, items: [
+        { kind: 'user' as const, id: 'seq-0', text: 'Distant prompt' },
+      ] }));
+    }
     relay.historyPage = vi.fn(async () => ({ earlier: null, markers: [{ turn: 1, seq: 2, start: true }], items: [
       { kind: 'user' as const, id: 'u1', text: 'Distant prompt' },
       { kind: 'assistant' as const, id: 'a1', turn: 1, text: 'Distant reply' },
@@ -198,9 +207,19 @@ describe('the native-shaped Web session list', () => {
     Object.defineProperty(viewport, 'clientHeight', { value: 500 });
     viewport.scrollTo = vi.fn();
     await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, earlier: 100, items: [
-      { kind: 'assistant', id: 'recent', turn: 11, text: 'Live reply' },
+      { kind: 'assistant', id: 'recent', turn: mode === 'indexed' ? undefined : 11, text: 'Live reply' },
     ] } }));
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Go to turn 1"]')!.click());
+    const mark = container.querySelector<HTMLButtonElement>('[aria-label="Go to turn 1"]')!;
+    if (mode === 'indexed') {
+      await act(async () => { mark.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
+      expect(container.querySelector('[role=tooltip]')?.textContent).toContain('Indexed question');
+    }
+    await act(async () => mark.click());
+    if (mode === 'indexed') {
+      expect(relay.sessionWindow).toHaveBeenCalledWith('cloud', 's1', 0, 8, 41);
+      expect(relay.historyPage).not.toHaveBeenCalled();
+      expect(viewport.querySelector('[data-turn-anchor="1"]')).not.toBeNull();
+    } else expect(relay.historyPage).toHaveBeenCalled();
     expect(viewport.textContent).toContain('Distant prompt');
     expect(viewport.textContent).not.toContain('Live reply');
     expect(relay.older).not.toHaveBeenCalled();
