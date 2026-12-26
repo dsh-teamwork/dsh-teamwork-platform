@@ -26,7 +26,7 @@ app. A CLI install does not reach Desktop.
 ### DSH CLI and web
 
 DSH installs plugins with pnpm, so `pnpm --version` must work in the shell you
-run DSH from; if it does not, install it with `npm install -g pnpm`. With pnpm
+run DSH from; if it does not, install it with `npm install -g pnpm@latest`. With pnpm
 11 or later, first add the two profile settings in step 3 of
 [A Linux server](#a-linux-server).
 
@@ -75,78 +75,154 @@ resources. HTTPS is required except on loopback.
 
 ## A Linux server
 
-A DSH can run on a server with no desktop, and be used from a browser or the
-phone app ([My DSH](/docs/my-dsh)). On Ubuntu or Debian, as the user DSH will
-run as:
+DSH can run on a server with no desktop. Use a regular user's shell on Ubuntu
+or Debian; only system installation commands use `sudo`. Run DSH, its plugin
+manager and `teamwork dsh` as the same user. If you set `DSH_HOME`, use the same
+value in every shell.
 
-1. Install Node.js 24 or later:
+1. Install the latest Node.js 24 patch release. This needs working `sudo` access:
 
    ```sh
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl
    curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
    sudo apt-get install -y nodejs
+   node --version
+   npm view @deepseek-ai/dsh@latest engines
    ```
 
-2. Install DSH, and pnpm, which DSH installs plugins with. Node.js from
-   NodeSource installs global packages into a system folder, so this needs
-   `sudo`; without it npm stops with `EACCES`:
+   Node must satisfy the last command's requirements, not just have a major
+   version of at least 24. DSH `0.3.0-rc.5` requires `^24.22.3 || >=26.13.1`;
+   installation and startup in this guide were checked on Node `24.24.0`.
+   Skip installation if your Node already qualifies. Without `sudo`, ask an
+   administrator to install it or use an existing user-local Node installation.
+
+2. Install DSH, pnpm and the Teamwork CLI. Write `@latest` explicitly: npm can
+   otherwise resolve a prerelease-only DSH as `*` and fail with `ETARGET`:
 
    ```sh
-   sudo npm install -g @deepseek-ai/dsh pnpm
+   sudo npm install -g @deepseek-ai/dsh@latest pnpm@latest @dsh-teamwork/cli@latest
+   dsh --version
+   pnpm --version
+   teamwork --version
    ```
 
-3. Before adding any plugin, let DSH's profile take a release from today and
-   skip dependencies' build scripts it does not need. pnpm 11 and later
-   otherwise installs an older version, or stops with
+   `sudo` above is for NodeSource's system installation. Omit it with a
+   user-local Node whose global npm directory is writable. If only npm's global
+   directory is unwritable, you can also install into your own directory:
+
+   ```sh
+   npm install -g --prefix "$HOME/.local" @deepseek-ai/dsh@latest pnpm@latest @dsh-teamwork/cli@latest
+   export PATH="$HOME/.local/bin:$PATH"
+   ```
+
+   Add that `export` to your shell startup file. Check that all three version
+   commands above work in each shell you use next.
+
+3. Before the first plugin installation, create the `web` profile, allow
+   releases from today and skip dependency build scripts the plugin does not
+   need. pnpm 11 and later can otherwise install an older version or stop with
    `ERR_PNPM_IGNORED_BUILDS`:
 
    ```sh
    dsh plugin --profile web list
-   printf 'minimumReleaseAge: 0\nstrictDepBuilds: false\n' >> ~/.dsh/profiles/web/pnpm-workspace.yaml
+   printf 'minimumReleaseAge: 0\nstrictDepBuilds: false\n' >> "${DSH_HOME:-$HOME/.dsh}/profiles/web/pnpm-workspace.yaml"
+   dsh plugin --profile web add @dsh-teamwork/dsh-teamwork
+   dsh plugin --profile web list
    ```
 
-   The first line only makes DSH create the profile. Run these before step 4:
-   a profile that already tried to add the plugin keeps the older version it
-   recorded until
-   `dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork`.
+   The first command creates the profile directory. Add the two settings only
+   once; edit existing values rather than append duplicate keys. If an older
+   plugin is already installed, run
+   `dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork`
+   after setting them. The final list should show the plugin and its version.
+   This was checked with pnpm `12.31.0` and plugin `0.40.4`: installation still
+   reported peer dependency issues and pending build approval for `protobufjs`,
+   but startup and the status command below worked. If the plugin does not load,
+   keep the install output for diagnosis; a successful install exit alone is
+   not a loading check.
 
-4. Install the plugin, then start DSH in a `tmux` session so it keeps running
-   after you log out. Start it in the project folder sessions should work in:
+4. Start DSH in the project folder sessions should work in, replacing
+   `/path/to/project` with your actual directory:
 
    ```sh
-   dsh plugin --profile web add @dsh-teamwork/dsh-teamwork
-   tmux new -s dsh
    cd /path/to/project
    dsh web --no-open
    ```
 
-   Detach with `Ctrl+B` then `D`; `tmux attach -t dsh` returns to it.
+   This is a foreground process: keep the terminal running. `Ctrl+C` stops it;
+   closing the terminal may also stop it. Startup prints an address such as
+   `http://127.0.0.1:3080/?token=…`. Keep the complete address for browser access
+   below. Use the port actually printed by DSH.
 
-5. In another shell on the same machine, install the Teamwork CLI and sign that
-   DSH in. No browser is needed on the server: open the printed link anywhere
-   and paste back the code.
+5. Open another shell on the same server to sign the running DSH in. A
+   self-hosted team selects its server first; skip this command for the hosted
+   service:
 
    ```sh
-   sudo npm install -g @dsh-teamwork/cli
+   teamwork dsh server https://teamwork.example.com
+   ```
+
+   Then begin authorization:
+
+   ```sh
    teamwork dsh login
    ```
 
-   A self-hosted team runs `teamwork dsh server https://teamwork.example.com`
-   first. The rest of `teamwork dsh` is in [Commands](/docs/commands#on-a-server-teamwork-dsh).
+   Open the printed link in a browser on your computer or phone, sign in or
+   register, check the account and authorize. Back in the server shell, replace
+   `CODE_FROM_PAGE` below with the code shown on the page, valid for two minutes:
+
+   ```sh
+   teamwork dsh authorize CODE_FROM_PAGE
+   teamwork dsh status
+   ```
+
+   `login` exits after printing the link; it does not wait for a pasted code.
+   Run `authorize` separately. If the code expires, run `login` again. Status
+   should show `Signed in: yes` and your teams. If you have no team, join one,
+   then run `teamwork dsh sync`. If the command cannot reach the plugin, check
+   that DSH is still running and the user and `DSH_HOME` match. These commands
+   sign the DSH plugin in; `teamwork login` is a separate sign-in for other
+   coding agents. See [Commands](/docs/commands#on-a-server-teamwork-dsh) for the rest.
 
 The plugin keeps its files in `~/.dsh/dsh-teamwork/` (or
-`$DSH_HOME/dsh-teamwork/`), whichever directory DSH is started from.
+`$DSH_HOME/dsh-teamwork/`), regardless of the directory DSH starts in.
+
+### Access from a remote browser
+
+By default, Web listens only on the server's `127.0.0.1:3080`. A browser on
+another computer cannot reach it through the server's public IP and port.
+Forward it over SSH: in a terminal on your own computer, replace `user@server`
+with the server's SSH user and address:
+
+```sh
+ssh -N -L 3080:127.0.0.1:3080 user@server
+```
+
+Keep both SSH and DSH on the server running, then open the **complete address**
+DSH printed in your computer's browser, including `?token=…`. If DSH uses
+another port, change the forwarding destination port. If local port 3080 is
+busy, use `-L 13080:127.0.0.1:3080` and change the browser URL's port to 13080.
+Do not share the token-bearing URL.
+
+The phone app and team console use a separate remote entry: after signing the
+plugin in above, follow [My DSH](/docs/my-dsh) to pair and configure remote
+access. You do not need to expose the DSH port to the public internet.
 
 ## Update
 
 Update with the same plugin manager you installed with: the app's **Plugins**
 page on Desktop. On the CLI, update with `--latest`; without it a new minor
 version, such as 0.11 after 0.10, is not picked up. On a server, also update
-the Teamwork CLI, then restart DSH:
+DSH and the Teamwork CLI, then restart DSH:
 
 ```sh
 dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork
-sudo npm install -g @dsh-teamwork/cli
+sudo npm install -g @deepseek-ai/dsh@latest pnpm@latest @dsh-teamwork/cli@latest
 ```
+
+Use the same npm installation directory as before: omit `sudo` for a writable user-local Node installation, or use `npm install -g --prefix "$HOME/.local"` with the same packages for the explicit user-local prefix above. Check the current DSH Node requirement with `npm view @deepseek-ai/dsh@latest engines` before upgrading.
 
 ## Common questions
 

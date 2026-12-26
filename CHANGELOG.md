@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-26 — Complete the Linux DSH installation guide
+
+- **What:** Both installation guide languages specify Node compatibility, explicit npm release tags, user-local installation, foreground startup, SSH browser access and the separate CLI authorization command.
+- **Why:** A Linux server setup should work without a desktop or a terminal multiplexer, with a clear way to verify plugin loading and finish sign-in.
+- **Breaking:** None.
+- **Upgrade:** Rebuild and deploy the web pages.
+- **Refs:** `apps/web/content/docs/en/install.md`, `apps/web/content/docs/zh-CN/install.md`.
+
 ## 2026-12-26 — Center the scrollable web turn rail
 
 - **What:** Show only turn marks, with the turn number first in each preview. Long lists scroll within the middle of the conversation and fade at edges with more turns to browse.
