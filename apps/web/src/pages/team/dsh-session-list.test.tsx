@@ -209,6 +209,12 @@ describe('the native-shaped Web session list', () => {
     await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, earlier: 100, items: [
       { kind: 'assistant', id: 'recent', turn: mode === 'indexed' ? undefined : 11, text: 'Live reply' },
     ] } }));
+    expect(viewport.textContent).toContain('Live reply');
+    if (mode !== 'legacy') {
+      expect(relay.turnIndex).not.toHaveBeenCalled();
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)); });
+      expect(relay.turnIndex).toHaveBeenCalledTimes(1);
+    }
     const mark = container.querySelector<HTMLButtonElement>('[aria-label="Go to turn 1"]')!;
     if (mode === 'indexed') {
       await act(async () => { mark.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });

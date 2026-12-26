@@ -119,11 +119,13 @@ export function useTurnDirectory(client: Pick<RelayClient, 'turnIndex' | 'sessio
   useEffect(() => {
     if (!ready) return;
     let current = true;
-    // Discovery is optional. An unavailable index must never block a live conversation.
-    void cache.load(0).then(total => {
-      if (current && typeof total === 'number') setSnapshot({ cache, total, entries: new Map(cache.entries) });
-    }, () => { /* A click retries the read and reports any failure. */ });
-    return () => { current = false; };
+    // Give initial rendering and history fill priority. Brief visits never start a scan.
+    const timer = setTimeout(() => {
+      void cache.load(0).then(total => {
+        if (current && typeof total === 'number') setSnapshot({ cache, total, entries: new Map(cache.entries) });
+      }, () => { /* Keep page navigation available if discovery fails. */ });
+    }, 350);
+    return () => { current = false; clearTimeout(timer); };
   }, [cache, ready, latest]);
   const resolve = useCallback(async (turn: number) => {
     const item = await cache.load(turn);

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-26 — Defer turn indexing until after the live conversation opens
+
+- **What:** The web client waits briefly before requesting the turn directory and cancels pending requests on navigation before dispatch.
+- **Why:** Prioritize live messages and avoid indexing sessions visited only briefly.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/session-turns.ts`.
+
 ## 2026-12-26 — Preview and open indexed DSH turns on the web
 
 - **What:** Open the turn list on narrow screens, enter a turn number or preview a distant prompt and jump to its surrounding messages.
