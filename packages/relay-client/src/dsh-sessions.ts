@@ -66,6 +66,7 @@ export type DshSessions = Pick<
   | 'resumeGoal'
   | 'clearGoal'
   | 'older'
+  | 'historyPage'
   | 'createSession'
   | 'configuration'
   | 'skillContext' | 'crossTeamTask' | 'selectSkillTeam' | 'invokeSkill' | 'skillStatus' | 'commandCatalog' | 'executeCommand'
@@ -213,6 +214,7 @@ const TASK_HISTORY_PAGE = 20;
 
 /** How many messages one read of older history asks for, as many as DSH's own opening window. */
 const HISTORY_PAGE = 50;
+const turnMarker = z.object({ seq: z.number().int(), type: z.string(), data: z.object({ turn: z.number().int() }) });
 
 /** DSH's and the bridge's refusals, in the words the screens already have. */
 const DSH_ERRORS: Record<string, RelayErrorCode> = {
@@ -740,6 +742,19 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         if (!streamId || streamId === 'opening') return;
         link.close(computerId, streamId, true);
       };
+    },
+
+    async historyPage(computerId, sessionId, beforeSeq, maxMessages) {
+      const response = await call(computerId, 'session/page', { request: { address: { kind: 'session', sessionId }, beforeSeq, maxMessages } });
+      const { items, earlier } = historyOf(response);
+      const records = z.object({ records: z.array(z.object({ event: z.unknown() })) }).parse(response).records;
+      const markers = records.flatMap(({ event }) => {
+        const parsed = turnMarker.safeParse(event);
+        if (!parsed.success) return [];
+        const { seq, type, data } = parsed.data;
+        return [{ seq, turn: data.turn, start: type === 'turn/start' }];
+      });
+      return { items, earlier, markers };
     },
 
     async older(computerId, sessionId, signal) {

@@ -330,6 +330,11 @@ describe('a computer\'s sessions over any link', () => {
     expect(open).toHaveBeenCalledWith('computer', 'session/follow', expect.objectContaining({
       request: expect.objectContaining({ turnWindow: { minMessages: 20, minTurns: 2 }, assistantStream: true })
     }), expect.any(Function));
+    const count = seen.mock.calls.length;
+    call.mockResolvedValueOnce({ records: [{ event: { seq: 7, type: 'turn/start', data: { turn: 2 } } }], hasMore: true });
+    const detached = await sessions.historyPage!('computer', 'session', 10, 6);
+    expect(detached.markers).toEqual([{ seq: 7, turn: 2, start: true }]);
+    expect(seen).toHaveBeenCalledTimes(count);
     await sessions.older('computer', 'session');
     expect(call).toHaveBeenCalledWith('computer', 'session/page', { request: { address: { kind: 'session', sessionId: 'session' }, beforeSeq: 24, maxMessages: 50 } });
     finishEvents('events');

@@ -181,6 +181,35 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).not.toContain('Saved reply');
   });
 
+  it('opens an unloaded turn separately, then returns to the current live page with its old cursor', async () => {
+    relay.follow = vi.fn(() => () => {});
+    relay.older = vi.fn(async () => {});
+    relay.historyPage = vi.fn(async () => ({ earlier: null, markers: [{ turn: 1, seq: 2, start: true }], items: [
+      { kind: 'user' as const, id: 'u1', text: 'Distant prompt' },
+      { kind: 'assistant' as const, id: 'a1', turn: 1, text: 'Distant reply' },
+    ] }));
+    relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: null }, { current: null, presets: [] }));
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
+      <Conversation cacheScope={null} computerId="cloud" sessionId="s1" title="Session" name="Computer" started={() => {}} />
+    </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
+    const receive = vi.mocked(relay.follow).mock.calls[0]![2];
+    const viewport = container.querySelector<HTMLElement>('.session-conversation-scroll')!;
+    Object.defineProperty(viewport.querySelector('section')!, 'offsetHeight', { value: 800 });
+    Object.defineProperty(viewport, 'clientHeight', { value: 500 });
+    viewport.scrollTo = vi.fn();
+    await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, earlier: 100, items: [
+      { kind: 'assistant', id: 'recent', turn: 11, text: 'Live reply' },
+    ] } }));
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Go to turn 1"]')!.click());
+    expect(viewport.textContent).toContain('Distant prompt');
+    expect(viewport.textContent).not.toContain('Live reply');
+    expect(relay.older).not.toHaveBeenCalled();
+    await act(async () => container.querySelector<HTMLButtonElement>('.session-to-bottom')!.click());
+    expect(viewport.textContent).toContain('Live reply');
+    expect(viewport.textContent).not.toContain('Distant prompt');
+    expect(relay.follow).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['filled', 'wheel'] as const)('stages short history behind the cached preview until %s and anchors manual history', async (outcome) => {
     const scope = ['member', 'team', 'cloud', 'real-cloud-id'] as const;
     savePreview(scope, [{ kind: 'assistant', id: 'cached', text: 'Previous reply' }], 's1');

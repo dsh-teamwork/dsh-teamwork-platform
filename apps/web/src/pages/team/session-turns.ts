@@ -1,4 +1,4 @@
-import type { ConversationItem } from '@dsh-teamwork/relay-client';
+import type { ConversationItem, RelayClient } from '@dsh-teamwork/relay-client';
 
 /** One known Turn in the loaded conversation, used by Chat's navigation rail. */
 export interface TurnEntry {
@@ -56,4 +56,62 @@ export function turnsOf(items: readonly ConversationItem[]): TurnEntry[] {
     pendingUser = undefined;
   }
   return turns;
+}
+
+/** A partial page can start with an invisible turn/start or an already folded process. */
+export function visibleAnchors(turns: TurnEntry[], items: readonly ConversationItem[], visible: Set<string>) {
+  const anchors = new Map<string, number>();
+  const missing = new Set<number>();
+  for (const { anchorId, turn } of turns) {
+    if (visible.has(anchorId)) anchors.set(anchorId, turn);
+    else missing.add(turn);
+  }
+  for (const item of items) {
+    if (!('turn' in item) || item.turn === undefined || !missing.has(item.turn)) continue;
+    const id = [`work-${item.turn}`, anchorOf(item), `steps-reasoning-${item.id}`].find(key => visible.has(key));
+    if (id) {
+      anchors.set(id, item.turn);
+      missing.delete(item.turn);
+    }
+  }
+  return anchors;
+}
+
+type Page = Awaited<ReturnType<NonNullable<RelayClient['historyPage']>>>;
+export type HistoryWindow = Pick<Page, 'items' | 'earlier'> & { before: number };
+
+/** Old bridges may discard the first records of a large frame. Never step over that gap. */
+export async function adjacentPage(current: HistoryWindow, before: number, read: (cursor: number, size: number) => Promise<Page>) {
+  for (;;) {
+    const page = await read(before, 50);
+    if (before <= current.before || page.earlier === null || page.earlier <= current.before) return { ...page, before };
+    if (before - current.before <= 1) return null;
+    before = current.before + Math.floor((before - current.before) / 2);
+  }
+}
+
+/** Search the ordered event sequence without prepending intervening pages to the live subscription. */
+export async function seekTurn(turn: number, earlier: number, read: (before: number, size: number) => Promise<Page>) {
+  let low = 0;
+  let high = earlier + 1;
+  while (low < high) {
+    const before = high - low <= 32 ? high : Math.floor((low + high) / 2);
+    let page = await read(before, before === high ? 50 : 6);
+    if (!page.markers.length && before !== high) page = await read(before, 50);
+    const opening = page.markers.find(marker => marker.turn === turn && marker.start);
+    if (opening) {
+      // Leave room on both sides of the prompt; a bridge may trim very large pages.
+      const end = Math.min(earlier + 1, opening.seq + 16);
+      const window = await read(end, 50);
+      if (window.markers.some(marker => marker.start && marker.turn === turn)) return { ...window, before: end };
+      return { ...await read(opening.seq + 1, 50), before: opening.seq + 1 };
+    }
+    const upper = page.markers.find(marker => marker.turn >= turn);
+    if (upper) {
+      if (upper.seq >= high) break;
+      high = upper.seq;
+    } else if (page.markers.length || page.earlier === null) low = before;
+    else break;
+  }
+  return null;
 }

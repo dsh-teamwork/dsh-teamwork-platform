@@ -553,6 +553,12 @@ export interface RelayClient extends SlashPort {
    * `older` event. An aborted read or a changed subscription discards the response.
    */
   older(computerId: string, sessionId: string, signal?: AbortSignal): Promise<void>;
+  /** A detached read. Never advances the cursor used by follow/older. */
+  historyPage?(computerId: string, sessionId: string, beforeSeq: number, maxMessages: number): Promise<{
+    items: ConversationItem[];
+    earlier: number | null;
+    markers: { seq: number; turn: number; start: boolean }[];
+  }>;
   /** Sends the member's message after the current Turn, or as steering beside its current Step. */
   prompt(
     computerId: string,

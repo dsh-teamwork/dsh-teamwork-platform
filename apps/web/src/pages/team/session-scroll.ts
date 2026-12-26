@@ -97,15 +97,16 @@ export function useConversationScroll(sessionKey: string) {
     onScroll();
   }, [onScroll]);
 
-  const scrollToTurn = useCallback((turn: number) => {
+  const scrollToTurn = useCallback((turn: number, smooth = true) => {
     const element = scroller.current;
     const anchor = element?.querySelector<HTMLElement>(`[data-turn-anchor="${turn}"]`);
-    if (!element || !anchor) return;
+    if (!element || !anchor) return false;
     follow.current = false;
     setFollowing(false);
     setActiveTurn(turn);
     const top = anchor.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop - 16;
-    scrollTo(element, Math.max(0, top), true);
+    scrollTo(element, Math.max(0, top), smooth);
+    return true;
   }, []);
 
   const older = useCallback(async (cursor: number | null, read: () => Promise<void>) => {

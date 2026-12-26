@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-26 — Seek earlier DSH turns on the web
+
+- **What:** The web rail offers numbered turns beyond the opening window and reads historical excerpts separately from the live conversation.
+- **Why:** Long sessions should not require replaying every intervening message, and folded steps need a visible destination.
+- **Breaking:** None. The app's history cursor and the plugin's page protocol are unchanged.
+- **Upgrade:** Rebuild the web client.
+- **Refs:** `apps/web/src/pages/team/session-turns.ts`, `packages/relay-client/src/dsh-sessions.ts`.
+
 ## 2026-12-26 — Isolate direct conversation previews
 
 - **What:** Direct conversations can use the encrypted, short-lived preview store independently of computer inventories.

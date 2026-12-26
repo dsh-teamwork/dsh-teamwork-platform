@@ -1,9 +1,36 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ConversationItem } from '@dsh-teamwork/relay-client';
-import { turnsOf } from './session-turns';
+import { adjacentPage, seekTurn, turnsOf, visibleAnchors } from './session-turns';
 
 describe('conversation Turns', () => {
+  it('narrows a forward read until a clipped page meets the previous window', async () => {
+    const page = await adjacentPage({ before: 100, earlier: 50, items: [] }, 140, async before => ({
+      earlier: before - 10, markers: [], items: [],
+    }));
+    expect(page).toMatchObject({ earlier: 100, before: 110 });
+  });
+
+  it('finds distant turns with bounded probes rather than replaying intervening history', async () => {
+    const markers = Array.from({ length: 10000 }, (_, i) => ({ seq: i * 10 + 2, turn: i + 1, start: true }));
+    for (const turn of [1, 92, 5012, 9999]) {
+      let requests = 0;
+      const items = await seekTurn(turn, 100000, async (before, size) => {
+        requests++;
+        const page = markers.filter(marker => marker.seq < before && marker.seq >= before - size);
+        return { markers: page, earlier: before > size ? before - size : null,
+          items: page.map(marker => ({ kind: 'turn-start', id: String(marker.seq), time: 1, turn: marker.turn })) };
+      });
+      expect(items?.items).toContainEqual(expect.objectContaining({ turn }));
+      expect(requests).toBeLessThan(32);
+    }
+  });
+
+  it('uses the visible work disclosure instead of an invisible start or folded steps', () => {
+    const items: ConversationItem[] = [{ kind: 'turn-start', id: 'start', turn: 109, time: 1 }];
+    expect(visibleAnchors(turnsOf(items), items, new Set(['work-109'])).get('work-109')).toBe(109);
+  });
+
   it('keeps opening inputs, responses, anchors and completion in event order', () => {
     const items: ConversationItem[] = [
       { kind: 'user', id: 'u1', text: 'First task' },
