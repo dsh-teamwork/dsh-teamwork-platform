@@ -117,7 +117,7 @@ In a hosted team assistant conversation on the web or phone, try these requests 
 
 If recent messages leave room on the screen, the browser and phone app automatically load some earlier messages when you open the session. To read further back, select **Show earlier messages**.
 
-On the web, select the numbered list on the left to open turn navigation, even in a narrow window. Enter a turn number when available, or hover over a mark to preview the exchange and click to jump. With a recent Teamwork plugin, previews also cover older turns. A turn outside the loaded conversation opens a short excerpt. Use the down arrow to return to the live conversation. If the computer cannot locate a turn, use **Show earlier messages** in the live conversation.
+On the web, scroll the marks in the middle of the left edge to browse turns. Hover over a mark to see its turn number and preview the exchange, then click to jump. With a recent Teamwork plugin, previews also cover older turns. A turn outside the loaded conversation opens a short excerpt. Use the down arrow to return to the live conversation. If the computer cannot locate a turn, use **Show earlier messages** in the live conversation.
 
 When DSH asks a question, answer on the question card rather than sending a chat message. Choose the applicable options or write a reply, then select **Submit answer**. **Skip question** leaves that question unanswered; it never grants permission. A timed question can still be answered if DSH keeps it open for a later reply. For a permission request, read the subject and scope and choose one of the offered actions.
 
