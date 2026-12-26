@@ -13,11 +13,12 @@ export function MessageActions({ text, createdAt, className, onLoop, passive }: 
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  if (passive) return <div aria-hidden className="session-message-actions" />;
   const date = createdAt ? new Date(createdAt) : undefined;
+  const timestamp = date && <time dateTime={createdAt} title={format.dateTime(date, { dateStyle: 'medium', timeStyle: 'medium' })}>{format.dateTime(date, { hour: '2-digit', minute: '2-digit' })}</time>;
+  if (passive) return <div className="session-message-actions">{timestamp}</div>;
   return (
     <div className={cn('session-message-actions', className)}>
-      {date && <time dateTime={createdAt} title={format.dateTime(date, { dateStyle: 'medium', timeStyle: 'medium' })}>{format.dateTime(date, { hour: '2-digit', minute: '2-digit' })}</time>}
+      {timestamp}
       <button
         type="button"
         aria-label={copied ? t('copied') : t('copyMessage')}
