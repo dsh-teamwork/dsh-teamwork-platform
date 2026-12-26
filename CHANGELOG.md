@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-26 — Isolate direct conversation previews
+
+- **What:** Direct conversations can use the encrypted, short-lived preview store independently of computer inventories.
+- **Why:** Keep recent display rows scoped to the account, team and session without storing raw events.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [Session previews](apps/web/src/lib/session-preview.ts)
+
 ## 2026-12-26 — Stabilize cached conversation layout
 
 - **What:** Cached DSH messages use the live conversation's scrollport, typography, bubbles and action spacing.
