@@ -5,20 +5,26 @@ const LIMIT = 256 * 1024;
 const MAX_ENTRIES = 64;
 const encoder = new TextEncoder();
 export type PreviewScope = readonly [account: string, team: string, route: 'paired' | 'cloud', computer: string];
+export type DirectScope = readonly [account: string, team: string, route: 'direct', session: string];
+type Scope = PreviewScope | DirectScope;
+export type DirectPreviewRow =
+  | { kind: 'user' | 'text'; seq: number; text: string; createdAt?: string }
+  | { kind: 'execution'; seq: number; count: number }
+  | { kind: 'reset'; seq: number };
 export type PreviewRow = Pick<SessionSummary, 'id' | 'title' | 'directory' | 'updatedAt' | 'marks'>;
 export type PreviewMessage = { kind: 'user' | 'assistant'; id: string; text: string };
 export const workspacePreview = Symbol('workspace preview');
 type PreviewTarget = string | typeof workspacePreview;
-type Data = PreviewRow[] | PreviewMessage[] | WorkspaceProjection;
+type Data = PreviewRow[] | PreviewMessage[] | WorkspaceProjection | DirectPreviewRow[];
 type Entry = { saved: number; value: Data };
 type Disk = { saved: number; iv: Uint8Array<ArrayBuffer>; ciphertext: ArrayBuffer };
 const memory = new Map<string, Entry>();
-const idFor = (scope: PreviewScope, target?: PreviewTarget) =>
+const idFor = (scope: Scope, target?: PreviewTarget) =>
   JSON.stringify([...scope, target === workspacePreview ? ['workspaces'] : target ?? null]);
 let signedOut = false;
 const inventories = new Map<string, ReadonlySet<string>>();
-const inventoryId = ([account, team, route]: PreviewScope) => JSON.stringify([account, route === 'paired' ? null : team, route]);
-const allowed = (scope: PreviewScope) => !signedOut && (inventories.get(inventoryId(scope))?.has(scope[3]) ?? true);
+const inventoryId = ([account, team, route]: Scope) => JSON.stringify([account, route === 'paired' ? null : team, route]);
+const allowed = (scope: Scope) => !signedOut && (inventories.get(inventoryId(scope))?.has(scope[3]) ?? true);
 let database: Promise<IDBDatabase> | undefined;
 function open() {
   return database ??= new Promise<IDBDatabase>((resolve, reject) => {
@@ -61,12 +67,18 @@ function enqueue(operation: () => Promise<void>) {
 export const listPreviewRows = (items: SessionSummary[]) => items.map(({ id, title, directory, updatedAt, marks }) => ({ id, title, directory, updatedAt, marks }));
 
 export function recentMessages(items: ConversationItem[]) {
-  const messages: PreviewMessage[] = [];
+  return recentRows<ConversationItem, PreviewMessage>(items, item => {
+    if ((item.kind !== 'user' && item.kind !== 'assistant') || !item.text) return null;
+    return { kind: item.kind, id: item.id, text: item.text };
+  });
+}
+
+function recentRows<T, R>(items: readonly T[], project: (item: T) => R | null) {
+  const messages: R[] = [];
   let size = 2;
   for (let i = items.length - 1; i >= 0; i--) {
-    const item = items[i]!;
-    if ((item.kind !== 'user' && item.kind !== 'assistant') || !item.text) continue;
-    const row = { kind: item.kind, id: item.id, text: item.text };
+    const row = project(items[i]!);
+    if (row === null) continue;
     size += encoder.encode(JSON.stringify(row)).length + 1;
     if (size > LIMIT) break;
     messages.push(row);
@@ -74,7 +86,15 @@ export function recentMessages(items: ConversationItem[]) {
   return messages.reverse();
 }
 
-export function savePreview(scope: PreviewScope, value: Data, session?: PreviewTarget) {
+export function saveDirectPreview<T>(scope: DirectScope, items: readonly T[], project: (item: T) => DirectPreviewRow | null) {
+  storePreview(scope, recentRows(items, project));
+}
+
+export function savePreview(scope: PreviewScope, value: PreviewRow[] | PreviewMessage[] | WorkspaceProjection, session?: PreviewTarget) {
+  storePreview(scope, value, session);
+}
+
+function storePreview(scope: Scope, value: Data, session?: PreviewTarget) {
   const id = idFor(scope, session);
   if (!allowed(scope)) return;
   const saved = Date.now();
@@ -116,10 +136,11 @@ export function savePreview(scope: PreviewScope, value: Data, session?: PreviewT
   });
 }
 
+export function readPreview(scope: DirectScope): Promise<{ value: DirectPreviewRow[]; expires: number } | null>;
 export function readPreview(scope: PreviewScope): Promise<{ value: PreviewRow[]; expires: number } | null>;
 export function readPreview(scope: PreviewScope, session: string): Promise<{ value: PreviewMessage[]; expires: number } | null>;
 export function readPreview(scope: PreviewScope, target: typeof workspacePreview): Promise<{ value: WorkspaceProjection; expires: number } | null>;
-export async function readPreview(scope: PreviewScope, session?: PreviewTarget) {
+export async function readPreview(scope: Scope, session?: PreviewTarget) {
   const id = idFor(scope, session);
   const fresh = (entry?: Entry) => entry && entry.saved + TTL > Date.now() ? { value: entry.value, expires: entry.saved + TTL } : null;
   if (!allowed(scope)) return null;
@@ -146,8 +167,8 @@ export function keepPreviewComputers(account: string, team: string, route: Previ
 }
 
 /** Reconcile the owner's authoritative inventory (including remote unpairing), or purge everything on sign-out. */
-export function clearPreviews(removed: (scope: PreviewScope) => boolean = () => true, all = false) {
-  const matches = (id: string) => removed(JSON.parse(id) as PreviewScope);
+export function clearPreviews(removed: (scope: Scope) => boolean = () => true, all = false) {
+  const matches = (id: string) => removed(JSON.parse(id) as Scope);
   for (const id of memory.keys()) if (matches(id)) memory.delete(id);
   if (typeof indexedDB === 'undefined') return Promise.resolve();
   return enqueue(async () => {

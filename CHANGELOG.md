@@ -5,6 +5,54 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-26 — Defer turn indexing until after the live conversation opens
+
+- **What:** The web client waits briefly before requesting the turn directory and cancels pending requests on navigation before dispatch.
+- **Why:** Prioritize live messages and avoid indexing sessions visited only briefly.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/session-turns.ts`.
+
+## 2026-12-26 — Preview and open indexed DSH turns on the web
+
+- **What:** Open the turn list on narrow screens, enter a turn number or preview a distant prompt and jump to its surrounding messages.
+- **Why:** An indexed jump avoids repeated page probes and leaves live history intact.
+- **Breaking:** None. Older plugins retain page-based navigation. Phone paging and follow requests are unchanged.
+- **Upgrade:** Use a Teamwork plugin supporting the directory and window reads for indexed previews.
+- **Refs:** `apps/web/content/docs/en/my-dsh.md`.
+
+## 2026-12-26 — Seek earlier DSH turns on the web
+
+- **What:** The web rail offers numbered turns beyond the opening window and reads historical excerpts separately from the live conversation.
+- **Why:** Long sessions should not require replaying every intervening message, and folded steps need a visible destination.
+- **Breaking:** None. The app's history cursor and the plugin's page protocol are unchanged.
+- **Upgrade:** Rebuild the web client.
+- **Refs:** `apps/web/src/pages/team/session-turns.ts`, `packages/relay-client/src/dsh-sessions.ts`.
+
+## 2026-12-26 — Isolate direct conversation previews
+
+- **What:** Direct conversations can use the encrypted, short-lived preview store independently of computer inventories.
+- **Why:** Keep recent display rows scoped to the account, team and session without storing raw events.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [Session previews](apps/web/src/lib/session-preview.ts)
+
+## 2026-12-26 — Stabilize cached conversation layout
+
+- **What:** Cached DSH messages use the live conversation's scrollport, typography, bubbles and action spacing.
+- **Why:** Avoid rewrapping messages and shifting the reading position as the session opens.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [Session view](apps/web/src/pages/team/dsh-session.tsx)
+
+## 2026-12-26 — Restore compact actions above the web composer
+
+- **What:** Clearing a goal and removing a queued message use trash icons with localized tooltips again.
+- **Why:** Match neighboring controls and leave more room for the goal and message text.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [Goal dock](apps/web/src/pages/team/dsh-goal.tsx), [Queued messages](apps/web/src/pages/team/dsh-session.tsx)
+
 ## 2026-12-25 — Manage loop references together in the web console
 
 - **What:** New loops and drafts show a single list of removable cards with one document and artifact picker.

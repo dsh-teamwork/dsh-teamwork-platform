@@ -30,12 +30,12 @@ it('shows a single compact row without a header or repeated pending label', asyn
   expect(container.querySelector('[aria-controls]')).toBeNull();
   expect(container.querySelector('ul')?.hidden).toBe(false);
   expect(container.querySelector('[data-queue-dock]')?.className).not.toMatch(/-mb-|border-b-0/);
-  expect(container.textContent).toBe('Follow upDelete message');
-  expect(container.querySelector('[aria-label="Delete message"]')?.classList.contains('text-destructive')).toBe(true);
+  expect(container.textContent).toBe('Follow up');
+  expect(container.querySelector('button[aria-label="Delete message"][title="Delete message"] svg')).not.toBeNull();
   expect([...container.querySelectorAll('button')].map(button => button.getAttribute('aria-label'))).toEqual(['Edit message', 'Delete message', 'Steer now']);
   await click('Delete message');
   expect(update).toHaveBeenCalledWith('queued-1', { kind: 'remove' });
-  expect(container.textContent).toBe('Follow upDelete message');
+  expect(container.textContent).toBe('Follow up');
 });
 it('defaults multiple rows to a collapsed counted header and expands them on demand', async () => {
   render([item, { ...item, id: 'queued-2', text: 'Second' }]);

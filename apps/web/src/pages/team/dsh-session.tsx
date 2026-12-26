@@ -6,7 +6,7 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, Trash2, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -99,7 +99,7 @@ import { QuestionCitation } from './question-citation';
 import { useHandoff, useStartArtifactLoop, type Question } from './page-handoff';
 import { useConversationScroll, useOpeningHistory } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
-import { turnsOf } from './session-turns';
+import { adjacentPage, seekTurn, turnsOf, useTurnDirectory, visibleAnchors, type HistoryWindow } from './session-turns';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
@@ -110,7 +110,7 @@ import { useCommands, useSlash, type ComposerCommands, type SlashOptions } from 
 /** What the session parts speak to: a computer's sessions and its PIN. */
 export type SessionClient = Pick<
   RelayClient,
-  | 'listSessions' | 'watchSessions' | 'searchSessions' | 'watchWorkspaces' | 'follow' | 'older' | 'createSession' | 'configuration' | 'selectModel'
+  | 'listSessions' | 'watchSessions' | 'searchSessions' | 'watchWorkspaces' | 'follow' | 'older' | 'historyPage' | 'turnIndex' | 'sessionWindow' | 'createSession' | 'configuration' | 'selectModel'
   | 'getGoal' | 'editGoal' | 'pauseGoal' | 'resumeGoal' | 'clearGoal'
   | 'uploadCapabilities' | 'startUpload' | 'uploadChunk' | 'finishUpload' | 'cancelUpload' | 'cancel' | 'prompt' | 'updateQueue' | 'answer'
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
@@ -1060,11 +1060,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const { content, staging, stop } = useOpeningHistory(!!sessionId, hasSnapshot, unavailable, state.earlier, readEarlier);
   const reader = useMemo(() => cacheScope && id && staging ? () => readPreview(cacheScope, id) : null, [cacheScope, id, staging]);
   const preview = usePreview(reader);
-  const previewList = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const list = previewList.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [preview]);
   const firstSnapshot = useRef(false);
   const firstPreview = useRef(false);
   useEffect(() => {
@@ -1151,10 +1146,16 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const [openedWork, setOpenedWork] = useState<ReadonlySet<string>>(new Set());
   const workKey = (work: string) => JSON.stringify([id, work]);
   const isWorkOpen = (work: string) => openedWork.has(workKey(work));
-  const rows = rowsOf(state.items);
+  const [reading, setReading] = useState<HistoryWindow | null>(null);
+  const [seeking, setSeeking] = useState<number | null>(null);
+  const lookup = useRef<AbortController | null>(null);
+  useEffect(() => () => lookup.current?.abort(), [computerId, id]);
+  const items = reading?.items ?? state.items;
+  const liveRows = useMemo(() => rowsOf(state.items), [state.items]);
+  const rows = useMemo(() => reading ? rowsOf(reading.items) : liveRows, [liveRows, reading]);
   // Each turn's files, gathered at its end once it ends (`turnTails`).
-  const endedTurns = useMemo(() => new Set(state.items.flatMap((item) => (item.kind === 'turn-end' ? [item.turn] : []))), [state.items]);
-  const changedTurns = useMemo(() => changesByTurn(state.items), [state.items]);
+  const endedTurns = useMemo(() => new Set(items.flatMap((item) => (item.kind === 'turn-end' ? [item.turn] : []))), [items]);
+  const changedTurns = useMemo(() => changesByTurn(items), [items]);
   // A turn's changes come from the computer's own record of them, and open as its review in the sidebar.
   const changes = useMemo<ChangesSource | undefined>(() => (config?.files && id ? {
     load: (seq) => relay.turnChanges(computerId, id, seq),
@@ -1171,10 +1172,88 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const hero = !id && !sent;
   const sessionKey = `${computerId}.${id || `new:${workspace?.id ?? ''}`}`;
   const scroll = useConversationScroll(sessionKey);
-  const turns = useMemo(() => turnsOf(state.items), [state.items]);
-  const turnAnchors = useMemo(() => new Map(turns.map((turn) => [turn.anchorId, turn.turn] as const)), [turns]);
+  const liveTurns = useMemo(() => turnsOf(state.items), [state.items]);
+  const turns = useMemo(() => reading ? turnsOf(reading.items) : liveTurns, [reading, liveTurns]);
+  const shownRows = visibleConversationRows(rows, isWorkOpen);
+  const turnAnchors = visibleAnchors(turns, items, new Set(shownRows.map(row => row.id)));
+  if (reading?.target) turnAnchors.set(reading.target.id, reading.target.turn);
+  const latestTurn = liveTurns.at(-1)?.turn;
+  const index = useTurnDirectory(relay, computerId, id, hasSnapshot && !unavailable && !state.closed, latestTurn);
+  const total = index.total ? Math.max(index.total, latestTurn ?? 0) : relay.historyPage && state.earlier !== null ? latestTurn : undefined;
+  const destination = useRef<number | 'latest' | 'top' | null>(null);
+  function backToLive(target: number | 'latest') {
+    lookup.current?.abort();
+    setSeeking(null);
+    if (reading) {
+      destination.current = target;
+      setReading(null);
+    } else if (target === 'latest') scroll.tail(true);
+  }
+  async function navigateTurn(turn: number, before?: number) {
+    lookup.current?.abort();
+    setSeeking(null);
+    if (before === undefined && scroll.scrollToTurn(turn)) return;
+    if (before === undefined && reading && liveTurns.some(entry => entry.turn === turn)) return backToLive(turn);
+    const read = relay.historyPage;
+    const controller = new AbortController();
+    lookup.current = controller;
+    setSeeking(turn);
+    try {
+      const fetchPage = async (cursor: number, size: number) => {
+        if (!read) throw new RelayError('configuration_unsupported');
+        const result = await read(computerId, id, cursor, size);
+        controller.signal.throwIfAborted();
+        return result;
+      };
+      let page: HistoryWindow | null = null;
+      if (relay.sessionWindow && index.total) {
+        try {
+          if (before !== undefined && reading) {
+            const older = before <= reading.before && before === reading.earlier;
+            page = await relay.sessionWindow(computerId, id, older ? Math.max(0, before - 1) : reading.before, older ? 49 : 0, older ? 0 : 49);
+          } else {
+            const entry = await index.resolve(turn);
+            controller.signal.throwIfAborted();
+            if (entry) {
+              page = await relay.sessionWindow(computerId, id, entry.promptSeq, 8, 41);
+              const promptId = `seq-${entry.promptSeq}`;
+              if (page.items.some(item => item.kind === 'user' && item.id === promptId)) page.target = { turn, id: promptId };
+            }
+          }
+        } catch (error) {
+          if (!(error instanceof RelayError && error.code === 'configuration_unsupported')) throw error;
+        }
+      }
+      if (!page && state.earlier !== null && !controller.signal.aborted) {
+        page = before !== undefined && reading ? await adjacentPage(reading, before, fetchPage) : await seekTurn(turn, state.earlier, fetchPage);
+      }
+      if (controller.signal.aborted) return;
+      if (!page) return setFailed(t('turnUnavailable'));
+      const visible = visibleConversationRows(rowsOf(page.items), isWorkOpen);
+      if (before === undefined && !page.target) {
+        const anchors = visibleAnchors(turnsOf(page.items), page.items, new Set(visible.map(row => row.id)));
+        if (![...anchors.values()].includes(turn)) return setFailed(t('turnUnavailable'));
+      }
+      destination.current = before === undefined ? turn : 'top';
+      setReading(page);
+    } catch (error) {
+      if (!controller.signal.aborted) setFailed(word(error, 'read'));
+    } finally {
+      if (!controller.signal.aborted) setSeeking(null);
+    }
+  }
   const refreshConversation = scroll.refresh;
-  useLayoutEffect(() => { if (!staging) refreshConversation(state.earlier); }, [state.items, state.earlier, state.pending?.id, staging, refreshConversation]);
+  const jump = scroll.scrollToTurn;
+  const tail = scroll.tail;
+  useLayoutEffect(() => {
+    if (staging) return;
+    const target = destination.current;
+    destination.current = null;
+    if (target === 'latest') tail();
+    else if (target === 'top') scroll.scroller.current?.scrollTo({ top: 0 });
+    else if (target !== null && !jump(target, false)) setFailed(t('turnUnavailable'));
+    else if (!reading) refreshConversation(state.earlier);
+  }, [reading, state.items, state.earlier, state.pending?.id, staging, refreshConversation, jump, tail, scroll.scroller, t]);
 
   async function act(run: () => Promise<void>) {
     setBusy(true);
@@ -1255,11 +1334,63 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const folder = current && teamFolderLabel(config ?? undefined, team, current.cwd, registry?.items.find(item => item.path === current.cwd)?.title, name => t('settings.historyWorkspace', { name }));
   const directoryTitle = folder?.name ?? (current ? directoryDisplayTitle({ path: current.cwd, name: directoryName(current.cwd) || current.cwd }, sessions, t('settings.defaultWorkspace')) : '');
 
-  const shownRows = visibleConversationRows(rows, isWorkOpen);
   const [picker, setPicker] = useState<'model' | 'permission' | 'rename' | null>(null);
   const session = sessions?.find(s => s.id === id && s.marks);
-  const latest = [...changedTurns].at(-1);
+  const latest = [...(reading ? changesByTurn(state.items) : changedTurns)].at(-1);
   const settingsEnabled = !running && !state.pending;
+
+  // Only a paginated snapshot needs a separate, hidden column for opening measurements.
+  const measuring = staging && hasSnapshot && state.earlier !== null;
+  const showPreview = staging && !hasSnapshot;
+  useLayoutEffect(() => {
+    if (staging && preview?.length) tail();
+  }, [staging, preview, tail]);
+
+  function renderMessages(passive: boolean) {
+    const messages: typeof shownRows = passive
+      ? (preview ?? []).map(({ kind, id, text }) => ({ kind, id, text }))
+      : shownRows;
+    return turnTails(messages, endedTurns, changedTurns).map((entry) => {
+      if (entry.kind === 'tail') return <TurnFiles key={`tail-${entry.turn}`} turn={entry.turn} delivered={entry.delivered} changes={entry.changes} source={changes} openFile={openFile} />;
+      const row = entry.row;
+      return row.kind === 'user' ? (
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="session-user-row group/message ml-auto flex flex-col items-end gap-1.5">
+          {!!row.attachments?.length && <SessionAttachments client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
+          {row.reminders?.map((reminder) => (
+            <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
+          ))}
+          {(row.text || row.teamwork || row.teamworkSkill) && <p className="max-w-full rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {(row.teamwork || row.teamworkSkill) && <span className="mb-1.5 flex min-w-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap">
+              <span className="shrink-0 text-muted-foreground">/teamwork</span>
+              {row.teamwork && <>
+                <TeamIcon team={{ ...row.teamwork, icon: row.teamwork.icon ?? null }} className="size-4 rounded" />
+                <bdi className="truncate" title={row.teamwork.name}>{row.teamwork.name}</bdi>
+              </>}
+            </span>}
+            <ReferenceMessage text={row.text} open={passive ? undefined : openReference} />
+          </p>}
+          <MessageActions passive={passive} text={row.text} createdAt={row.createdAt} />
+        </div>
+      ) : row.kind === 'artifact' ? (
+        <ArtifactCard key={row.id} artifact={row.artifact} onOpen={() => openArtifact(row.artifact)} />
+      ) : row.kind === 'assistant' ? (
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
+          <SessionMarkdown passive={passive} text={row.text} streaming={row.streaming} openFile={passive || row.streaming ? undefined : openFile} />
+          {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
+          <MessageActions passive={passive} text={row.text} createdAt={row.createdAt} onLoop={!handoff?.spaceId && !row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
+        </div>
+      ) : row.kind === 'failed' ? (
+        <div key={row.id} role="alert" className="flex items-start gap-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive">
+          <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{row.noModel ? t('noModel') : t('turnFailed', { message: row.message })}</p>
+          <Button type="button" size="sm" variant="ghost" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
+        </div>
+      ) : row.kind === 'work' ? (
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} /></div>
+      ) : row.kind === 'steps' ? (
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} openFile={openFile} /></div>
+      ) : null;
+    });
+  }
 
   const composerNode = (
         <div className={cn('flex flex-col gap-1', hero ? 'session-content mx-auto my-auto w-full pb-[10vh]' : 'session-composer session-content z-20 mx-auto shrink-0 pt-2 pb-4')}>
@@ -1286,7 +1417,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
           key={original ? questionKey : team.id}
-          history={rows}
+          history={liveRows}
           earlier={state.earlier}
           loadHistory={() => act(() => scroll.older(state.earlier, readEarlier))}
           references={references}
@@ -1325,7 +1456,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             />
           )}
           send={(message, mode) => {
-            scroll.tail(true);
+            backToLive('latest');
             if (!id) return start(question ? [question.context, questions('guard'), message].filter(Boolean).join('\n\n') : message);
             return act(async () => {
               await checkTeam(message, id);
@@ -1377,23 +1508,19 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         </header>
       )}
       <div ref={scroll.frame} className={cn('relative flex min-h-0 flex-col', hero ? 'flex-none' : 'flex-1')}>
-        {staging && <div className="session-content mx-auto flex min-h-0 flex-col gap-5 overflow-hidden py-5">
+        <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll absolute inset-0 overflow-y-auto">
+          {staging && (preview?.length
+            ? <p role="status" className="sticky top-0 z-10 mx-auto h-0 w-fit text-xs text-muted-foreground"><span className="rounded bg-background px-2">{t('cachedPreview')}</span></p>
+            : <Loader role="status" className="mx-auto mt-5 size-4 animate-spin text-muted-foreground" />)}
+          {measuring && <div className="session-content mx-auto flex min-w-0 flex-col gap-5 py-5">
             {notice}
-            {preview?.length ? <>
-              <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>
-              <div ref={previewList} className="flex min-h-0 flex-col gap-5 overflow-y-auto">
-                {preview.map(row => row.kind === 'assistant' ? (
-                  <div key={row.id} className="min-w-0 shrink-0"><SessionMarkdown text={row.text} passive /></div>
-                ) : (
-                  <p key={row.id} className="ml-auto max-w-[85%] shrink-0 whitespace-pre-wrap rounded-2xl bg-secondary px-4 py-2 [overflow-wrap:anywhere]"><ReferenceMessage text={row.text} /></p>
-                ))}
-              </div>
-            </> : <Loader role="status" className="mx-auto size-4 animate-spin text-muted-foreground" />}
-        </div>}
-        <div ref={scroll.scroller} onScroll={scroll.onScroll} inert={staging} className={cn('session-conversation-scroll absolute inset-0 overflow-y-auto', staging && 'invisible')}>
-          <section ref={content} className="session-content mx-auto flex min-w-0 flex-col gap-5 py-5">
-            {!hero && !staging && notice}
-            {!hero && state.earlier !== null && (
+            <div className="session-chat-flow flex flex-col text-sm">{renderMessages(true)}</div>
+          </div>}
+          <section ref={content} inert={measuring} className={cn('session-content mx-auto flex min-w-0 flex-col gap-5 py-5', measuring && 'invisible absolute inset-x-0 top-0')}>
+            {!hero && !measuring && notice}
+            {reading?.earlier != null && <Button type="button" variant="ghost" size="sm" className="self-center" disabled={seeking !== null}
+              onClick={() => void navigateTurn(turns[0]?.turn ?? 1, reading.earlier!)}>{t('earlier')}</Button>}
+            {!hero && !reading && state.earlier !== null && (
               <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(state.earlier, readEarlier))}>
                 {t('earlier')}
               </Button>
@@ -1403,47 +1530,11 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             {rows.length === 0 && sent && (
               <p className="ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{sent}</p>
             )}
-            {turnTails(shownRows, endedTurns, changedTurns).map((entry) => {
-              if (entry.kind === 'tail') return <TurnFiles key={`tail-${entry.turn}`} turn={entry.turn} delivered={entry.delivered} changes={entry.changes} source={changes} openFile={openFile} />;
-              const row = entry.row;
-              return row.kind === 'user' ? (
-                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="session-user-row group/message ml-auto flex flex-col items-end gap-1.5">
-                  {!!row.attachments?.length && <SessionAttachments client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
-                  {row.reminders?.map((reminder) => (
-                    <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
-                  ))}
-                  {(row.text || row.teamwork || row.teamworkSkill) && <p className="max-w-full rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                    {(row.teamwork || row.teamworkSkill) && <span className="mb-1.5 flex min-w-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap">
-                      <span className="shrink-0 text-muted-foreground">/teamwork</span>
-                      {row.teamwork && <>
-                        <TeamIcon team={{ ...row.teamwork, icon: row.teamwork.icon ?? null }} className="size-4 rounded" />
-                        <bdi className="truncate" title={row.teamwork.name}>{row.teamwork.name}</bdi>
-                      </>}
-                    </span>}
-                    <ReferenceMessage text={row.text} open={openReference} />
-                  </p>}
-                  <MessageActions text={row.text} createdAt={row.createdAt} />
-                </div>
-              ) : row.kind === 'artifact' ? (
-                <ArtifactCard key={row.id} artifact={row.artifact} onOpen={() => openArtifact(row.artifact)} />
-              ) : row.kind === 'assistant' ? (
-                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
-                  <SessionMarkdown text={row.text} streaming={row.streaming} openFile={row.streaming ? undefined : openFile} />
-                  {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
-                  <MessageActions text={row.text} createdAt={row.createdAt} onLoop={!handoff?.spaceId && !row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
-                </div>
-              ) : row.kind === 'failed' ? (
-                <div key={row.id} role="alert" className="flex items-start gap-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive">
-                  <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{row.noModel ? t('noModel') : t('turnFailed', { message: row.message })}</p>
-                  <Button type="button" size="sm" variant="ghost" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
-                </div>
-              ) : row.kind === 'work' ? (
-                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} /></div>
-              ) : row.kind === 'steps' ? (
-                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} openFile={openFile} /></div>
-              ) : null;
-            })}
-            {(isThinking(rows, running) || (rows.length === 0 && sent && !failed)) && (
+            {renderMessages(showPreview)}
+            {reading && <Button type="button" variant="ghost" size="sm" className="self-center" disabled={seeking !== null}
+              onClick={() => reading.hasLater === false || state.earlier === null || reading.before >= state.earlier ? backToLive(liveTurns[0]?.turn ?? 'latest')
+                : void navigateTurn(turns.at(-1)?.turn ?? 1, Math.min(state.earlier, reading.before + 40))}>{t('newerMessages')}</Button>}
+            {!reading && (isThinking(rows, running) || (rows.length === 0 && sent && !failed)) && (
               <p role="status" className="flex items-center gap-2 text-muted-foreground">
                 <Loader className="size-4 animate-spin" aria-hidden />
                 {t('thinking')}
@@ -1532,12 +1623,14 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
 
           </section>
         </div>
-        {!hero && !scroll.following && (
-          <button type="button" aria-label={state.pending ? undefined : t('backToBottom')} title={t('backToBottom')} onClick={() => scroll.tail(true)} className="session-to-bottom" data-pending={state.pending ? '' : undefined}>
+        {seeking !== null && <span role="status" className="absolute top-2 left-1/2 flex items-center gap-2 rounded-lg bg-background p-2 text-sm shadow"><Loader className="size-4 animate-spin" />{t('turnJump', { turn: seeking })}</span>}
+        {!hero && (reading || !scroll.following) && (
+          <button type="button" aria-label={state.pending ? undefined : t('backToBottom')} title={t('backToBottom')} onClick={() => backToLive('latest')} className="session-to-bottom" data-pending={state.pending ? '' : undefined}>
             <ArrowDown aria-hidden />{state.pending && t(state.pending.kind === 'approval' ? 'pendingApproval' : 'pendingAnswer')}
           </button>
         )}
-        {!hero && !staging && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
+        {!hero && !staging && <TurnRail total={total} turns={reading ? [...liveTurns, ...turns] : turns} activeTurn={scroll.activeTurn}
+          summaries={index.entries} onPreview={index.total ? index.resolve : undefined} onNavigate={turn => void navigateTurn(turn)} />}
       </div>
       {composerNode}
     </div>
@@ -2142,7 +2235,7 @@ export function QueuedMessages({ queue, running, disabled, update }: {
           <span className="min-w-0 flex-1 truncate text-[13px] leading-5" title={item.text}>{item.text.replace(/\s+/g, ' ').trim()}</span>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" className={actionClass} aria-label={t('edit')} title={t(item.editable ? 'edit' : 'editUnsupported')} disabled={disabled || saving || !item.editable} onClick={() => { setEditing(item); setText(item.text); setFailure(false); }}><SquarePen className="size-3.5" aria-hidden /></button>
-            <Button type="button" variant="danger" size="sm" className="h-7 px-1.5 text-xs" aria-label={t('withdraw')} title={t('withdraw')} disabled={disabled || saving} onClick={() => void change(item.id, { kind: 'remove' })}>{t('withdraw')}</Button>
+            <button type="button" className={actionClass} aria-label={t('withdraw')} title={t('withdraw')} disabled={disabled || saving} onClick={() => void change(item.id, { kind: 'remove' })}><Trash2 className="size-3.5" aria-hidden /></button>
             <button type="button" className={actionClass} aria-label={t('steer')} title={t(running ? 'steer' : 'steerUnavailable')} disabled={disabled || saving || !running} onClick={() => void change(item.id, { kind: 'steer' })}><ArrowUp className="size-3.5" aria-hidden /></button>
           </div>
         </>}

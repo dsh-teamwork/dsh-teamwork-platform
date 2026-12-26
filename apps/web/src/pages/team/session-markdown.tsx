@@ -71,7 +71,7 @@ const components: Components = {
       ? fileReference(children)
       : null;
     return file
-      ? <button type="button" className="session-markdown-file font-mono" onClick={() => openFile?.(file)}>{children}</button>
+        ? <code><button type="button" className="session-markdown-file font-mono" onClick={() => openFile?.(file)}>{children}</button></code>
       : <code className={className} {...props}>{children}</code>;
   },
   a: function MarkdownLink({ node: _node, href = '', children, ...props }) {
