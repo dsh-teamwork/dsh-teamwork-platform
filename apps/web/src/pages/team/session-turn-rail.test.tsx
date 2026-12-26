@@ -38,6 +38,20 @@ it('offers unloaded numbered turns without mounting the entire history', async (
   expect(navigate).toHaveBeenLastCalledWith(7321);
 });
 
+it('fades only edges with more marks beyond them', async () => {
+  await act(async () => root.render(<IntlProvider locale="en" messages={messages}>
+    <TurnRail turns={[]} total={100} activeTurn={1} onNavigate={vi.fn()} />
+  </IntlProvider>));
+  const nav = container.querySelector('nav')!;
+  Object.defineProperty(nav, 'clientHeight', { value: 200 });
+  for (const [height, top, upper, lower] of [[1000, 0, 0, 24], [1000, 400, 24, 24], [1000, 800, 24, 0], [200, 0, 0, 0]]) {
+    Object.defineProperty(nav, 'scrollHeight', { configurable: true, value: height });
+    await act(async () => { nav.scrollTop = top; nav.dispatchEvent(new Event('scroll')); });
+    expect(nav.style.getPropertyValue('--fade-top')).toBe(`${upper}px`);
+    expect(nav.style.getPropertyValue('--fade-bottom')).toBe(`${lower}px`);
+  }
+});
+
 it('navigates a known Turn and previews its opening exchange on hover', async () => {
   const navigate = vi.fn();
   await act(async () => root.render(
