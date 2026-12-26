@@ -202,7 +202,8 @@ ssh -N -L 3080:127.0.0.1:3080 user@server
 
 Keep both SSH and DSH on the server running, then open the **complete address**
 DSH printed in your computer's browser, including `?token=…`. If DSH uses
-another port, change the forwarding destination port. If local port 3080 is
+another port, replace both occurrences of 3080 in the SSH command with that
+port. If local port 3080 is
 busy, use `-L 13080:127.0.0.1:3080` and change the browser URL's port to 13080.
 Do not share the token-bearing URL.
 
