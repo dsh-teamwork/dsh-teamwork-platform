@@ -6,13 +6,14 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { cn } from '@/lib/utils';
 
 /** Copy and event-time actions shared by user and assistant messages. */
-export function MessageActions({ text, createdAt, className, onLoop }: { text: string; createdAt?: string; className?: string; onLoop?: () => void }) {
+export function MessageActions({ text, createdAt, className, onLoop, passive }: { text: string; createdAt?: string; className?: string; onLoop?: () => void; passive?: boolean }) {
   const t = useTranslations('team.dsh');
   const loops = useTranslations('team.loops');
   const format = useFormatter();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  if (passive) return <div aria-hidden className="session-message-actions" />;
   const date = createdAt ? new Date(createdAt) : undefined;
   return (
     <div className={cn('session-message-actions', className)}>

@@ -1060,11 +1060,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const { content, staging, stop } = useOpeningHistory(!!sessionId, hasSnapshot, unavailable, state.earlier, readEarlier);
   const reader = useMemo(() => cacheScope && id && staging ? () => readPreview(cacheScope, id) : null, [cacheScope, id, staging]);
   const preview = usePreview(reader);
-  const previewList = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const list = previewList.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [preview]);
   const firstSnapshot = useRef(false);
   const firstPreview = useRef(false);
   useEffect(() => {
@@ -1261,6 +1256,60 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const latest = [...changedTurns].at(-1);
   const settingsEnabled = !running && !state.pending;
 
+  // Only a paginated snapshot needs a separate, hidden column for opening measurements.
+  const measuring = staging && hasSnapshot && state.earlier !== null;
+  const showPreview = staging && !hasSnapshot;
+  const tail = scroll.tail;
+  useLayoutEffect(() => {
+    if (staging && preview?.length) tail();
+  }, [staging, preview, tail]);
+
+  function renderMessages(passive: boolean) {
+    const messages: typeof shownRows = passive
+      ? (preview ?? []).map(({ kind, id, text }) => ({ kind, id, text }))
+      : shownRows;
+    return turnTails(messages, endedTurns, changedTurns).map((entry) => {
+      if (entry.kind === 'tail') return <TurnFiles key={`tail-${entry.turn}`} turn={entry.turn} delivered={entry.delivered} changes={entry.changes} source={changes} openFile={openFile} />;
+      const row = entry.row;
+      return row.kind === 'user' ? (
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="session-user-row group/message ml-auto flex flex-col items-end gap-1.5">
+          {!!row.attachments?.length && <SessionAttachments client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
+          {row.reminders?.map((reminder) => (
+            <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
+          ))}
+          {(row.text || row.teamwork || row.teamworkSkill) && <p className="max-w-full rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {(row.teamwork || row.teamworkSkill) && <span className="mb-1.5 flex min-w-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap">
+              <span className="shrink-0 text-muted-foreground">/teamwork</span>
+              {row.teamwork && <>
+                <TeamIcon team={{ ...row.teamwork, icon: row.teamwork.icon ?? null }} className="size-4 rounded" />
+                <bdi className="truncate" title={row.teamwork.name}>{row.teamwork.name}</bdi>
+              </>}
+            </span>}
+            <ReferenceMessage text={row.text} open={passive ? undefined : openReference} />
+          </p>}
+          <MessageActions passive={passive} text={row.text} createdAt={row.createdAt} />
+        </div>
+      ) : row.kind === 'artifact' ? (
+        <ArtifactCard key={row.id} artifact={row.artifact} onOpen={() => openArtifact(row.artifact)} />
+      ) : row.kind === 'assistant' ? (
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
+          <SessionMarkdown passive={passive} text={row.text} streaming={row.streaming} openFile={passive || row.streaming ? undefined : openFile} />
+          {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
+          <MessageActions passive={passive} text={row.text} createdAt={row.createdAt} onLoop={!handoff?.spaceId && !row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
+        </div>
+      ) : row.kind === 'failed' ? (
+        <div key={row.id} role="alert" className="flex items-start gap-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive">
+          <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{row.noModel ? t('noModel') : t('turnFailed', { message: row.message })}</p>
+          <Button type="button" size="sm" variant="ghost" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
+        </div>
+      ) : row.kind === 'work' ? (
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} /></div>
+      ) : row.kind === 'steps' ? (
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} openFile={openFile} /></div>
+      ) : null;
+    });
+  }
+
   const composerNode = (
         <div className={cn('flex flex-col gap-1', hero ? 'session-content mx-auto my-auto w-full pb-[10vh]' : 'session-composer session-content z-20 mx-auto shrink-0 pt-2 pb-4')}>
           {hero && notice}
@@ -1377,22 +1426,16 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         </header>
       )}
       <div ref={scroll.frame} className={cn('relative flex min-h-0 flex-col', hero ? 'flex-none' : 'flex-1')}>
-        {staging && <div className="session-content mx-auto flex min-h-0 flex-col gap-5 overflow-hidden py-5">
+        <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll absolute inset-0 overflow-y-auto">
+          {staging && (preview?.length
+            ? <p role="status" className="sticky top-0 z-10 mx-auto h-0 w-fit text-xs text-muted-foreground"><span className="rounded bg-background px-2">{t('cachedPreview')}</span></p>
+            : <Loader role="status" className="mx-auto mt-5 size-4 animate-spin text-muted-foreground" />)}
+          {measuring && <div className="session-content mx-auto flex min-w-0 flex-col gap-5 py-5">
             {notice}
-            {preview?.length ? <>
-              <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>
-              <div ref={previewList} className="flex min-h-0 flex-col gap-5 overflow-y-auto">
-                {preview.map(row => row.kind === 'assistant' ? (
-                  <div key={row.id} className="min-w-0 shrink-0"><SessionMarkdown text={row.text} passive /></div>
-                ) : (
-                  <p key={row.id} className="ml-auto max-w-[85%] shrink-0 whitespace-pre-wrap rounded-2xl bg-secondary px-4 py-2 [overflow-wrap:anywhere]"><ReferenceMessage text={row.text} /></p>
-                ))}
-              </div>
-            </> : <Loader role="status" className="mx-auto size-4 animate-spin text-muted-foreground" />}
-        </div>}
-        <div ref={scroll.scroller} onScroll={scroll.onScroll} inert={staging} className={cn('session-conversation-scroll absolute inset-0 overflow-y-auto', staging && 'invisible')}>
-          <section ref={content} className="session-content mx-auto flex min-w-0 flex-col gap-5 py-5">
-            {!hero && !staging && notice}
+            <div className="session-chat-flow flex flex-col text-sm">{renderMessages(true)}</div>
+          </div>}
+          <section ref={content} inert={measuring} className={cn('session-content mx-auto flex min-w-0 flex-col gap-5 py-5', measuring && 'invisible absolute inset-x-0 top-0')}>
+            {!hero && !measuring && notice}
             {!hero && state.earlier !== null && (
               <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(state.earlier, readEarlier))}>
                 {t('earlier')}
@@ -1403,46 +1446,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             {rows.length === 0 && sent && (
               <p className="ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{sent}</p>
             )}
-            {turnTails(shownRows, endedTurns, changedTurns).map((entry) => {
-              if (entry.kind === 'tail') return <TurnFiles key={`tail-${entry.turn}`} turn={entry.turn} delivered={entry.delivered} changes={entry.changes} source={changes} openFile={openFile} />;
-              const row = entry.row;
-              return row.kind === 'user' ? (
-                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="session-user-row group/message ml-auto flex flex-col items-end gap-1.5">
-                  {!!row.attachments?.length && <SessionAttachments client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
-                  {row.reminders?.map((reminder) => (
-                    <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
-                  ))}
-                  {(row.text || row.teamwork || row.teamworkSkill) && <p className="max-w-full rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                    {(row.teamwork || row.teamworkSkill) && <span className="mb-1.5 flex min-w-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap">
-                      <span className="shrink-0 text-muted-foreground">/teamwork</span>
-                      {row.teamwork && <>
-                        <TeamIcon team={{ ...row.teamwork, icon: row.teamwork.icon ?? null }} className="size-4 rounded" />
-                        <bdi className="truncate" title={row.teamwork.name}>{row.teamwork.name}</bdi>
-                      </>}
-                    </span>}
-                    <ReferenceMessage text={row.text} open={openReference} />
-                  </p>}
-                  <MessageActions text={row.text} createdAt={row.createdAt} />
-                </div>
-              ) : row.kind === 'artifact' ? (
-                <ArtifactCard key={row.id} artifact={row.artifact} onOpen={() => openArtifact(row.artifact)} />
-              ) : row.kind === 'assistant' ? (
-                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
-                  <SessionMarkdown text={row.text} streaming={row.streaming} openFile={row.streaming ? undefined : openFile} />
-                  {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
-                  <MessageActions text={row.text} createdAt={row.createdAt} onLoop={!handoff?.spaceId && !row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
-                </div>
-              ) : row.kind === 'failed' ? (
-                <div key={row.id} role="alert" className="flex items-start gap-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive">
-                  <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{row.noModel ? t('noModel') : t('turnFailed', { message: row.message })}</p>
-                  <Button type="button" size="sm" variant="ghost" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
-                </div>
-              ) : row.kind === 'work' ? (
-                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} /></div>
-              ) : row.kind === 'steps' ? (
-                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} openFile={openFile} /></div>
-              ) : null;
-            })}
+            {renderMessages(showPreview)}
             {(isThinking(rows, running) || (rows.length === 0 && sent && !failed)) && (
               <p role="status" className="flex items-center gap-2 text-muted-foreground">
                 <Loader className="size-4 animate-spin" aria-hidden />

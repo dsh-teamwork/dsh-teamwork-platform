@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-26 — Stabilize cached conversation layout
+
+- **What:** Cached DSH messages use the live conversation's scrollport, typography, bubbles and action spacing.
+- **Why:** Avoid rewrapping messages and shifting the reading position as the session opens.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [Session view](apps/web/src/pages/team/dsh-session.tsx)
+
 ## 2026-12-26 — Restore compact actions above the web composer
 
 - **What:** Clearing a goal and removing a queued message use trash icons with localized tooltips again.

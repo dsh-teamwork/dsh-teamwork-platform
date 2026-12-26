@@ -168,10 +168,15 @@ describe('the native-shaped Web session list', () => {
     expect(container.querySelector('.session-markdown strong')?.textContent).toBe('Saved reply');
     expect(container.querySelector('.session-markdown td')?.textContent).toBe('Value');
     expect(container.querySelector('.session-markdown img')).toBeNull();
+    const cachedReply = container.querySelector('.session-conversation-scroll .session-chat-flow .session-markdown');
+    expect(cachedReply).not.toBeNull();
+    expect(container.querySelector('.session-user-row .session-message-actions button')).toBeNull();
+    expect(container.querySelectorAll('.session-chat-flow .session-message-actions')).toHaveLength(2);
     expect(relay.configuration).not.toHaveBeenCalled();
     expect(relay.follow).toHaveBeenCalledWith('cloud', 's1', expect.any(Function), OPENING_WINDOW);
     await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, items: [{ kind: 'assistant', id: 'r', text: '**Current reply**' }] } }));
     expect(container.querySelector('.session-markdown strong')?.textContent).toBe('Current reply');
+    expect(container.querySelector('.session-markdown')).toBe(cachedReply);
     expect(relay.configuration).toHaveBeenCalledTimes(1);
     expect(container.textContent).not.toContain('Saved reply');
   });
@@ -196,7 +201,7 @@ describe('the native-shaped Web session list', () => {
     const page = (earlier: number) => act(async () => receive({ type: 'older', items: [item(`message-${earlier}`)], earlier }));
     await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, earlier: 100, items: [item('latest')] } }));
     expect(relay.older).toHaveBeenCalledWith('cloud', 's1', expect.any(AbortSignal));
-    expect(viewport.hasAttribute('inert')).toBe(true);
+    expect(content.hasAttribute('inert')).toBe(true);
     expect(container.textContent).toContain('Previous reply');
     const signal = vi.mocked(relay.older).mock.calls[0]![2]!;
     if (outcome === 'wheel') {
@@ -205,7 +210,7 @@ describe('the native-shaped Web session list', () => {
     } else {
       height = 340;
       await page(80);
-      expect(viewport.classList.contains('invisible')).toBe(true);
+      expect(content.classList.contains('invisible')).toBe(true);
       expect(container.textContent).toContain('Previous reply');
       expect(viewport.scrollTo).not.toHaveBeenCalled();
       height = 710;
@@ -214,7 +219,7 @@ describe('the native-shaped Web session list', () => {
     }
     expect(signal.aborted).toBe(true);
     expect(container.textContent).not.toContain('Previous reply');
-    expect(viewport.hasAttribute('inert')).toBe(false);
+    expect(content.hasAttribute('inert')).toBe(false);
     expect(viewport.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: viewport.scrollHeight, behavior: 'auto' });
     const anchor = viewport.querySelector<HTMLElement>('.session-chat-flow > *')!;
     let y = 40;
