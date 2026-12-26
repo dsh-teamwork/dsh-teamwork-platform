@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-26 — Restore compact actions above the web composer
+
+- **What:** Clearing a goal and removing a queued message use trash icons with localized tooltips again.
+- **Why:** Match neighboring controls and leave more room for the goal and message text.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [Goal dock](apps/web/src/pages/team/dsh-goal.tsx), [Queued messages](apps/web/src/pages/team/dsh-session.tsx)
+
 ## 2026-12-25 — Manage loop references together in the web console
 
 - **What:** New loops and drafts show a single list of removable cards with one document and artifact picker.
