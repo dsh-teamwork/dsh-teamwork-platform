@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-27 — Explain experimental connector setup and final acceptance
+
+- **What:** Both connector guide languages explain experimental personal setups, customer user applications, bounded application authority, read-only API adapters, GitHub OAuth with PAT fallback and final account/client acceptance.
+- **Why:** Members need to review hosted credential custody, identity and resource permissions before configuring a connection, without mistaking a preset or saved credential for live verification.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the published help pages with the experimental setup UI. No real credentials are included.
+- **Refs:** `apps/web/content/docs/en/connectors.md`, `apps/web/content/docs/zh-CN/connectors.md`.
+
 ## 2026-12-27 — Explain connector discovery and access checks
 
 - **What:** Both connector guide languages describe task search, category filters, connection previews, personal authorization and a first read-only request.

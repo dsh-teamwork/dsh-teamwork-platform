@@ -13,6 +13,8 @@ In the **Directory**, search by a service's name, alias or task, such as “code
 
 Choose **View details** before adding a service. Review its publisher, data destination, credential requirements, possible vendor charges and setup guide. The read-only example shows a first request to try. Viewing these details creates no connection and sends no credential to the service. The directory lists only the services this instance offers; an unlisted service is not a promise of support.
 
+The existing directory contains GitHub, Notion, Linear and Sentry. Experimental setup options are separate from that directory and do not carry a live-verification claim.
+
 ## Connect your account
 
 1. In a directory preview, choose **Add and connect** to add a personal connector. For an existing team or personal connector, choose **Connect** in its row. **Add → Custom connector** remains available for a remote MCP address you already know.
@@ -20,6 +22,41 @@ Choose **View details** before adding a service. Review its publisher, data dest
 3. Select that team's preset in DSH. Try the preview's read-only example, or a request such as “List the Linear issues assigned to me this week.”
 
 **Key saved** means the server stored your key. It does not mean that tool discovery or a call has succeeded. OAuth authorization also grants access without verifying a first call. Confirm the connection by trying a read-only request in a session; setup and authorization alone are not a live test.
+
+### GitHub sign-in or PAT
+
+GitHub always keeps the personal access token (PAT) option. **Sign in with GitHub** is available only when your instance operator has configured a dedicated connector GitHub App. Teamwork's own login app does not provide this connection.
+
+Review the account, app installation and selected repositories before authorizing. Canceling or failing authorization preserves your current PAT; successful authorization replaces it. You can explicitly switch back by saving a PAT. An expired OAuth grant does not silently restore an old PAT. Verify issue reads and Cloud Git clone/fetch separately: access to MCP tools does not prove Git access. Pushing changes needs its own approval and repository permission.
+
+## Experimental setup
+
+Under **My connectors → Add → Experimental connector setup**, choose a setup to review its official guide, destination, authentication, permissions and possible charges. No connection is created while you browse. Read the disclosure and authorize this Teamwork instance to hold your credentials before choosing **Add and connect**. Enter a token only in the following secure token form, or complete the provider's account authorization page.
+
+These are personal connections for this team. Some use a provider's remote MCP server; others expose a small, read-only Teamwork adapter over the provider's API. An API adapter is not a claim that the provider operates a remote MCP server or that its full API is available. For example, the Apifox read exports the selected project's API documentation; it does not edit or invoke those APIs. Jenkins reads job status and last-build metadata, without starting builds or reading logs. Its credential is your `username:API-token`, never your account password.
+
+Fixed-service setups use the displayed destination. For an instance-owned service such as GitLab, Jenkins or a company-hosted ZenTao MCP server, enter the exact HTTPS MCP/API URL approved by your administrator. This does not enable private-network access or bypass your Teamwork instance's outbound rules. A local-only helper is not a remote service URL. Only options shown by this instance are available; the presence of one setup does not verify other providers.
+
+### Customer applications and application authority
+
+The separate experimental **Feishu customer app**, **Feishu tables customer app**, **Feishu calendar customer app** and **DingTalk customer app** actions use an application you are authorized to configure. Enter its client ID and secret in the setup form, register the exact callback shown there and approve the required provider permissions. Confirm that your organization permits this Teamwork instance to hold the app secret and your user tokens. Do not reuse Teamwork login credentials or substitute a tenant/app token for a user grant.
+
+Feishu document access reads specified documents. Tables and calendars each require their own connector and user grant; neither reuses or broadens your document grant. The calendar connector lists visible calendars and reads selected events within a bounded date range. Table reads return bounded pages, without bulk export.
+
+DingTalk reads your permitted calendars, selected events, your own to-do items and bounded pages from selected tables when the required application and user permissions are approved. The service derives the task/table operator from your user grant; a tool request cannot choose another person's identity. Adding a capability is not permission to broaden an existing grant silently. Provider application permissions and your own authorization must both allow the resource. Read-only tools can still require broader provider scopes, so review the exact permissions rather than assuming the connection is narrowly scoped. Real-service compatibility remains part of final acceptance.
+
+WeCom and TAPD use **application authority**, rather than a personal user grant. Their token form explains that distinction:
+
+- **WeCom:** enter the corporation ID, application secret and permitted department ID. The read is limited to direct members of that configured department, without recursively listing departments or exposing phone numbers and email addresses.
+- **TAPD:** enter the permitted workspace ID, API user and API password issued for the project application. Requirement reads are bound to that workspace; a tool request cannot choose another project.
+
+Use only application credentials you are authorized to entrust to this instance. Each member's saved connection stays separate. Search and map keys also remain on the server; do not put keys or credential-bearing URLs in chat, screenshots or shared configuration.
+
+### Check your connection
+
+Use dedicated test resources before relying on an experimental setup. Read one permitted resource, verify that an inaccessible resource is denied, then disconnect and confirm that the next request is denied. Test each client you intend to use, including Cloud DSH while your desktop is offline. A scheduled task must use its executing member's authority; another member's connection does not authorize it.
+
+Keep status updates as unsent drafts until you approve sending them. Read-only adapters reject unsupported operations, and a successful read does not authorize a later write. Real-account, provider-plan and client checks remain your final acceptance steps; local tests and a saved key do not replace them.
 
 ## Team and personal connectors
 
@@ -29,4 +66,4 @@ Admins can add internal services for everyone, but each member connects their ow
 
 Check the team and preset, then the connection status and the service's setup guide. A saved key may still lack the permissions your request needs. A timeout or rate limit may be temporary; it does not by itself mean authorization has expired.
 
-Choose **Reconnect** when authorization has expired, or **Disconnect** to stop using a service. Disconnecting removes that grant from your sessions on every computer.
+Choose **Reconnect** when authorization has expired, or **Disconnect** to stop using a service. Disconnecting forgets the grant here and denies the next request from your sessions on every computer. For customer applications, the app configuration remains for reconnection; remove the connector to forget its app secret. Local removal does not guarantee remote revocation. Revoke the provider authorization or rotate an application secret there separately when needed.
