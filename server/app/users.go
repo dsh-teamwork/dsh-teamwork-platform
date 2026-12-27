@@ -17,6 +17,22 @@ type users struct{ db *ent.Client }
 // NewUsers is the account table as a closed console reads it.
 func NewUsers(db *ent.Client) edition.Users { return users{db} }
 
+// VerifiedEmail lets an edition check the current address without adding
+// verification data to user listings.
+func (u users) VerifiedEmail(ctx context.Context, id string) (string, error) {
+	r, err := u.db.User.Query().Where(user.ID(id)).Select(user.FieldEmail, user.FieldVerifiedEmail).Only(ctx)
+	if ent.IsNotFound(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if r.Email == nil || r.VerifiedEmail == nil || *r.Email != *r.VerifiedEmail {
+		return "", nil
+	}
+	return *r.Email, nil
+}
+
 func (u users) List(ctx context.Context, q string, page, size int) ([]edition.User, int, error) {
 	var where []predicate.User
 	if q != "" {
