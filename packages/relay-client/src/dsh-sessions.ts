@@ -277,6 +277,7 @@ interface Follow {
   streamId: string;
   state: SessionState;
   streams: Streams;
+  statusRead?: object;
   /** Invalidates an activation read when a projection, event or reconnect supersedes it. */
   goalRead: number;
   continued: ReturnType<typeof continuedQuestionsOf>;
@@ -422,6 +423,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
   }
   /** A follow's stream ended: for good unless `reason` is one that passes. */
   function interrupted(follow: Follow, reason: RelayErrorCode, cancel = false, retryable?: boolean) {
+    follow.statusRead = undefined;
     follow.goalRead++;
     if (follow.streamId && follow.streamId !== 'opening') link.close(follow.computerId, follow.streamId, cancel);
     follow.streamId = '';
@@ -432,6 +434,24 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     if (follow.denied) return;
     if (RETRIED.has(reason)) return retryLater();
     follows.delete(follow);
+  }
+
+  // A long tool loop can push turn/start outside the tail with no active assistant stream.
+  // Only an ambiguous tail needs a list read; never delay rendering or supersede a live status.
+  function recoverStatus(follow: Follow) {
+    follow.statusRead = undefined;
+    const { state, computerId, sessionId } = follow;
+    if (state.earlier === null || state.status === 'running' || state.items.some(item => item.kind === 'turn-end')) return;
+    const read = {};
+    follow.statusRead = read;
+    void inventory(computerId, true).then(value => {
+      if (!follows.has(follow) || follow.statusRead !== read) return;
+      const session = sessionsOf(value, new Map()).find(item => item.id === sessionId);
+      if (session?.status !== 'running') return;
+      const event = { type: 'status', status: 'running' } as const;
+      follow.state = applySessionEvent(follow.state, event);
+      follow.emit(event);
+    }, () => { /* Keep the snapshot until a live status arrives if the list is unavailable. */ });
   }
 
   /** Opens a follow's stream: its snapshot, then every change. A failure ends it, or retries it (`interrupted`). */
@@ -478,6 +498,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
           options.observePayload?.('snapshot', value);
           measure('snapshot', Date.now() - asked);
           follow.ready = true;
+          recoverStatus(follow);
           follow.emit({ type: 'snapshot', state: follow.state });
           readGoalActivation(follow);
           return;
@@ -505,6 +526,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
             measure('reply', Date.now() - sent.get(key)!);
             sent.delete(key);
           }
+          if (change.type === 'status') follow.statusRead = undefined;
           follow.state = applySessionEvent(follow.state, change);
           follow.emit(change);
           if (change.type === 'goal') readGoalActivation(follow);
@@ -534,6 +556,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
   function tellFollowers(computerId: string, sessionId: string, event: SessionEvent) {
     for (const follow of follows) {
       if (follow.computerId !== computerId || follow.sessionId !== sessionId) continue;
+      if (event.type === 'status') follow.statusRead = undefined;
       follow.state = applySessionEvent(follow.state, event);
       follow.emit(event);
     }
