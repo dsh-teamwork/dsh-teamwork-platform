@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-27 — Let editions check a member's verified email in process
+
+- **What:** Editions can look up a verified address by account ID without changing API responses.
+- **Why:** A previously verified address no longer counts after the member changes it.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `server/app/users.go`
+
 ## 2026-12-27 — Explain connector discovery and access checks
 
 - **What:** Both connector guide languages describe task search, category filters, connection previews, personal authorization and a first read-only request.
