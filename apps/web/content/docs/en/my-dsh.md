@@ -61,7 +61,9 @@ On a personal computer with workspace restrictions, remote sessions can use enab
 
 While the agent works you can keep typing: messages queue above the box, where
 you can edit, delete or **Steer now** each one. The same button stops the
-current turn when the box is empty. When the agent keeps a todo list, a
+current turn when the box is empty. After you reopen a long conversation or reconnect,
+these controls may take a moment to return while Teamwork checks whether the agent is still running.
+When the agent keeps a todo list, a
 **Tasks** strip above the box counts it, and a long-running goal shows there
 too.
 

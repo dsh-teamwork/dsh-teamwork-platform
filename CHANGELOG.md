@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-27 — Restore running controls for long DSH turns
+
+- **What:** Recheck the session list on open or reconnect when a partial history cannot establish whether the agent is running.
+- **Why:** Long tool runs could hide Stop and disable Steer now despite a running sidebar indicator.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `packages/relay-client/src/dsh-sessions.ts`.
+
 ## 2026-12-26 — Complete the Linux DSH installation guide
 
 - **What:** Both installation guide languages specify Node compatibility, explicit npm release tags, user-local installation, foreground startup, SSH browser access and the separate CLI authorization command.

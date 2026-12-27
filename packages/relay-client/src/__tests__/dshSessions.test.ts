@@ -313,6 +313,35 @@ describe('a computer\'s sessions over any link', () => {
     expect((await sessions.listSessions('computer'))[0]?.pending?.kind).toBe('question');
   });
 
+  it('recovers a tool-only tail on open and reconnect without overriding a newer stop', async () => {
+    vi.useFakeTimers();
+    const { link, opened } = fakeLink();
+    const call: DshLink['call'] = async (id, method, args) => method === 'session/list'
+      ? { items: [{ sessionId: 's1', running: true }] } : link.call(id, method, args);
+    const sessions = createDshSessions({ ...link, call }, { locale: () => 'en', nextId: () => 'id' });
+    let state = EMPTY_SESSION;
+    const stop = sessions.follow('computer', 's1', event => { state = applySessionEvent(state, event); });
+    const tail = { type: 'item', value: { type: 'snapshot', hasMore: true, records: [
+      { event: { seq: 501, type: 'tool/call', data: { callId: 'job', name: 'job_output' } } },
+    ] } };
+    for (const finish of ['none', 'turn', 'status', 'none']) {
+      await vi.advanceTimersByTimeAsync(RETRY_MS[0]!);
+      const receive = opened.filter(s => s.endpoint === 'session/follow').at(-1)!.onBody;
+      receive(tail);
+      if (finish === 'turn') receive({ type: 'item', value: { type: 'event', event: { type: 'turn/end', data: { turn: 1 } } } });
+      if (finish === 'status') opened.filter(s => s.endpoint === '$events').at(-1)!.onBody({ type: 'item', value: { type: 'emit', event: 'api-session/status', args: ['s1', false] } });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(state.status).toBe(finish === 'none' ? 'running' : 'idle');
+      expect(state.earlier).toBe(501);
+      if (finish === 'none') {
+        receive({ type: 'item', value: { type: 'event', event: { type: 'turn/end', data: { turn: 1 } } } });
+        expect(state.status).toBe('idle');
+      }
+      sessions.endedAll();
+    }
+    stop();
+  });
+
   it('receives the requested conversation window while events are connecting and pages from its first record', async () => {
     const { link } = fakeLink();
     let finishEvents!: (value: string) => void;
