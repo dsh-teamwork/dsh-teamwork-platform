@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-27 — Explain connector discovery and access checks
+
+- **What:** Both connector guide languages describe task search, category filters, connection previews, personal authorization and a first read-only request.
+- **Why:** Members should review access before connecting and distinguish a saved credential from a verified call.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the published help pages with the connector discovery UI.
+- **Refs:** `apps/web/content/docs/en/connectors.md`, `apps/web/content/docs/zh-CN/connectors.md`.
+
 ## 2026-12-27 — Restore running controls for long DSH turns
 
 - **What:** Recheck the session list on open or reconnect when a partial history cannot establish whether the agent is running.
