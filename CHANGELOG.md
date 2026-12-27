@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-27 — Let editions check a member's verified email in process
+
+- **What:** Editions can look up a verified address by account ID without changing API responses.
+- **Why:** A previously verified address no longer counts after the member changes it.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `server/app/users.go`
+
 ## 2026-12-27 — Restore running controls for long DSH turns
 
 - **What:** Recheck the session list on open or reconnect when a partial history cannot establish whether the agent is running.
