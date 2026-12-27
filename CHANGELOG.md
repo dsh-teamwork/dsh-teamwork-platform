@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-27 — Explain explicit team shared keys for custom MCP
+
+- **What:** Document administrator-created shared-key mode, team-wide rotation/clear, direct member use, shared upstream authority, unchanged personal authorization and final two-member acceptance in both connector guides.
+- **Why:** A service-account key must be configured once without being distributed to member computers or confused with individual OAuth.
+- **Breaking:** None; existing member-token and customer-app connections keep their authentication.
+- **Upgrade:** Publish matching English/Chinese help with the corresponding shared-key interface and service. Real credentials and provider/client validation remain separate.
+- **Refs:** `apps/web/content/docs/en/connectors.md`, `apps/web/content/docs/zh-CN/connectors.md`.
+
 ## 2026-12-27 — Explain team application setup and separate member consent
 
 - **What:** Both connector guides distinguish administrator-owned Feishu/DingTalk/WPS app configuration from each member's private authorization. Explain team-wide application replacement, member-only disconnect, private legacy apps and unchanged personal keys/application-authority connections. Disclose WPS confidential user OAuth, broad read/write scope, the required signature setting and its preserved legacy raw-token option.

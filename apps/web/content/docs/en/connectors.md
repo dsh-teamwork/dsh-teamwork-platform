@@ -17,6 +17,10 @@ The existing directory contains GitHub, Notion, Linear and Sentry. Experimental 
 
 ## Connect your account
 
+If an administrator has explicitly configured a team shared key, you can
+use that connector directly in a team preset. It has no personal Connect or
+Disconnect action; see Team shared keys below.
+
 1. In a directory preview, choose **Add and connect** to add a personal connector. For an existing team or personal connector, choose **Connect** in its row. If the service uses a customer application, ask a team administrator to configure the team app first, then connect your own account from its team row. **Add → Custom connector** remains available for other remote MCP addresses you already know.
 2. Sign in or enter your own key as requested by the service. Review the selected account and grant only the access your task needs. Credentials stay on the server; do not paste keys into chat. Vendor plan requirements or usage charges may apply.
 3. Select that team's preset in DSH. Try the preview's read-only example, or a request such as “List the Linear issues assigned to me this week.”
@@ -70,7 +74,38 @@ Keep status updates as unsent drafts until you approve sending them. Read-only a
 
 ## Team and personal connectors
 
-Admins can add internal services and configure supported customer applications for the team, but each member connects their own account. Only an admin can change the team's app registration; no member, including an admin, receives another member's user grant. Only you see your personal connectors, and they apply only to the current team. Adding a service for yourself does not authorize a teammate. A team-owned application stays with the team when its adding administrator leaves.
+Admins can add internal services and configure supported customer applications for the team, and choose either member authorization or an explicit team shared key for a custom MCP service. Only an admin can change the team's app registration; no member, including an admin, receives another member's user grant. Only you see your personal connectors, and they apply only to the current team. Adding a service for yourself does not authorize a teammate. A team-owned application stays with the team when its adding administrator leaves.
+
+### Team shared keys
+
+For a custom remote MCP service, an administrator can open **Team resources →
+Team connectors → Add → Custom connector**, check its address, then choose
+**Team shared key**. Enter the key separately from the URL, set its header
+and prefix under **Advanced**, and confirm that the organization allows this
+instance to hold the key and every team member to use its service account.
+Use a dedicated account with the intended resources and permissions.
+
+Members can use it directly without receiving or entering the key. All
+members share that upstream identity, permissions and quota; this is not
+individual OAuth authorization or proof that the upstream identifies each
+member. This mode does not add per-role/tool restrictions or a call-audit
+store. Existing personal keys, customer-app OAuth and directory setups are
+unchanged and are not converted automatically.
+
+Only admins can **Configure or rotate shared key**, **Clear shared key** or
+remove the team connector. The key is never displayed again. A new key
+applies to subsequent calls; older MCP sessions restart. Clear stops team
+access and closes streams on their next check. Already dispatched provider
+operations may still finish. Local clear/removal does not revoke a key at
+the provider; rotate or revoke it there separately. A departing member
+loses access while the remaining team keeps its configuration.
+
+If the shared key is missing or refused, ask a team administrator to restore
+it. Permission denial or a temporary failure does not erase the stored key.
+Configuration does not certify a working service: with two dedicated test
+members, try an authorized read, a denied resource, rotation, clear and
+member removal. Check each intended client, including Cloud DSH with the
+desktop offline. Avoid mutations until separately approved.
 
 ## If tools are missing
 
