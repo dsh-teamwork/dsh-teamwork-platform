@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-27 — Explain team application setup and separate member consent
+
+- **What:** Both connector guides distinguish administrator-owned Feishu/DingTalk/WPS app configuration from each member's private authorization. Explain team-wide application replacement, member-only disconnect, private legacy apps and unchanged personal keys/application-authority connections. Disclose WPS confidential user OAuth, broad read/write scope, the required signature setting and its preserved legacy raw-token option.
+- **Why:** Members should authorize their own account without creating enterprise apps or receiving app secrets, and administrators need to understand rotation's effect on every member.
+- **Breaking:** New native customer apps are configured by team administrators; legacy personal app connections remain private and usable.
+- **Upgrade:** Rebuild the published help with the corresponding team-app UI and service. No account configuration or secret is included.
+- **Refs:** `apps/web/content/docs/en/connectors.md`, `apps/web/content/docs/zh-CN/connectors.md`.
+
 ## 2026-12-27 — Explain experimental connector setup and final acceptance
 
 - **What:** Both connector guide languages explain experimental personal setups, customer user applications, bounded application authority, read-only API adapters, GitHub OAuth with PAT fallback and final account/client acceptance.

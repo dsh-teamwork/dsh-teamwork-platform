@@ -17,7 +17,7 @@ The existing directory contains GitHub, Notion, Linear and Sentry. Experimental 
 
 ## Connect your account
 
-1. In a directory preview, choose **Add and connect** to add a personal connector. For an existing team or personal connector, choose **Connect** in its row. **Add → Custom connector** remains available for a remote MCP address you already know.
+1. In a directory preview, choose **Add and connect** to add a personal connector. For an existing team or personal connector, choose **Connect** in its row. If the service uses a customer application, ask a team administrator to configure the team app first, then connect your own account from its team row. **Add → Custom connector** remains available for other remote MCP addresses you already know.
 2. Sign in or enter your own key as requested by the service. Review the selected account and grant only the access your task needs. Credentials stay on the server; do not paste keys into chat. Vendor plan requirements or usage charges may apply.
 3. Select that team's preset in DSH. Try the preview's read-only example, or a request such as “List the Linear issues assigned to me this week.”
 
@@ -37,15 +37,25 @@ These are personal connections for this team. Some use a provider's remote MCP s
 
 Fixed-service setups use the displayed destination. For an instance-owned service such as GitLab, Jenkins or a company-hosted ZenTao MCP server, enter the exact HTTPS MCP/API URL approved by your administrator. This does not enable private-network access or bypass your Teamwork instance's outbound rules. A local-only helper is not a remote service URL. Only options shown by this instance are available; the presence of one setup does not verify other providers.
 
-### Customer applications and application authority
+### Team customer applications
 
-The separate experimental **Feishu customer app**, **Feishu tables customer app**, **Feishu calendar customer app** and **DingTalk customer app** actions use an application you are authorized to configure. Enter its client ID and secret in the setup form, register the exact callback shown there and approve the required provider permissions. Confirm that your organization permits this Teamwork instance to hold the app secret and your user tokens. Do not reuse Teamwork login credentials or substitute a tenant/app token for a user grant.
+For **Feishu documents**, **Feishu tables**, **Feishu calendar**, **DingTalk** and **WPS Cloud Docs**, a team administrator configures the customer application once under **Team resources → Team connectors**. The admin enters the client ID and a new secret, registers the exact callback shown by the form, obtains the provider's application permissions and confirms that the organization allows this Teamwork instance to hold the app configuration. The secret is never shown again. Members do not need to create an app or copy its secret.
+
+Adding the app connects nobody, including the administrator. Each member opens **MCP connectors → Team connectors**, chooses **Connect**, checks the provider account and grants their own access. The administrator must do the same to use it personally. Sharing an application registration does not share a user's authorization, documents or other private resources. Do not substitute a tenant/app token or Teamwork login credential for a user grant.
+
+Only an administrator can replace or remove the team application. Replacing its client ID/secret invalidates all member grants; everyone must authorize again. A failed replacement leaves the previous configuration and grants intact. Removing the team connector removes its app configuration and all connections. An administrator sees connection counts, not members' tokens, private resources or personal connectors.
+
+Disconnecting your account affects only you. An older pending authorization or refresh cannot restore it, and other members stay connected. Existing personal customer-app connectors remain private and usable; they are not automatically converted. New personal creation of these five customer apps is no longer offered. To move an existing private app, have an administrator create a team app explicitly and authorize it separately, then remove your old personal connector when ready.
 
 Feishu document access reads specified documents. Tables and calendars each require their own connector and user grant; neither reuses or broadens your document grant. The calendar connector lists visible calendars and reads selected events within a bounded date range. Table reads return bounded pages, without bulk export.
 
 DingTalk reads your permitted calendars, selected events, your own to-do items and bounded pages from selected tables when the required application and user permissions are approved. The service derives the task/table operator from your user grant; a tool request cannot choose another person's identity. Adding a capability is not permission to broaden an existing grant silently. Provider application permissions and your own authorization must both allow the resource. Read-only tools can still require broader provider scopes, so review the exact permissions rather than assuming the connection is narrowly scoped. Real-service compatibility remains part of final acceptance.
 
-WeCom and TAPD use **application authority**, rather than a personal user grant. Their token form explains that distinction:
+WPS Cloud Docs uses its documented confidential user OAuth flow and rotating refresh tokens. Its native MCP requires the broad `delegated:kso.mcp_yundoc.readwrite` permission, including writes, and transparently forwards the provider tools. Start with an authorized document read and approve changes separately. The official guide currently requires interface signature verification to be disabled for MCP. This flow does not claim MCP OAuth discovery, PKCE or remote revocation. The older personal raw-token option remains available and requires replacement when its token expires. See the [official MCP setup guide](https://open.wps.cn/documents/app-integration-dev/mcp-server/use-guide).
+
+### Personal keys and application authority
+
+Legacy raw WPS access tokens and ordinary personal keys keep their existing personal connection flow. They are not shared by configuring a team customer app. WeCom and TAPD also stay personal and use **application authority**, rather than a personal user grant. Their token form explains that distinction:
 
 - **WeCom:** enter the corporation ID, application secret and permitted department ID. The read is limited to direct members of that configured department, without recursively listing departments or exposing phone numbers and email addresses.
 - **TAPD:** enter the permitted workspace ID, API user and API password issued for the project application. Requirement reads are bound to that workspace; a tool request cannot choose another project.
@@ -60,10 +70,10 @@ Keep status updates as unsent drafts until you approve sending them. Read-only a
 
 ## Team and personal connectors
 
-Admins can add internal services for everyone, but each member connects their own account. Only you see your personal connectors, and they apply only to the current team. Adding a service for yourself does not authorize a teammate.
+Admins can add internal services and configure supported customer applications for the team, but each member connects their own account. Only an admin can change the team's app registration; no member, including an admin, receives another member's user grant. Only you see your personal connectors, and they apply only to the current team. Adding a service for yourself does not authorize a teammate. A team-owned application stays with the team when its adding administrator leaves.
 
 ## If tools are missing
 
 Check the team and preset, then the connection status and the service's setup guide. A saved key may still lack the permissions your request needs. A timeout or rate limit may be temporary; it does not by itself mean authorization has expired.
 
-Choose **Reconnect** when authorization has expired, or **Disconnect** to stop using a service. Disconnecting forgets the grant here and denies the next request from your sessions on every computer. For customer applications, the app configuration remains for reconnection; remove the connector to forget its app secret. Local removal does not guarantee remote revocation. Revoke the provider authorization or rotate an application secret there separately when needed.
+Choose **Reconnect** when authorization has expired, or **Disconnect** to stop using a service. Disconnecting forgets the grant here and denies the next request from your sessions on every computer. For team customer applications, your disconnect leaves the team's app configuration and other members' connections intact. It shows as not connected, not as an expired authorization. Only a team admin can remove the application or replace its credentials for everyone. Local removal does not guarantee remote revocation. Members can revoke their own provider authorization separately. A team administrator handles rotation of the team's application secret at the provider and in Teamwork.
