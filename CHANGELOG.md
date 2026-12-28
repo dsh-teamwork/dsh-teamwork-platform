@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-27 — Explain connector team and workspace boundaries
+
+- **What:** Clarify DSH session team binding, personal-workspace exclusion and the assistant's member/team file boundary in English and Chinese connector help. Explain that shared upstream authority does not share private assistant files.
+- **Why:** Members need to distinguish a second session in the same team from a different team or personal workspace during connector acceptance.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the help content; no server configuration or credential change.
+- **Refs:** [Connector help](apps/web/content/docs/en/connectors.md).
+
 ## 2026-12-27 — Explain explicit team shared keys for custom MCP
 
 - **What:** Document administrator-created shared-key mode, team-wide rotation/clear, direct member use, shared upstream authority, unchanged personal authorization and final two-member acceptance in both connector guides.

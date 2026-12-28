@@ -107,6 +107,21 @@ members, try an authorized read, a denied resource, rotation, clear and
 member removal. Check each intended client, including Cloud DSH with the
 desktop offline. Avoid mutations until separately approved.
 
+## Team and workspace boundaries
+
+DSH attaches team connectors to sessions bound to that team, including a
+second session in the same team workspace. A personal workspace outside the
+team workspaces does not inherit them. An already bound session keeps its
+team when its working directory changes; start a new session in the target
+team workspace to work for another team. Check the selected team before
+using a same-named connector.
+
+The assistant's conversations and files belong to the member in the selected
+team. Your work sessions in that team can reuse your assistant workspace;
+another member or the same account in another team cannot read it. A team
+shared key shares the upstream service account, not assistant conversations
+or files. Upstream resource permissions still need their own acceptance.
+
 ## If tools are missing
 
 Check the team and preset, then the connection status and the service's setup guide. A saved key may still lack the permissions your request needs. A timeout or rate limit may be temporary; it does not by itself mean authorization has expired.
