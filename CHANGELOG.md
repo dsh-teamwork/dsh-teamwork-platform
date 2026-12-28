@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing
 - **Refs:** `apps/web/src/lib/session-preview.ts`, `packages/relay-client/src/conversation.ts`
 
+## 2026-12-28 — Keep console navigation in place behind dialogs
+
+- **What:** Opening a dialog or modal menu on a scrolled content page keeps both sidebars anchored to the viewport.
+- **Why:** The locked body became a scroll container and displaced sticky navigation by the page scroll offset.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/globals.css`
+
 ## 2026-12-28 — Fold live session steps into activity summaries
 
 - **What:** Group consecutive steps behind a single live summary that replaces the initial progress hint.
