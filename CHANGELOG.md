@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-28 — Soften the web session stop button
+
+- **What:** Give the stop button a tinted background and a smaller rounded square.
+- **Why:** Distinguish stop from send without shrinking the click target.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`
+
 ## 2026-12-27 — Explain the unified connector catalog
 
 - **What:** Describe one branded catalog for service connections and team applications in English and Chinese help, replacing the separate experimental setup entry point.

@@ -6,7 +6,7 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, Trash2, X, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -2462,10 +2462,11 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
                 options={[{ value: 'queue', label: t('queueMessage') }, { value: 'steer', label: t('steerMessage') }]}
                 className="h-7 w-auto max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />
             )}
-            <Button type={stopAction ? 'button' : 'submit'} size="icon" variant="default" className="size-7 rounded-full"
+            <Button type={stopAction ? 'button' : 'submit'} size="icon" variant="default"
+              className={stopAction ? 'size-7 rounded-full bg-ring/10 text-ring hover:bg-ring/15 active:bg-ring/20' : 'size-7 rounded-full'}
               aria-label={actionLabel} title={stopAction ? t('stopEsc') : actionLabel}
               disabled={stopAction ? stopAction.disabled : !can} onClick={stopAction?.run}>
-              {stopAction ? <Square className="fill-current" aria-hidden /> : <ArrowUp aria-hidden />}
+              {stopAction ? <span className="size-3 rounded-[3px] bg-current" aria-hidden /> : <ArrowUp aria-hidden />}
             </Button>
           </div>
         </div>
