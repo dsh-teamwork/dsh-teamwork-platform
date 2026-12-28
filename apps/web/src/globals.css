@@ -502,10 +502,12 @@ body:has(.tide-story) {
      native gutter, and disable only that extra compensation. Browsers without gutter support keep Radix's fallback. */
   @supports (scrollbar-gutter: stable) {
     html:has(.page-column) body[data-scroll-locked] {
+      /* With root overflow set below, hidden makes body the scroll container for sticky navigation. */
+      overflow: clip !important;
       margin-right: 0 !important;
       --removed-body-scroll-bar-size: 0px !important;
     }
-    /* Explicit root overflow prevents the locked body's overflow:hidden from hiding an existing viewport scrollbar.
+    /* Explicit root overflow keeps the body's clipping from propagating to the viewport.
        Use auto so short pages do not gain a scrollbar. react-remove-scroll still blocks background wheel/touch input. */
     html:has(.page-column):has(body[data-scroll-locked]) {
       overflow-y: auto;

@@ -7,11 +7,13 @@ MCP connectors let DSH use tools from external services. For example, connect Gi
 
 ## Find a service
 
-Open **MCP connectors** in the team console. **Team connectors** lists services added by an admin; **My connectors** lists the services you added for yourself.
+Open **MCP connectors** in the team console. **My connectors** lists your own services alongside those added by an admin, marked **Team**.
+
+In the Teamwork plugin, open **MCP connectors → Connector directory**. Select a card to open its details for the current team in your browser. Configure or authorize the service there. Local MCP servers stay in DSH settings.
 
 In the **Directory**, search by a service's name, alias or task, such as “code review” or “meeting notes”. Search recognizes English and Chinese terms regardless of the interface language. Choose a category to narrow the directory; this does not hide your existing connections. Recommendations help you find a service, and do not connect it or change its permissions.
 
-Choose **View details** before adding a service. Review its publisher, data destination, credential requirements, possible vendor charges and setup guide. The read-only example shows a first request to try. Viewing these details creates no connection and sends no credential to the service. The directory lists only the services this instance offers; an unlisted service is not a promise of support.
+Select a service card to open its details. Review its publisher, data destination, credential requirements, possible vendor charges and setup guide. The read-only example shows a first request to try. Viewing these details creates no connection and sends no credential to the service. The directory lists only the services this instance offers; an unlisted service is not a promise of support.
 
 The directory brings together GitHub, Gitee, Tencent Docs, Feishu, DingTalk, WPS and other services. Each card shows its brand, purpose, publisher and authorization method. Team application cards lead administrators to team configuration; members authorize their own accounts afterwards.
 
@@ -21,7 +23,7 @@ If an administrator has explicitly configured a team shared key, you can
 use that connector directly in a team preset. It has no personal Connect or
 Disconnect action; see Team shared keys below.
 
-1. In a directory preview, choose **Add and connect** to add a personal connector. For an existing team or personal connector, choose **Connect** in its row. If the service uses a customer application, ask a team administrator to configure the team app first, then connect your own account from its team row. **Add → Custom connector** remains available for other remote MCP addresses you already know.
+1. On the card or in its details, choose **Add and connect** to add a personal connector. For an existing team or personal connector, choose **Connect** in its row. If the service uses a customer application, ask a team administrator to configure the team app first, then connect your own account from its team row. **Add → Custom connector** remains available for other remote MCP addresses you already know.
 2. Sign in or enter your own key as requested by the service. Review the selected account and grant only the access your task needs. Credentials stay on the server; do not paste keys into chat. Vendor plan requirements or usage charges may apply.
 3. Select that team's preset in DSH. Try the preview's read-only example, or a request such as “List the Linear issues assigned to me this week.”
 

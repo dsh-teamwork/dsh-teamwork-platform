@@ -18,11 +18,10 @@ it('does not reserve a second scrollbar gap when Radix locks a stable-gutter pag
   expect(rule).toBeDefined();
   expect(rule).toMatch(/margin-right:\s*0\s*!important/);
   expect(rule).toMatch(/--removed-body-scroll-bar-size:\s*0px\s*!important/);
-  expect(rule).not.toMatch(/overflow\s*:/);
 });
 
-it('shows the viewport scrollbar only for overflowing pages without removing the body scroll lock', () => {
+it('keeps sticky navigation anchored to the viewport while Radix locks the body', () => {
   expect(css).toMatch(/html:has\(\.page-column\):has\(body\[data-scroll-locked\]\)\s*\{\s*overflow-y:\s*auto;/);
   const bodyRule = css.match(/html:has\(\.page-column\)\s+body\[data-scroll-locked\]\s*\{([^}]+)\}/)?.[1];
-  expect(bodyRule).not.toMatch(/overflow(?:-y)?:\s*(?:auto|scroll|visible)/);
+  expect(bodyRule).toMatch(/overflow:\s*clip\s*!important/);
 });
