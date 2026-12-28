@@ -1433,7 +1433,25 @@
       "stepDone": "已完成",
       "stopped": "已停止",
       "replyStopped": "回复已停止",
-      "thinking": "思考中…",
+      "thinking": "深度求索中…",
+      "thinkingFor": "深度求索中，用时{hours, plural, =0 {{minutes, plural, =0 {} other {#分}}} other {#小时{minutes}分}}{seconds}秒…",
+      "activity": {
+        "analyzing": "正在分析请求",
+        "thought": "已思考",
+        "next": "{summary}，正在思考下一步",
+        "separator": "，",
+        "more": "等",
+        "tools": {
+          "read": "正在读取文件", "write": "正在写入文件", "edit": "正在编辑文件", "search": "正在搜索代码",
+          "web": "正在查阅网页", "command": "正在执行命令", "plan": "正在更新计划", "other": "正在调用工具"
+        },
+        "done": {
+          "tools": {
+            "read": "已读取文件", "write": "写入了文件", "edit": "编辑了文件", "search": "已搜索代码",
+            "web": "已查阅网页", "command": "执行了命令", "plan": "已更新计划", "other": "已调用工具"
+          }
+        }
+      },
       "turnFailed": "这一轮因出错而停止：{message}",
       "noModel": "这个会话还没有可用的模型。请在输入框下方的模型菜单中选一个；如果菜单是空的，请团队管理员在团队的“模型”页面添加。",
       "turnNavigation": "Turn 导航",

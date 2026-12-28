@@ -152,6 +152,40 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).toBe('after');
   });
 
+  it('keeps live steps expandable across tool updates and retires both animations at turn end', async () => {
+    let receive!: Parameters<SessionClient['follow']>[2];
+    relay.follow = vi.fn((_computer, _session, onEvent) => { receive = onEvent; return () => {}; });
+    relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: { provider: 'p', model: 'm' } }, { current: null, presets: [] }));
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
+      <Conversation cacheScope={null} computerId="cloud" sessionId="s1" title="Session" name="Computer" started={() => {}} />
+    </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
+    const time = Date.now() - 65000;
+    const update = (status: 'running' | 'done', ended = false) => act(async () => receive({ type: 'snapshot', state: {
+      ...EMPTY_SESSION, status: ended ? 'idle' : 'running', items: [
+        { kind: 'turn-start', id: 'start', turn: 1, time },
+        { kind: 'assistant', id: 'a', turn: 1, text: '', reasoning: 'Inspect sources' },
+        { kind: 'tool', id: 'b', turn: 1, name: 'bash', summary: 'pnpm test', status },
+        ...(ended ? [{ kind: 'turn-end' as const, id: 'end', turn: 1, time: time + 67000, completed: true }] : []),
+      ],
+    } }));
+    await update('running');
+    const flow = container.querySelector('.session-chat-flow')!;
+    const button = flow.querySelector('button[aria-expanded]')! as HTMLButtonElement;
+    expect(button.textContent).toBe('Running a command');
+    expect(flow.textContent).not.toContain('Inspect sources');
+    expect(flow.textContent).toContain('Deep diving for 1m');
+    await act(async () => button.click());
+    await update('done');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(button.textContent).toContain('considering the next step');
+    expect(flow.textContent).toContain('pnpm test');
+    await act(async () => button.click());
+    expect(flow.textContent).not.toContain('pnpm test');
+    await update('done', true);
+    expect(flow.querySelector('.session-shimmer')).toBeNull();
+    expect(flow.textContent).toContain('Completed in 1m 7s');
+  });
+
   it.each(['paired', 'cloud'] as const)('renders cached %s replies as Markdown before the snapshot arrives', async (route) => {
     const scope = ['member', 'team', route, 'real-cloud-id'] as const;
     let receive!: Parameters<SessionClient['follow']>[2];

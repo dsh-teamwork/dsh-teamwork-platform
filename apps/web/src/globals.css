@@ -772,6 +772,17 @@ body:has(.tide-story) {
    width. 1.25rem each side clears a classic scrollbar's gutter. */
 .session-content { width: min(calc(100cqw - 2.5rem), clamp(680px, 64cqw, 920px)); }
 .session-chat-flow > * + * { margin-top: 0.75rem; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .session-shimmer {
+    background: linear-gradient(105deg, currentColor 33%, color-mix(in oklab, currentColor 45%, var(--background)) 48% 52%, currentColor 67%) 100% 0 / 300% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: session-sweep 1.5s steps(48, end) .3s infinite;
+  }
+  .session-whale { transform-origin: 50% 90%; animation: session-dive 1.8s ease-in-out infinite; }
+}
+@keyframes session-sweep { to { background-position: 0 0; } }
+@keyframes session-dive { 50% { transform: translateY(1px) rotate(12deg); } }
 .session-user-row { max-width: min(70.2%, 42rem); }
 @container (max-width: 600px) {
   .session-user-row { max-width: 82%; }

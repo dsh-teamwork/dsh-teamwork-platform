@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-28 — Fold live session steps into activity summaries
+
+- **What:** Group consecutive steps behind a live summary and show elapsed turn time beside a whale tail.
+- **Why:** Keep progress visible without repeating thinking labels or crowding out replies.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/session-work.tsx`
+
 ## 2026-12-28 — Soften the web session stop button
 
 - **What:** Give the stop button a tinted background and a smaller rounded square.
