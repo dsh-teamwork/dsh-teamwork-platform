@@ -1,4 +1,4 @@
-import type { ConversationItem, SessionSummary, WorkspaceProjection } from '@dsh-teamwork/relay-client';
+import { previewRows, type ConversationItem, type Row, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
 
 const TTL = 15 * 60_000;
 const LIMIT = 256 * 1024;
@@ -8,23 +8,58 @@ export type PreviewScope = readonly [account: string, team: string, route: 'pair
 export type DirectScope = readonly [account: string, team: string, route: 'direct', session: string];
 type Scope = PreviewScope | DirectScope;
 export type DirectPreviewRow =
-  | { kind: 'user' | 'text'; seq: number; text: string; createdAt?: string }
-  | { kind: 'execution'; seq: number; count: number }
+  | { kind: 'user' | 'text'; seq: number; text: string; createdAt?: string; attachmentCount?: number }
+  | { kind: 'execution'; seq: number; count: number; failures?: number; interrupted?: boolean }
   | { kind: 'reset'; seq: number };
 export type PreviewRow = Pick<SessionSummary, 'id' | 'title' | 'directory' | 'updatedAt' | 'marks'>;
-export type PreviewMessage = { kind: 'user' | 'assistant'; id: string; text: string };
+export type PreviewMessage = Exclude<Row, { kind: 'failed' }>;
 export const workspacePreview = Symbol('workspace preview');
 type PreviewTarget = string | typeof workspacePreview;
 type Data = PreviewRow[] | PreviewMessage[] | WorkspaceProjection | DirectPreviewRow[];
 type Entry = { saved: number; value: Data };
 type Disk = { saved: number; iv: Uint8Array<ArrayBuffer>; ciphertext: ArrayBuffer };
 const memory = new Map<string, Entry>();
+// Rich, tab-local reading state. Never enqueue these values for IndexedDB.
+const hot = new Map<string, { value: unknown; expires: number; bytes: number }>();
+const HOT_BYTES = 32 * 1024 * 1024;
 const idFor = (scope: Scope, target?: PreviewTarget) =>
   JSON.stringify([...scope, target === workspacePreview ? ['workspaces'] : target ?? null]);
 let signedOut = false;
 const inventories = new Map<string, ReadonlySet<string>>();
 const inventoryId = ([account, team, route]: Scope) => JSON.stringify([account, route === 'paired' ? null : team, route]);
 const allowed = (scope: Scope) => !signedOut && (inventories.get(inventoryId(scope))?.has(scope[3]) ?? true);
+
+export function readHotEntry<T>(scope: Scope, session?: string) {
+  const id = idFor(scope, session);
+  const entry = hot.get(id);
+  if (!entry || !allowed(scope)) return null;
+  hot.delete(id);
+  if (entry.expires <= Date.now()) return null;
+  hot.set(id, entry);
+  return { value: entry.value as T, expires: entry.expires };
+}
+
+export function readHot<T>(scope: Scope, session?: string) {
+  return readHotEntry<T>(scope, session)?.value ?? null;
+}
+
+export function saveHot(scope: Scope, value: unknown, session?: string) {
+  if (!allowed(scope)) return;
+  const id = idFor(scope, session);
+  hot.delete(id);
+  const bytes = encoder.encode(JSON.stringify(value)).length;
+  if (bytes > HOT_BYTES) return;
+  const now = Date.now();
+  for (const [key, item] of hot) if (item.expires <= now) hot.delete(key);
+  let total = bytes;
+  for (const item of hot.values()) total += item.bytes;
+  for (const [key, item] of hot) {
+    if (hot.size < 10 && total <= HOT_BYTES) break;
+    hot.delete(key);
+    total -= item.bytes;
+  }
+  hot.set(id, { value, expires: now + TTL, bytes });
+}
 let database: Promise<IDBDatabase> | undefined;
 function open() {
   return database ??= new Promise<IDBDatabase>((resolve, reject) => {
@@ -67,10 +102,7 @@ function enqueue(operation: () => Promise<void>) {
 export const listPreviewRows = (items: SessionSummary[]) => items.map(({ id, title, directory, updatedAt, marks }) => ({ id, title, directory, updatedAt, marks }));
 
 export function recentMessages(items: ConversationItem[]) {
-  return recentRows<ConversationItem, PreviewMessage>(items, item => {
-    if ((item.kind !== 'user' && item.kind !== 'assistant') || !item.text) return null;
-    return { kind: item.kind, id: item.id, text: item.text };
-  });
+  return recentRows(previewRows(items), row => row);
 }
 
 function recentRows<T, R>(items: readonly T[], project: (item: T) => R | null) {
@@ -170,6 +202,7 @@ export function keepPreviewComputers(account: string, team: string, route: Previ
 export function clearPreviews(removed: (scope: Scope) => boolean = () => true, all = false) {
   const matches = (id: string) => removed(JSON.parse(id) as Scope);
   for (const id of memory.keys()) if (matches(id)) memory.delete(id);
+  for (const id of hot.keys()) if (matches(id)) hot.delete(id);
   if (typeof indexedDB === 'undefined') return Promise.resolve();
   return enqueue(async () => {
     const db = await open();

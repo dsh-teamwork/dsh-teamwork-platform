@@ -171,6 +171,27 @@ export function rowsOf(items: readonly ConversationItem[]): Row[] {
   });
 }
 
+/** Fold before trimming so losing the start of a turn cannot change its summary. */
+export function previewRows(items: readonly ConversationItem[]): Exclude<Row, { kind: 'failed' }>[] {
+  return rowsOf(items).map((row): Exclude<Row, { kind: 'failed' }> | null => {
+    if (row.kind === 'failed') return null;
+    if (row.kind === 'user') {
+      const { kind, id, text, createdAt, attachments } = row;
+      return { kind, id, text, createdAt, attachments: attachments?.map(file => ({ ...file, attachmentId: '' })) };
+    }
+    if (row.kind === 'assistant') return { kind: row.kind, id: row.id, text: row.text, createdAt: row.createdAt, interrupted: row.interrupted };
+    if (row.kind === 'deliverable') return { ...row, file: { path: row.file.path.split(/[\\/]/).pop() ?? '' } };
+    if (row.kind !== 'steps') return row;
+    if (row.workId) return null;
+    // Retain only recognized action families, never reasoning, arguments, paths or output.
+    const entries = row.entries.flatMap((entry, index) => entry.kind === 'tool' && entry.status === 'done' ? [{
+      kind: 'tool' as const, id: String(index), status: 'done' as const, summary: '',
+      name: toolKey(entry.name) || entry.name === 'apply_patch' ? entry.name : '',
+    }] : []);
+    return { kind: 'steps', id: row.id, count: row.count, status: 'done', entries };
+  }).filter(row => row !== null);
+}
+
 /** Keep reply and input order while hiding the process groups of closed disclosures. */
 export function visibleConversationRows(rows: readonly Row[], isWorkOpen: (id: string) => boolean): Row[] {
   return rows.filter((row) => row.kind !== 'steps' || !row.workId || isWorkOpen(row.workId));

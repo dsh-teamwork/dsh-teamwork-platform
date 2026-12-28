@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-28 — Restore conversation layout when reopening a session
+
+- **What:** Keep folded activity, timing and passive file cards in local previews and retain recent reading state in memory.
+- **Why:** Returning to a session should not insert missing steps or jump to the latest reply during refresh.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/lib/session-preview.ts`, `packages/relay-client/src/conversation.ts`
+
 ## 2026-12-28 — Fold live session steps into activity summaries
 
 - **What:** Group consecutive steps behind a single live summary that replaces the initial progress hint.

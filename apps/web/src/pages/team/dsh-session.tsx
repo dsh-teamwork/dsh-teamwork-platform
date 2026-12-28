@@ -1347,15 +1347,13 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   }, [staging, preview, tail]);
 
   function renderMessages(passive: boolean) {
-    const messages: typeof shownRows = passive
-      ? (preview ?? []).map(({ kind, id, text }) => ({ kind, id, text }))
-      : shownRows;
+    const messages = passive ? preview ?? [] : shownRows;
     return turnTails(messages, endedTurns, changedTurns).map((entry) => {
-      if (entry.kind === 'tail') return <TurnFiles key={`tail-${entry.turn}`} turn={entry.turn} delivered={entry.delivered} changes={entry.changes} source={changes} openFile={openFile} />;
+      if (entry.kind === 'tail') return <TurnFiles key={`tail-${entry.turn}`} turn={entry.turn} delivered={entry.delivered} changes={entry.changes} source={passive ? undefined : changes} openFile={passive ? undefined : openFile} />;
       const row = entry.row;
       return row.kind === 'user' ? (
         <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="session-user-row group/message ml-auto flex flex-col items-end gap-1.5">
-          {!!row.attachments?.length && <SessionAttachments client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
+          {!!row.attachments?.length && <SessionAttachments passive={passive} client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
           {row.reminders?.map((reminder) => (
             <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
           ))}
@@ -1372,7 +1370,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           <MessageActions passive={passive} text={row.text} createdAt={row.createdAt} />
         </div>
       ) : row.kind === 'artifact' ? (
-        <ArtifactCard key={row.id} artifact={row.artifact} onOpen={() => openArtifact(row.artifact)} />
+        <ArtifactCard key={row.id} artifact={row.artifact} onOpen={passive ? undefined : () => openArtifact(row.artifact)} />
       ) : row.kind === 'assistant' ? (
         <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
           <SessionMarkdown passive={passive} text={row.text} streaming={row.streaming} openFile={passive || row.streaming ? undefined : openFile} />
@@ -1385,9 +1383,9 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           <Button type="button" size="sm" variant="ghost" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
         </div>
       ) : row.kind === 'work' ? (
-        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} /></div>
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={passive ? undefined : () => toggleWork(row.id)} /></div>
       ) : row.kind === 'steps' ? (
-        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} active={live && row === rows.at(-1)} openFile={openFile} /></div>
+        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} disabled={passive} active={live && row === rows.at(-1)} openFile={passive ? undefined : openFile} /></div>
       ) : null;
     });
   }
@@ -2533,11 +2531,11 @@ export function PinGate({ computerId, state, lockedHint, enterHint }: { computer
 
 
 /** An artifact the agent published in this conversation: a card that opens it. */
-function ArtifactCard({ artifact, onOpen }: { artifact: PublishedArtifact; onOpen: () => void }) {
+function ArtifactCard({ artifact, onOpen }: { artifact: PublishedArtifact; onOpen?: () => void }) {
   const t = useTranslations('team.artifacts');
   const Icon = ARTIFACT_ICON;
   return (
-    <button type="button" onClick={onOpen} className="flex max-w-md items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors hover:border-ring">
+    <button type="button" disabled={!onOpen} onClick={onOpen} className="flex max-w-md items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors hover:border-ring">
       <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium">{artifact.title}</span>

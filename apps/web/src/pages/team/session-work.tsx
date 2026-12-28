@@ -261,10 +261,10 @@ export function DiffLines({ diff }: { diff: FileDiff }) {
   );
 }
 
-export function WorkToggle({ seconds, open, onToggle }: { seconds?: number; open: boolean; onToggle(): void }) {
+export function WorkToggle({ seconds, open, onToggle }: { seconds?: number; open: boolean; onToggle?: () => void }) {
   const t = useTranslations('team.dsh');
   return (
-    <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+    <button type="button" disabled={!onToggle} aria-expanded={open} onClick={onToggle} className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
       <ChevronRight aria-hidden className={cn('size-4', open && 'rotate-90')} />
       {seconds === undefined ? t('workCompleted') : t('workDuration', {
         hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60,
@@ -312,11 +312,14 @@ function processTitle(row: Steps, active: boolean, t: ReturnType<typeof useTrans
   return { Icon: active ? Atom : STEP_ICON[ranked[0]!] ?? Wrench, title: active ? t('activity.next', { summary }) : summary };
 }
 
-export function SessionSteps({ row, active = false, openFile }: { row: Steps; active?: boolean; openFile?: (file: FileTarget) => void }) {
+export function SessionSteps({ row, active = false, openFile, expanded, onExpandedChange, disabled }: {
+  row: Steps; active?: boolean; openFile?: (file: FileTarget) => void;
+  expanded?: boolean; onExpandedChange?: (open: boolean) => void; disabled?: boolean;
+}) {
   const t = useTranslations('team.dsh');
-  const [expanded, setExpanded] = useState<boolean>();
+  const [local, setLocal] = useState<boolean>();
   const problem = row.entries.find(entry => entry.status !== 'done' && entry.status !== 'running');
-  const open = expanded ?? !!problem;
+  const open = !disabled && (expanded ?? local ?? !!problem);
   const steps = (
     <ul className="flex min-w-0 flex-col text-sm text-muted-foreground">
       {row.entries.map((entry) => <StepRow key={entry.id} entry={entry} openFile={openFile} />)}
@@ -327,11 +330,11 @@ export function SessionSteps({ row, active = false, openFile }: { row: Steps; ac
   const { Icon, title } = processTitle(row, active, t);
   return (
     <>
-      <button type="button" aria-expanded={open} onClick={() => setExpanded(!open)}
+      <button type="button" disabled={disabled} aria-expanded={open} onClick={() => (onExpandedChange ?? setLocal)(!open)}
         className="group flex max-w-full cursor-pointer items-center gap-1.5 rounded py-1 text-start text-sm text-pretty text-muted-foreground/85 hover:text-foreground">
         <Icon aria-hidden className={cn('size-4 shrink-0 group-hover:hidden group-focus-visible:hidden', open && 'hidden')} />
         <ChevronDown aria-hidden className={cn('size-4 shrink-0', open ? 'rotate-180' : 'hidden group-hover:block group-focus-visible:block')} />
-        <span className={cn('min-w-0', active && 'session-shimmer')}>{title}</span>
+        <span className={cn('min-w-0', active && !disabled && 'session-shimmer')}>{title}</span>
         {problem && <StepStatus status={problem.status} />}
       </button>
       {open && <div className="ms-2 border-s ps-4">{steps}</div>}
