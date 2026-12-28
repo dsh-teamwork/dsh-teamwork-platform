@@ -5,6 +5,38 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-28 — Keep session navigation clear of the sidebar
+
+- **What:** Compact the turn rail gradually as the transcript gutter narrows.
+- **Why:** The previous breakpoint moved the rail against the divider while ample space remained.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/globals.css`
+
+## 2026-12-28 — Restore conversation layout when reopening a session
+
+- **What:** Keep folded activity, timing and passive file cards in local previews and retain recent reading state in memory.
+- **Why:** Returning to a session should not insert missing steps or jump to the latest reply during refresh.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/lib/session-preview.ts`, `packages/relay-client/src/conversation.ts`
+
+## 2026-12-28 — Fold live session steps into activity summaries
+
+- **What:** Group consecutive steps behind a single live summary that replaces the initial progress hint.
+- **Why:** Keep progress visible without repeating thinking labels or crowding out replies.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/session-work.tsx`
+
+## 2026-12-28 — Soften the web session stop button
+
+- **What:** Give the stop button a tinted background and a smaller rounded square.
+- **Why:** Distinguish stop from send without shrinking the click target.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`
+
 ## 2026-12-27 — Explain the unified connector catalog
 
 - **What:** Describe one branded catalog for service connections and team applications in English and Chinese help, replacing the separate experimental setup entry point.

@@ -152,19 +152,57 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).toBe('after');
   });
 
+  it('keeps live steps expandable across tool updates and retires the activity animation at turn end', async () => {
+    let receive!: Parameters<SessionClient['follow']>[2];
+    relay.follow = vi.fn((_computer, _session, onEvent) => { receive = onEvent; return () => {}; });
+    relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: { provider: 'p', model: 'm' } }, { current: null, presets: [] }));
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
+      <Conversation cacheScope={null} computerId="cloud" sessionId="s1" title="Session" name="Computer" started={() => {}} />
+    </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
+    const time = Date.now() - 65000;
+    const update = (status: 'running' | 'done', ended = false) => act(async () => receive({ type: 'snapshot', state: {
+      ...EMPTY_SESSION, status: ended ? 'idle' : 'running', items: [
+        { kind: 'turn-start', id: 'start', turn: 1, time },
+        { kind: 'assistant', id: 'a', turn: 1, text: '', reasoning: 'Inspect sources' },
+        { kind: 'tool', id: 'b', turn: 1, name: 'bash', summary: 'pnpm test', status },
+        ...(ended ? [{ kind: 'turn-end' as const, id: 'end', turn: 1, time: time + 67000, completed: true }] : []),
+      ],
+    } }));
+    await update('running');
+    const flow = container.querySelector('.session-chat-flow')!;
+    const button = flow.querySelector('button[aria-expanded]')! as HTMLButtonElement;
+    expect(button.textContent).toBe('Running a command');
+    expect(flow.textContent).not.toContain('Inspect sources');
+    expect(flow.querySelectorAll('.session-shimmer')).toHaveLength(1);
+    expect(flow.querySelector('[role="status"]')).toBeNull();
+    await act(async () => button.click());
+    await update('done');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(button.textContent).toContain('considering the next step');
+    expect(flow.textContent).toContain('pnpm test');
+    await act(async () => button.click());
+    expect(flow.textContent).not.toContain('pnpm test');
+    await update('done', true);
+    expect(flow.querySelector('.session-shimmer')).toBeNull();
+    expect(flow.textContent).toContain('Completed in 1m 7s');
+  });
+
   it.each(['paired', 'cloud'] as const)('renders cached %s replies as Markdown before the snapshot arrives', async (route) => {
     const scope = ['member', 'team', route, 'real-cloud-id'] as const;
     let receive!: Parameters<SessionClient['follow']>[2];
     relay.follow = vi.fn((_computer, _session, onEvent) => { receive = onEvent; return () => {}; });
     relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: { provider: 'p', model: 'm' } }, { current: null, presets: [] }));
+    relay.readAttachment = vi.fn();
     savePreview(scope, [
-      { kind: 'user', id: 'u', text: '**Question**' },
+      { kind: 'user', id: 'u', text: '**Question**', attachments: [{ kind: 'image', name: 'cached.png', bytes: 20, attachmentId: '', mediaType: 'image/png', width: 10, height: 10 }] },
       { kind: 'assistant', id: 'r', text: '**Saved reply**\n\n| Name |\n| --- |\n| Value |\n\n![image](https://example.com/a.png)' },
     ], 's1');
     await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
       <Conversation cacheScope={scope} computerId="cloud" sessionId="s1" title="Session" name="Computer" started={() => {}} />
     </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
     expect(container.textContent).toContain('**Question**');
+    expect(container.querySelector('.session-user-row button[disabled][aria-label*="cached.png"]')).not.toBeNull();
+    expect(relay.readAttachment).not.toHaveBeenCalled();
     expect(container.querySelector('.session-markdown strong')?.textContent).toBe('Saved reply');
     expect(container.querySelector('.session-markdown td')?.textContent).toBe('Value');
     expect(container.querySelector('.session-markdown img')).toBeNull();
@@ -179,6 +217,53 @@ describe('the native-shaped Web session list', () => {
     expect(container.querySelector('.session-markdown')).toBe(cachedReply);
     expect(relay.configuration).toHaveBeenCalledTimes(1);
     expect(container.textContent).not.toContain('Saved reply');
+  });
+
+  it('keeps the expanded work and reading anchor through a hot return without granting file access', async () => {
+    const scope = ['member', 'team', 'paired', 'hot-pc'] as const;
+    let receive!: Parameters<SessionClient['follow']>[2];
+    relay.follow = vi.fn((_computer, _session, onEvent) => { receive = onEvent; return () => {}; });
+    relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: null }, { current: null, presets: [] }));
+    const show = (id: string) => act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
+      <Conversation cacheScope={scope} computerId="hot-pc" sessionId={id} title="Session" name="Computer" started={() => {}} />
+    </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
+    const snapshot = (text: string) => act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, items: [
+      { kind: 'user', id: 'question', text: 'Test' },
+      { kind: 'turn-start', id: 's', turn: 1, time: 1000 },
+      { kind: 'tool', id: 'tool', name: 'bash', turn: 1, status: 'done', summary: 'pnpm test' },
+      { kind: 'assistant', id: 'reply', text, turn: 1 },
+      { kind: 'turn-end', id: 'e', turn: 1, time: 8000, completed: true },
+    ] } }));
+    await show('a');
+    await snapshot('First answer');
+    const viewport = () => container.querySelector<HTMLElement>('.session-conversation-scroll')!;
+    const button = () => viewport().querySelector<HTMLButtonElement>('[data-reading-id="work-1"] button')!;
+    await act(async () => button().click());
+    Object.defineProperties(viewport(), { clientHeight: { value: 500 }, scrollHeight: { value: 1500 } });
+    viewport().querySelector<HTMLElement>('[data-reading-id="reply"]')!.getBoundingClientRect = () => new DOMRect(0, -30, 400, 400);
+    await show('b');
+    expect(container.textContent).not.toContain('First answer');
+    await show('a');
+    expect(button().textContent).toContain('Completed in 7s');
+    expect(button().getAttribute('aria-expanded')).toBe('true');
+    expect(viewport().textContent).toContain('pnpm test');
+    expect(viewport().querySelector('.session-message-actions button')).toBeNull();
+    const previous = button();
+    const port = viewport();
+    port.scrollTo = vi.fn();
+    port.querySelector<HTMLElement>('[data-reading-id="reply"]')!.getBoundingClientRect = () => new DOMRect(0, 200, 400, 400);
+    await snapshot('Updated answer');
+    expect(port.scrollTo).toHaveBeenCalledWith({ top: 230, behavior: 'auto' });
+    expect(button()).toBe(previous);
+    expect(button().getAttribute('aria-expanded')).toBe('true');
+    expect(port.textContent).toContain('Updated answer');
+    expect(port.textContent).not.toContain('First answer');
+    await act(async () => receive({ type: 'closed', reason: 'not_allowed' }));
+    expect(container.textContent).not.toContain('Updated answer');
+    await show('b');
+    await show('a');
+    expect(container.textContent).not.toContain('Updated answer');
+    await act(async () => root.render(null));
   });
 
   it.each(['indexed', 'unsupported', 'legacy'])('opens a detached turn and returns to the live page (%s)', async mode => {

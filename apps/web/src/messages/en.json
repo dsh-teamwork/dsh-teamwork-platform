@@ -1433,7 +1433,23 @@
       "stepDone": "Done",
       "stopped": "Stopped",
       "replyStopped": "Response stopped",
-      "thinking": "Thinking…",
+      "activity": {
+        "analyzing": "Analyzing your request",
+        "thought": "Thought through the request",
+        "next": "{summary}, considering the next step",
+        "separator": ", ",
+        "more": " and more",
+        "tools": {
+          "read": "Reading files", "write": "Writing files", "edit": "Editing files", "search": "Searching code",
+          "web": "Browsing the web", "command": "Running a command", "plan": "Updating the plan", "other": "Using a tool"
+        },
+        "done": {
+          "tools": {
+            "read": "Read files", "write": "Wrote files", "edit": "Edited files", "search": "Searched code",
+            "web": "Browsed the web", "command": "Ran commands", "plan": "Updated the plan", "other": "Used tools"
+          }
+        }
+      },
       "turnFailed": "This turn stopped with an error: {message}",
       "noModel": "This session has no model to answer with. Choose one in the model menu below the message box; if the menu is empty, a team admin adds one on the team's Models page.",
       "turnNavigation": "Turn navigation",

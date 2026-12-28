@@ -57,8 +57,8 @@ function ImageThumbnail(source: Source) {
     : <span className="flex h-28 w-44 items-center justify-center rounded-lg bg-muted"><Loader className="size-4 animate-spin text-muted-foreground" aria-label={t('loading')} /></span>;
 }
 
-export function SessionAttachments({ client, computerId, sessionId, files }: {
-  client: Client; computerId: string; sessionId: string; files: readonly ConversationAttachment[];
+export function SessionAttachments({ client, computerId, sessionId, files, passive }: {
+  client: Client; computerId: string; sessionId: string; files: readonly ConversationAttachment[]; passive?: boolean;
 }) {
   const t = useTranslations('team.dsh.attachments');
   const [opened, setOpened] = useState<ConversationAttachment | null>(null);
@@ -67,10 +67,11 @@ export function SessionAttachments({ client, computerId, sessionId, files }: {
       <ul className="flex flex-wrap justify-end gap-2">
         {files.map((file, index) => (
           <li key={`${file.attachmentId}/${index}`}>
-            <button type="button" onClick={() => setOpened(file)} aria-label={t('open', { name: file.name || t('image') })}
+            <button type="button" disabled={passive} onClick={() => setOpened(file)} aria-label={t('open', { name: file.name || t('image') })}
               className="overflow-hidden rounded-lg text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
               {file.kind === 'image' ? (
-                <ImageThumbnail client={client} computerId={computerId} sessionId={sessionId} attachment={file} />
+                passive ? <span className="block h-28 w-44 rounded-lg bg-muted" />
+                  : <ImageThumbnail client={client} computerId={computerId} sessionId={sessionId} attachment={file} />
               ) : (
                 <span className="flex max-w-60 items-center gap-2 rounded-md border bg-card px-2 py-2 text-xs hover:bg-accent">
                   <FileTypeIcon path={file.name} size={18} />

@@ -261,10 +261,10 @@ export function DiffLines({ diff }: { diff: FileDiff }) {
   );
 }
 
-export function WorkToggle({ seconds, open, onToggle }: { seconds?: number; open: boolean; onToggle(): void }) {
+export function WorkToggle({ seconds, open, onToggle }: { seconds?: number; open: boolean; onToggle?: () => void }) {
   const t = useTranslations('team.dsh');
   return (
-    <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+    <button type="button" disabled={!onToggle} aria-expanded={open} onClick={onToggle} className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
       <ChevronRight aria-hidden className={cn('size-4', open && 'rotate-90')} />
       {seconds === undefined ? t('workCompleted') : t('workDuration', {
         hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60,
@@ -289,16 +289,56 @@ function firstLine(text: string): string {
   return (text.split('\n').find((line) => line.trim()) ?? '').replace(/[*_`#>]+/g, '').trim();
 }
 
-/**
- * The turn owns the disclosure. Show one quiet line per action
- * (its icon, what it did, and the agent's own line saying why, else what it acted on). A step opens to its command,
- * its file and its output. A step that settled well says nothing more; one running or that went wrong says so.
- */
-export function SessionSteps({ row, openFile }: { row: Extract<Row, { kind: 'steps' }>; openFile?: (file: FileTarget) => void }) {
-  return (
+type Steps = Extract<Row, { kind: 'steps' }>;
+
+/** A running turn may be between tools even when all entries have settled. */
+function processTitle(row: Steps, active: boolean, t: ReturnType<typeof useTranslations>) {
+  const counts = new Map<string, number>();
+  let running: string | undefined;
+  for (const entry of row.entries) {
+    if (entry.kind !== 'tool') continue;
+    const key = toolKey(entry.name) ?? (entry.name === 'apply_patch' ? 'tools.edit' : 'tools.other');
+    if (active && entry.status === 'running') running = key;
+    if (entry.status === 'done') counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const ranked = [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)!);
+  if (running) return { Icon: STEP_ICON[running] ?? Wrench, title: t(`activity.${running}`) };
+  if (!ranked.length) return { Icon: Atom, title: t(active ? 'activity.analyzing' : 'activity.thought') };
+  const labels = ranked.slice(0, 3).map((key, index) => {
+    const label = t(`activity.done.${key}`);
+    return index ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+  });
+  const summary = labels.join(t('activity.separator')) + (ranked.length > 3 ? t('activity.more') : '');
+  return { Icon: active ? Atom : STEP_ICON[ranked[0]!] ?? Wrench, title: active ? t('activity.next', { summary }) : summary };
+}
+
+export function SessionSteps({ row, active = false, openFile, expanded, onExpandedChange, disabled, passive }: {
+  row: Steps; active?: boolean; openFile?: (file: FileTarget) => void;
+  expanded?: boolean; onExpandedChange?: (open: boolean) => void; disabled?: boolean; passive?: boolean;
+}) {
+  const t = useTranslations('team.dsh');
+  const [local, setLocal] = useState<boolean>();
+  const problem = row.entries.find(entry => entry.status !== 'done' && entry.status !== 'running');
+  const open = !disabled && (expanded ?? local ?? !!problem);
+  const steps = (
     <ul className="flex min-w-0 flex-col text-sm text-muted-foreground">
-      {row.entries.map((entry) => <StepRow key={entry.id} entry={entry} openFile={openFile} />)}
+      {row.entries.map((entry) => <StepRow passive={passive} key={entry.id} entry={entry} openFile={openFile} />)}
     </ul>
+  );
+  // A completed turn already has its own disclosure.
+  if (row.workId) return steps;
+  const { Icon, title } = processTitle(row, active, t);
+  return (
+    <>
+      <button type="button" disabled={disabled} aria-expanded={open} onClick={() => (onExpandedChange ?? setLocal)(!open)}
+        className="group flex max-w-full cursor-pointer items-center gap-1.5 rounded py-1 text-start text-sm text-pretty text-muted-foreground/85 hover:text-foreground">
+        <Icon aria-hidden className={cn('size-4 shrink-0 group-hover:hidden group-focus-visible:hidden', open && 'hidden')} />
+        <ChevronDown aria-hidden className={cn('size-4 shrink-0', open ? 'rotate-180' : 'hidden group-hover:block group-focus-visible:block')} />
+        <span className={cn('min-w-0', active && !disabled && 'session-shimmer')}>{title}</span>
+        {problem && <StepStatus status={problem.status} />}
+      </button>
+      {open && <div className="ms-2 border-s ps-4">{steps}</div>}
+    </>
   );
 }
 
@@ -312,7 +352,7 @@ function StepStatus({ status, exitCode }: { status: ToolStatus; exitCode?: numbe
   );
 }
 
-function StepRow({ entry, openFile }: { entry: Extract<Row, { kind: 'steps' }>['entries'][number]; openFile?: (file: FileTarget) => void }) {
+function StepRow({ entry, openFile, passive }: { passive?: boolean; entry: Extract<Row, { kind: 'steps' }>['entries'][number]; openFile?: (file: FileTarget) => void }) {
   const t = useTranslations('team.dsh');
   const line = 'flex min-w-0 items-center gap-2 rounded-md py-1';
   if (entry.kind === 'reasoning') {
@@ -339,7 +379,7 @@ function StepRow({ entry, openFile }: { entry: Extract<Row, { kind: 'steps' }>['
   const command = entry.summary && entry.summary !== said && entry.summary !== file?.path ? entry.summary : '';
   const head = (
     <>
-      {entry.status === 'running' ? <Loader className="size-4 shrink-0 animate-spin" aria-hidden /> : <Icon className="size-4 shrink-0" aria-hidden />}
+      {!passive && entry.status === 'running' ? <Loader className="size-4 shrink-0 animate-spin" aria-hidden /> : <Icon className="size-4 shrink-0" aria-hidden />}
       <span className="max-w-[50%] truncate">{stepLabel(entry.name, label => t(`step.${label}`))}</span>
       {said && <><span aria-hidden>·</span><span className="min-w-0 truncate">{said}</span></>}
       {entry.status !== 'done' && entry.status !== 'running' && <StepStatus status={entry.status} exitCode={detail?.exitCode} />}
