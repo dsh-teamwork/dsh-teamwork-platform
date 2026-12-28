@@ -7,13 +7,15 @@ English · [简体中文](README.zh-CN.md)
 [![CI](https://github.com/dsh-teamwork/dsh-teamwork-platform/actions/workflows/ci.yaml/badge.svg)](https://github.com/dsh-teamwork/dsh-teamwork-platform/actions/workflows/ci.yaml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-**Publish your team's DSH models, plugins and skills from one place.**
+**From your own DSH to an AI workspace for your whole team.**
 
-This is the open-source community server and web console for
-[DSH Teamwork](https://www.dshteamwork.com). Administrators publish shared
-resources; members connect through the
-[DSH plugin](https://github.com/dsh-teamwork/dsh-teamwork). Team model calls
-use the server's gateway, keeping provider keys on the server.
+Get the full experience of a commercial AI product with the freedom and control of open source.
+
+**Choose your models. Control your data. Keep the work with your team.**
+
+DSH Teamwork builds on the DeepSeek Harness (DSH) ecosystem. Start on your desktop or in the terminal, follow up from a browser or phone, and share a report with teammates for review. Your team chooses the models, manages access and budgets, and can run the open-source community server on its own infrastructure.
+
+This repository contains the [DSH Teamwork](https://www.dshteamwork.com) community server and web console. Members connect through the [DSH plugin](https://github.com/dsh-teamwork/dsh-teamwork). Provider keys stay on the gateway.
 
 ![A demonstration team's home in the English web console](apps/web/public/docs-media/en/home.webp)
 
@@ -21,6 +23,8 @@ use the server's gateway, keeping provider keys on the server.
 
 | Capability | Community edition |
 | --- | --- |
+| Collaboration | Cite team knowledge, publish versioned Artifacts and request reviews or handoffs in Loops. |
+| Across devices | Pair a browser or phone to follow sessions and approve actions on an online DSH computer. |
 | Team resources | Shared models, exact plugin versions and skills, across a person's teams. |
 | Team workspace | A session started in a team's workspace works for that team: its skills and knowledge, on the member's own DSH preset. |
 | Team assets | Members publish plugins and skills to the team catalog, and admins choose default versions. |

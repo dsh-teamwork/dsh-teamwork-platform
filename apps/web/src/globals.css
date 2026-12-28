@@ -202,7 +202,7 @@ body:has(.tide-story) {
   font-size: clamp(2rem, 4vw, 3.35rem);
   line-height: 1.12;
 }
-:lang(zh-CN) .tide-title { max-width: 6.1em; }
+:lang(zh-CN) .tide-title { font-size: clamp(1.9rem, 4.5vw, 3.5rem); max-width: 10em; }
 .tide-intro > .tide-link {
   position: absolute;
   z-index: 2;

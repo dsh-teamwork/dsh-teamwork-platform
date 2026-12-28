@@ -5,7 +5,7 @@ description: Ask your agent to publish reports, presentations and dashboards as 
 
 Ask the agent in a session for a report, a deck, a dashboard or a diagram, and to
 publish it. It becomes an **artifact**: a page in the console with every
-version kept, private to you until you share it.
+version kept, hidden from other members until shared. Team admins can open it by link even before you share it.
 
 ![An artifact: the page, where its version came from, its versions and who reads it](/docs-media/en/artifact.webp)
 

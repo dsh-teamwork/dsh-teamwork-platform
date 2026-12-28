@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-28 — Present DSH Teamwork as the team's AI workspace
+
+- **What:** Aligned English and Chinese home, sign-in, README and product guide copy.
+- **Why:** Explain collaboration, governance and cross-device access together.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/messages`, `README.md`
+
 ## 2026-12-28 — Keep session navigation clear of the sidebar
 
 - **What:** Compact the turn rail gradually as the transcript gutter narrows.

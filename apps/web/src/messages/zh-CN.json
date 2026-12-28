@@ -33,7 +33,7 @@
   },
   "signIn": {
     "title": "登录",
-    "brandTitle": "DSH Teamwork 团队协作空间",
+    "brandTitle": "DSH Teamwork 团队 AI 工作空间",
     "subtitle": "无需密码。使用 Google，或通过邮箱获取一次性验证码。",
     "subtitleEmailOnly": "无需密码。通过邮箱获取一次性验证码。",
     "google": "使用 Google 继续",
@@ -147,13 +147,13 @@
       "dive": "随鲸下潜",
       "return": "回到水面"
     },
-    "title": "从超级个体，到超级团队。",
+    "title": "从一个人的 DSH，到整个团队的 AI 工作空间。",
     "searchTitle": "DeepSeek Harness 团队协作与 AI 智能体平台",
-    "tagline": "将 DeepSeek Harness 变成团队 AI 协作空间。统一管理模型、插件和技能，共享团队知识库，让智能体自动执行任务。支持手机远程操作与私有化部署。",
+    "tagline": "DSH Teamwork 基于 DeepSeek Harness 开源生态，让团队共享知识和成果，统一管理模型、权限与预算，在桌面、终端、网页和手机上使用 Agent。支持自建与托管。",
     "shareDescription": "让 DeepSeek Harness 成为全团队共享的 AI 工作空间。",
     "imageAlt": "DSH Teamwork 团队工作台，展示待办事项、最近用量和电脑连接状态",
     "brandTagline": "团队协作空间",
-    "lede": "依托 DSH 生态，探索属于个人与团队的 AI-Native 工作新范式。",
+    "lede": "既要商业 AI 产品的完整体验，也要开源生态的自由与掌控。",
     "createTeam": "创建团队",
     "install": {
       "copy": "复制 DSH 插件名",
@@ -163,9 +163,9 @@
     "nav": {
       "label": "页面章节",
       "menu": "菜单",
-      "everywhere": "多端",
-      "collaborate": "协同",
-      "govern": "治理",
+      "everywhere": "多端协同",
+      "collaborate": "团队协作",
+      "govern": "安全治理",
       "assets": "团队资产",
       "products": "产品概览",
       "clients": "使用 Teamwork",
@@ -198,13 +198,13 @@
     "shift": {
       "depth": "−5 m",
       "label": "浅水 · 团队总览",
-      "title": "如何让全队\n一起用好 DSH？",
-      "lede": "通过 DSH Teamwork，你可以在桌面端、网页或手机上连接 DSH。团队的模型和配置也会统一分发并同步给每位成员，让高手的技能和经验在团队里流动。无论身在何处、用哪台设备，都能用上团队的好做法，和队友一起推进工作。"
+      "title": "模型自己选，数据自己管，成果留给团队。",
+      "lede": "DSH Teamwork 基于 DeepSeek Harness（DSH）开源生态构建。在桌面或终端开始工作，用网页或手机跟进进度，把报告分享给同事审阅。团队可以自主选择模型，统一管理权限和预算，也可以在自己的服务器上部署开源社区版。"
     },
     "everywhere": {
       "depth": "−10 m",
       "label": "多端",
-      "title": "一个团队，三个入口。",
+      "title": "电脑上开始，手机上继续。",
       "desktop": {
         "title": "桌面与终端 · 开始工作",
         "alt": "DSH 桌面版里的 Teamwork 面板，列出团队的插件和技能",
@@ -236,7 +236,7 @@
     "govern": {
       "depth": "−200 m",
       "label": "治理 · 预算、安全与权限",
-      "title": "让全队放心用 Agent",
+      "title": "模型自己选，数据自己管",
       "usageTitle": "预算花在哪，下一步怎么分配？",
       "usageBody": "按成员和模型查看用量，对照预算判断哪里该增加投入、哪里需要收紧。团队、成员和模型提供商都可以分别设预算。",
       "securityTitle": "Agent 怎么用才放心？",
@@ -248,8 +248,8 @@
     "assets": {
       "depth": "−1000 m",
       "label": "深海 · 团队留下什么",
-      "title": "沉淀团队工作流资产",
-      "lede": "把市场调研、运营周报和访谈纪要整理成可复用的技能和插件。成员上传更新，团队成员可以选择使用哪个版本。管理员可以推荐版本，并按需回滚。",
+      "title": "把会话里的成果交给同事接着做",
+      "lede": "让 Agent 查阅团队知识文档、注明来源，把报告发布为保留历史版本的共享页面。分享给同事后，发起协作事项请对方审阅。再把做法保存成技能，下次谁接手都能用。",
       "caption": "团队资产发布历史示例。",
       "skill": "技能",
       "plugin": "插件",
@@ -361,13 +361,13 @@
       },
       "security": {
         "question": "对话和 API 密钥会怎么处理？",
-        "answer": "会话留在你的 DSH 里。Teamwork 云端模型代理转发请求，不保存对话内容。API 密钥加密保存。"
+        "answer": "会话保留在 DSH 中。网关加密保存供应商密钥，将请求转发给你选择的模型提供商。自建协作服务时，外部模型仍会收到调用请求。"
       }
     },
     "final": {
       "depth": "海床",
       "label": "开始",
-      "title": "一个人用 Agent 走得快，\n让全队与 Agent 共创，可以走得更远。"
+      "title": "从超级个体，到超级团队。"
     },
     "topology": {
       "label": "成员从桌面、终端和手机接入，管理员在网页上管理团队。DSH Teamwork 同步团队分享的工作流、管理预算和权限，并保留团队资源的版本。右侧分别展示模型提供商和云端 DSH。云端 DSH 目前向 Cloud 版的部分团队开放试用。",
@@ -529,8 +529,8 @@
     "list": {
       "title": "我的团队",
       "members": "{count} 人",
-      "subtitle": "进入团队管理它的模型、插件和成员，或者再创建一个团队。",
-      "subtitleEmpty": "团队是共享 DSH 配置的地方：模型、插件、技能和预算都在这里。",
+      "subtitle": "进入团队 AI 工作空间，处理协作事项、查阅项目文档或继续 DSH 会话。",
+      "subtitleEmpty": "创建团队 AI 工作空间，共享知识、审阅成果，统一管理模型和预算。",
       "createAction": "创建团队",
       "joinAction": "用邀请加入",
       "cancel": "取消",
@@ -544,10 +544,10 @@
       "step2Title": "随处继续",
       "step2Body": "把浏览器或手机 App 和你的电脑配对。",
       "step3Title": "邀请成员加入",
-      "step3Body": "每个人都按同样的步骤接入自己的 DSH。"
+      "step3Body": "邀请同事共享一篇项目文档，或审阅你的第一份报告。"
     },
     "overview": {
-      "title": "{team} - 团队协作空间",
+      "title": "{team} - 团队 AI 工作空间",
       "descriptionTeam": "团队的待处理事项、近期用量，以及发布到每位成员 DSH 的资源。",
       "description": "从这里开始今天的工作。",
       "setup": "起步清单",
