@@ -152,7 +152,7 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).toBe('after');
   });
 
-  it('keeps live steps expandable across tool updates and retires both animations at turn end', async () => {
+  it('keeps live steps expandable across tool updates and retires the activity animation at turn end', async () => {
     let receive!: Parameters<SessionClient['follow']>[2];
     relay.follow = vi.fn((_computer, _session, onEvent) => { receive = onEvent; return () => {}; });
     relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: { provider: 'p', model: 'm' } }, { current: null, presets: [] }));
@@ -173,7 +173,8 @@ describe('the native-shaped Web session list', () => {
     const button = flow.querySelector('button[aria-expanded]')! as HTMLButtonElement;
     expect(button.textContent).toBe('Running a command');
     expect(flow.textContent).not.toContain('Inspect sources');
-    expect(flow.textContent).toContain('Deep diving for 1m');
+    expect(flow.querySelectorAll('.session-shimmer')).toHaveLength(1);
+    expect(flow.querySelector('[role="status"]')).toBeNull();
     await act(async () => button.click());
     await update('done');
     expect(button.getAttribute('aria-expanded')).toBe('true');

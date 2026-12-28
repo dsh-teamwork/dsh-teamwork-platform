@@ -779,10 +779,8 @@ body:has(.tide-story) {
     -webkit-text-fill-color: transparent;
     animation: session-sweep 1.5s steps(48, end) .3s infinite;
   }
-  .session-whale { transform-origin: 50% 90%; animation: session-dive 1.8s ease-in-out infinite; }
 }
 @keyframes session-sweep { to { background-position: 0 0; } }
-@keyframes session-dive { 50% { transform: translateY(1px) rotate(12deg); } }
 .session-user-row { max-width: min(70.2%, 42rem); }
 @container (max-width: 600px) {
   .session-user-row { max-width: 82%; }

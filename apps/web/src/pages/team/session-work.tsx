@@ -289,29 +289,6 @@ function firstLine(text: string): string {
   return (text.split('\n').find((line) => line.trim()) ?? '').replace(/[*_`#>]+/g, '').trim();
 }
 
-/** Keep clock ticks out of the transcript and screen reader announcements. */
-export function RunningStatus({ start, divider }: { start?: number; divider: boolean }) {
-  const t = useTranslations('team.dsh');
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (start === undefined) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [start]);
-  const seconds = Math.max(1, Math.floor((now - (start ?? now)) / 1000));
-  return (
-    <div className={cn('flex h-8 items-center gap-1.5 pt-1 text-xs leading-[22px] text-blue-600 select-none dark:text-blue-400', divider && 'border-t-[0.5px] border-border/60')}>
-      <span className="sr-only" role="status">{t('thinking')}</span>
-      <svg aria-hidden viewBox="0 0 16 16" className="session-whale size-3.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M5 14q.1-3 1.5-5.5Q7 7 5 6 2 4 3 1.5c2 1.4 5 .6 6 3.6 2-1 4 1 6 .5-1.2 2.7-3.1 3-5.5 3Q8 8.5 9 14" />
-      </svg>
-      <span aria-hidden className="session-shimmer tabular-nums">{start === undefined ? t('thinking') : t('thinkingFor', {
-        hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60,
-      })}</span>
-    </div>
-  );
-}
-
 type Steps = Extract<Row, { kind: 'steps' }>;
 
 /** A running turn may be between tools even when all entries have settled. */

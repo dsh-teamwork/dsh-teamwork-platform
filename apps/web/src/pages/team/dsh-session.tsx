@@ -99,7 +99,7 @@ import { useHandoff, useStartArtifactLoop, type Question } from './page-handoff'
 import { useConversationScroll, useOpeningHistory } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
 import { adjacentPage, seekTurn, turnsOf, useTurnDirectory, visibleAnchors, type HistoryWindow } from './session-turns';
-import { changesByTurn, RunningStatus, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
+import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
 import { TodoPanel } from './dsh-todos';
@@ -1178,7 +1178,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   if (reading?.target) turnAnchors.set(reading.target.id, reading.target.turn);
   const latestTurn = liveTurns.at(-1)?.turn;
   const live = !reading && running && !state.pending && !state.closed && !liveTurns.at(-1)?.ended;
-  const boundary = live ? items.findLast(item => item.kind === 'turn-start' || item.kind === 'turn-end') : undefined;
   const index = useTurnDirectory(relay, computerId, id, hasSnapshot && !unavailable && !state.closed, latestTurn);
   const total = index.total ? Math.max(index.total, latestTurn ?? 0) : relay.historyPage && state.earlier !== null ? latestTurn : undefined;
   const destination = useRef<number | 'latest' | 'top' | null>(null);
@@ -1535,9 +1534,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             {reading && <Button type="button" variant="ghost" size="sm" className="self-center" disabled={seeking !== null}
               onClick={() => reading.hasLater === false || state.earlier === null || reading.before >= state.earlier ? backToLive(liveTurns[0]?.turn ?? 'latest')
                 : void navigateTurn(turns.at(-1)?.turn ?? 1, Math.min(state.earlier, reading.before + 40))}>{t('newerMessages')}</Button>}
-            {(live || (!reading && rows.length === 0 && sent && !failed)) && (
-              <RunningStatus divider={rows.length > 0 && rows.at(-1)?.kind !== 'user'}
-                start={boundary?.kind === 'turn-start' && boundary.turn === latestTurn ? boundary.time : undefined} />
+            {((live && (!rows.length || rows.at(-1)?.kind === 'user')) || (!reading && !rows.length && sent && !failed)) && (
+              <p role="status" className="session-shimmer w-fit text-sm text-muted-foreground">{t('activity.analyzing')}</p>
             )}
             {state.pending?.kind === 'question' && (
               <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">

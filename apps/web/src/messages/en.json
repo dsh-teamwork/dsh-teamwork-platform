@@ -1433,8 +1433,6 @@
       "stepDone": "Done",
       "stopped": "Stopped",
       "replyStopped": "Response stopped",
-      "thinking": "Deep diving…",
-      "thinkingFor": "Deep diving for {hours, plural, =0 {{minutes, plural, =0 {} other {#m }}} other {#h {minutes}m }}{seconds}s…",
       "activity": {
         "analyzing": "Analyzing your request",
         "thought": "Thought through the request",

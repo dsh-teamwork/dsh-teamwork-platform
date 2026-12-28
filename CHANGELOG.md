@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-28 — Fold live session steps into activity summaries
 
-- **What:** Group consecutive steps behind a live summary and show elapsed turn time beside a whale tail.
+- **What:** Group consecutive steps behind a single live summary that replaces the initial progress hint.
 - **Why:** Keep progress visible without repeating thinking labels or crowding out replies.
 - **Breaking:** None
 - **Upgrade:** Nothing
