@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-28 — Keep session navigation clear of the sidebar
+
+- **What:** Compact the turn rail gradually as the transcript gutter narrows.
+- **Why:** The previous breakpoint moved the rail against the divider while ample space remained.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/globals.css`
+
 ## 2026-12-28 — Restore conversation layout when reopening a session
 
 - **What:** Keep folded activity, timing and passive file cards in local previews and retain recent reading state in memory.

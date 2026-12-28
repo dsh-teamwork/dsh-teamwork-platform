@@ -826,11 +826,14 @@ body:has(.tide-story) {
 
 /* A fixed-pitch Turn rail outside the transcript, with its band bounded above the live composer. */
 .session-turn-rail {
+  /* Only compact when the 680px transcript leaves too little room for the full hit area. */
+  --rail-room: calc(50cqw - 340px);
+  --rail-inset: clamp(4px, var(--rail-room) - 20px, 0.75rem);
   position: absolute;
   top: 50%;
-  left: 0.75rem;
+  left: var(--rail-inset);
   z-index: 25;
-  width: 1.75rem;
+  width: clamp(14px, var(--rail-room) - var(--rail-inset) - 2px, 1.75rem);
   max-height: min(40%, 320px);
   transform: translateY(-50%);
 }
@@ -847,7 +850,7 @@ body:has(.tide-story) {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 20px;
+  width: clamp(12px, 100% - 2px, 20px);
   height: 2px;
   border-radius: 2px;
   background: var(--border);
@@ -872,10 +875,6 @@ body:has(.tide-story) {
   background: var(--card);
   box-shadow: 0 8px 28px color-mix(in oklab, var(--foreground) 12%, transparent);
   pointer-events: none;
-}
-@container (max-width: 900px) {
-  .session-turn-rail { left: 2px; width: 14px; }
-  .session-turn-mark::before { width: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .session-turn-mark::before { transition: none; }
