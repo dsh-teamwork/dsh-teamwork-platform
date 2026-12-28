@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createOpeningFill } from '@dsh-teamwork/relay-client';
 
 /** The session view is keyed per visit. A new conversation never stages its first sent message. */
-export function useOpeningHistory(existing: boolean, ready: boolean, unavailable: boolean, earlier: number | null, read: (signal: AbortSignal) => Promise<void>) {
+export function useOpeningHistory(existing: boolean, ready: boolean, unavailable: boolean, earlier: number | null, read: (signal: AbortSignal) => Promise<void>, resume: { current: ReadingPosition | undefined }) {
   const [returning] = useState(existing);
   const [opening, setOpening] = useState(existing);
   const content = useRef<HTMLElement>(null);
@@ -21,13 +21,18 @@ export function useOpeningHistory(existing: boolean, ready: boolean, unavailable
     const viewport = section?.parentElement;
     if (!ready || !section || !viewport) return;
     // The real column, with its final wrapping and folded steps, but no min-height or cached rows.
-    const measure = () => fill.current?.measure(section.offsetHeight, viewport.clientHeight, earlier);
+    const measure = () => {
+      // The same two-page/time budget applies when the reading anchor predates the snapshot.
+      const target = resume.current?.anchor;
+      const missing = target && !Array.from(section.querySelectorAll<HTMLElement>('[data-reading-id]')).some(row => row.dataset.readingId === target);
+      fill.current?.measure(missing ? 0 : section.offsetHeight, viewport.clientHeight, earlier);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(section);
     observer.observe(viewport);
     return () => observer.disconnect();
-  }, [opening, ready, unavailable, earlier, stop, read]);
+  }, [opening, ready, unavailable, earlier, stop, read, resume]);
   return { content, staging: returning && !unavailable && (opening || !ready), stop };
 }
 

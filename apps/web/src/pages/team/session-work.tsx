@@ -312,9 +312,9 @@ function processTitle(row: Steps, active: boolean, t: ReturnType<typeof useTrans
   return { Icon: active ? Atom : STEP_ICON[ranked[0]!] ?? Wrench, title: active ? t('activity.next', { summary }) : summary };
 }
 
-export function SessionSteps({ row, active = false, openFile, expanded, onExpandedChange, disabled }: {
+export function SessionSteps({ row, active = false, openFile, expanded, onExpandedChange, disabled, passive }: {
   row: Steps; active?: boolean; openFile?: (file: FileTarget) => void;
-  expanded?: boolean; onExpandedChange?: (open: boolean) => void; disabled?: boolean;
+  expanded?: boolean; onExpandedChange?: (open: boolean) => void; disabled?: boolean; passive?: boolean;
 }) {
   const t = useTranslations('team.dsh');
   const [local, setLocal] = useState<boolean>();
@@ -322,7 +322,7 @@ export function SessionSteps({ row, active = false, openFile, expanded, onExpand
   const open = !disabled && (expanded ?? local ?? !!problem);
   const steps = (
     <ul className="flex min-w-0 flex-col text-sm text-muted-foreground">
-      {row.entries.map((entry) => <StepRow key={entry.id} entry={entry} openFile={openFile} />)}
+      {row.entries.map((entry) => <StepRow passive={passive} key={entry.id} entry={entry} openFile={openFile} />)}
     </ul>
   );
   // A completed turn already has its own disclosure.
@@ -352,7 +352,7 @@ function StepStatus({ status, exitCode }: { status: ToolStatus; exitCode?: numbe
   );
 }
 
-function StepRow({ entry, openFile }: { entry: Extract<Row, { kind: 'steps' }>['entries'][number]; openFile?: (file: FileTarget) => void }) {
+function StepRow({ entry, openFile, passive }: { passive?: boolean; entry: Extract<Row, { kind: 'steps' }>['entries'][number]; openFile?: (file: FileTarget) => void }) {
   const t = useTranslations('team.dsh');
   const line = 'flex min-w-0 items-center gap-2 rounded-md py-1';
   if (entry.kind === 'reasoning') {
@@ -379,7 +379,7 @@ function StepRow({ entry, openFile }: { entry: Extract<Row, { kind: 'steps' }>['
   const command = entry.summary && entry.summary !== said && entry.summary !== file?.path ? entry.summary : '';
   const head = (
     <>
-      {entry.status === 'running' ? <Loader className="size-4 shrink-0 animate-spin" aria-hidden /> : <Icon className="size-4 shrink-0" aria-hidden />}
+      {!passive && entry.status === 'running' ? <Loader className="size-4 shrink-0 animate-spin" aria-hidden /> : <Icon className="size-4 shrink-0" aria-hidden />}
       <span className="max-w-[50%] truncate">{stepLabel(entry.name, label => t(`step.${label}`))}</span>
       {said && <><span aria-hidden>·</span><span className="min-w-0 truncate">{said}</span></>}
       {entry.status !== 'done' && entry.status !== 'running' && <StepStatus status={entry.status} exitCode={detail?.exitCode} />}

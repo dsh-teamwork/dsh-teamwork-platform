@@ -12,7 +12,7 @@ export type DirectPreviewRow =
   | { kind: 'execution'; seq: number; count: number; failures?: number; interrupted?: boolean }
   | { kind: 'reset'; seq: number };
 export type PreviewRow = Pick<SessionSummary, 'id' | 'title' | 'directory' | 'updatedAt' | 'marks'>;
-export type PreviewMessage = Exclude<Row, { kind: 'failed' }>;
+export type PreviewMessage = Exclude<Row, { kind: 'failed' }> & { readingOffset?: number };
 export const workspacePreview = Symbol('workspace preview');
 type PreviewTarget = string | typeof workspacePreview;
 type Data = PreviewRow[] | PreviewMessage[] | WorkspaceProjection | DirectPreviewRow[];
@@ -101,7 +101,7 @@ function enqueue(operation: () => Promise<void>) {
 
 export const listPreviewRows = (items: SessionSummary[]) => items.map(({ id, title, directory, updatedAt, marks }) => ({ id, title, directory, updatedAt, marks }));
 
-export function recentMessages(items: ConversationItem[]) {
+export function recentMessages(items: ConversationItem[]): PreviewMessage[] {
   return recentRows(previewRows(items), row => row);
 }
 
@@ -123,6 +123,8 @@ export function saveDirectPreview<T>(scope: DirectScope, items: readonly T[], pr
 }
 
 export function savePreview(scope: PreviewScope, value: PreviewRow[] | PreviewMessage[] | WorkspaceProjection, session?: PreviewTarget) {
+  // A newer authoritative window supersedes the previous visit, even if it is still within the TTL.
+  if (typeof session === 'string') hot.delete(idFor(scope, session));
   storePreview(scope, value, session);
 }
 

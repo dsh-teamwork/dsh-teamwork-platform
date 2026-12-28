@@ -79,7 +79,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { dshNavigationStart, dshTiming } from '@/lib/dsh-timing';
-import { listPreviewRows, readPreview, recentMessages, savePreview, workspacePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
+import { listPreviewRows, readHotEntry, readPreview, recentMessages, saveHot, savePreview, workspacePreview, type PreviewMessage, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
 import { usePreview } from '@/lib/use-preview';
 import { relayFor } from '@/lib/relay';
 import { cn } from '@/lib/utils';
@@ -96,7 +96,7 @@ import { MessageActions } from './session-message-actions';
 import { useCitation } from './use-citation';
 import { QuestionCitation } from './question-citation';
 import { useHandoff, useStartArtifactLoop, type Question } from './page-handoff';
-import { useConversationScroll, useOpeningHistory } from './session-scroll';
+import { captureReading, useConversationScroll, useOpeningHistory, type ReadingPosition } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
 import { adjacentPage, seekTurn, turnsOf, useTurnDirectory, visibleAnchors, type HistoryWindow } from './session-turns';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
@@ -1027,6 +1027,12 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
   );
 }
 
+type SessionVisit = {
+  rows: PreviewMessage[];
+  expanded: [string, boolean][];
+  position: ReadingPosition;
+};
+
 /**
  * One session's view: its conversation, what it waits on the member for, and the composer, centred until it starts.
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
@@ -1050,15 +1056,19 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const [hasSnapshot, setHasSnapshot] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [entered] = useState(dshNavigationStart);
+  const latestVisit = useRef<(() => void) | null>(null);
   const target = useRef(cacheScope);
   target.current = cacheScope;
   const lastSave = useRef(0);
   const targetAtSave = useRef<PreviewScope | null>(null);
   const lastSnapshot = useRef<SessionState['items'] | null>(null);
   const readEarlier = useCallback((signal?: AbortSignal) => relay.older(computerId, id, signal), [relay, computerId, id]);
-  const { content, staging, stop } = useOpeningHistory(!!sessionId, hasSnapshot, unavailable, state.earlier, readEarlier);
+  const resume = useRef<ReadingPosition | undefined>(undefined);
+  const { content, staging, stop } = useOpeningHistory(!!sessionId, hasSnapshot, unavailable, state.earlier, readEarlier, resume);
   const reader = useMemo(() => cacheScope && id && staging ? () => readPreview(cacheScope, id) : null, [cacheScope, id, staging]);
-  const preview = usePreview(reader);
+  const visit = useMemo(() => cacheScope && id ? readHotEntry<SessionVisit>(cacheScope, id) : null, [cacheScope, id]);
+  const seed = useMemo(() => visit && { value: visit.value.rows, expires: visit.expires }, [visit]);
+  const preview = usePreview(reader, seed);
   const firstSnapshot = useRef(false);
   const firstPreview = useRef(false);
   useEffect(() => {
@@ -1086,10 +1096,20 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           lastSave.current = Date.now();
         }
       }
-      if (event.type === 'closed') setUnavailable(true);
+      if (event.type === 'closed') {
+        setUnavailable(true);
+        if (['not_allowed', 'not_found', 'not_authenticated', 'locked', 'outside_workspace', 'team_verification_pending'].includes(event.reason)) {
+          latestVisit.current = null;
+          if (target.current) savePreview(target.current, [], id);
+          setHasSnapshot(false);
+          setReading(null);
+          setDisclosures(new Map());
+          batch.push({ type: 'snapshot', state: EMPTY_SESSION });
+        }
+      }
       if (event.type === 'snapshot') setUnavailable(false);
       batch.push(event);
-      if (event.type === 'snapshot' || event.type === 'older') batch.flush();
+      if (event.type === 'snapshot' || event.type === 'older' || event.type === 'closed') batch.flush();
     }, OPENING_WINDOW);
     return () => { active = false; stop(); batch.stop(); };
   }, [relay, computerId, id]);
@@ -1142,9 +1162,10 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const openFile = config?.files && id ? (target: FileTarget) => changeSidebar((s) => openTab(s, { kind: 'file', path: target.path, line: target.line })) : undefined;
   const openArtifact = (artifact: PublishedArtifact) => changeSidebar((s) => openTab(s, { kind: 'artifact', artifact }));
 
-  const [openedWork, setOpenedWork] = useState<ReadonlySet<string>>(new Set());
-  const workKey = (work: string) => JSON.stringify([id, work]);
-  const isWorkOpen = (work: string) => openedWork.has(workKey(work));
+  const [disclosures, setDisclosures] = useState<ReadonlyMap<string, boolean> | null>(null);
+  const expanded = useMemo(() => disclosures ?? new Map(visit?.value.expanded), [disclosures, visit]);
+  const isWorkOpen = (work: string) => expanded.get(work) === true;
+  const setDisclosure = (key: string, open: boolean) => setDisclosures(previous => new Map(previous ?? expanded).set(key, open));
   const [reading, setReading] = useState<HistoryWindow | null>(null);
   const [seeking, setSeeking] = useState<number | null>(null);
   const lookup = useRef<AbortController | null>(null);
@@ -1161,12 +1182,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
     diff: (seq, index) => relay.changeDiff(computerId, id, seq, index),
     open: (seq, turn, index) => changeSidebar((s) => openTab(s, { kind: 'changes', seq, turn, index })),
   } : undefined), [config?.files, id, relay, computerId, changeSidebar]);
-  const toggleWork = (work: string) => setOpenedWork((open) => {
-    const next = new Set(open);
-    const key = workKey(work);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  });
   const running = state.status === 'running';
   const hero = !id && !sent;
   const sessionKey = `${computerId}.${id || `new:${workspace?.id ?? ''}`}`;
@@ -1242,18 +1257,51 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       if (!controller.signal.aborted) setSeeking(null);
     }
   }
+  // Only save an authorized, visible visit. An abandoned preview cannot refresh its own TTL.
+  useLayoutEffect(() => {
+    const element = scroll.scroller.current;
+    latestVisit.current = !element || !cacheScope || !id || !hasSnapshot || unavailable || staging || reading ? null : () => {
+      const position = captureReading(element);
+      const kept = recentMessages(state.items);
+      const anchor = position && kept.find(row => row.id === position.anchor);
+      if (anchor && position) anchor.readingOffset = position.offset;
+      savePreview(cacheScope, kept, id);
+      const records = liveRows.filter(row => row.kind !== 'failed');
+      saveHot(cacheScope, { rows: records, expanded: [...expanded], position } satisfies SessionVisit, id);
+    };
+  }, [cacheScope, id, hasSnapshot, unavailable, staging, reading, scroll.scroller, state.items, liveRows, expanded]);
+  useLayoutEffect(() => () => latestVisit.current?.(), []);
+
+  const restore = scroll.restore;
+  useLayoutEffect(() => {
+    if (!staging || !preview?.length) return;
+    const anchor = preview.find(row => row.readingOffset !== undefined);
+    resume.current = visit?.value.position ?? (anchor ? { anchor: anchor.id, offset: anchor.readingOffset! } : null);
+    if (!restore(resume.current)) restore(null);
+    const viewport = scroll.scroller.current;
+    if (!viewport) return;
+    const remember = () => { resume.current = captureReading(viewport); };
+    viewport.addEventListener('scroll', remember);
+    return () => viewport.removeEventListener('scroll', remember);
+  }, [preview, staging, restore, visit, scroll.scroller]);
   const refreshConversation = scroll.refresh;
   const jump = scroll.scrollToTurn;
   const tail = scroll.tail;
   useLayoutEffect(() => {
     if (staging) return;
+    const position = resume.current;
+    resume.current = undefined;
+    if (position && !reading && destination.current === null) {
+      if (!restore(position)) tail();
+      return;
+    }
     const target = destination.current;
     destination.current = null;
     if (target === 'latest') tail();
     else if (target === 'top') scroll.scroller.current?.scrollTo({ top: 0 });
     else if (target !== null && !jump(target, false)) setFailed(t('turnUnavailable'));
     else if (!reading) refreshConversation(state.earlier);
-  }, [reading, state.items, state.earlier, state.pending?.id, staging, refreshConversation, jump, tail, scroll.scroller, t]);
+  }, [reading, state.items, state.earlier, state.pending?.id, staging, refreshConversation, restore, jump, tail, scroll.scroller, t]);
 
   async function act(run: () => Promise<void>) {
     setBusy(true);
@@ -1342,19 +1390,17 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   // Only a paginated snapshot needs a separate, hidden column for opening measurements.
   const measuring = staging && hasSnapshot && state.earlier !== null;
   const showPreview = staging && !hasSnapshot;
-  useLayoutEffect(() => {
-    if (staging && preview?.length) tail();
-  }, [staging, preview, tail]);
 
   function renderMessages(passive: boolean) {
-    const messages = passive ? preview ?? [] : shownRows;
+    const messages = passive ? visibleConversationRows(preview ?? [], isWorkOpen) : shownRows;
+    const summaryOnly = passive && !visit;
     return turnTails(messages, endedTurns, changedTurns).map((entry) => {
       if (entry.kind === 'tail') return <TurnFiles key={`tail-${entry.turn}`} turn={entry.turn} delivered={entry.delivered} changes={entry.changes} source={passive ? undefined : changes} openFile={passive ? undefined : openFile} />;
       const row = entry.row;
       return row.kind === 'user' ? (
-        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="session-user-row group/message ml-auto flex flex-col items-end gap-1.5">
+        <div key={row.id} data-reading-id={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="session-user-row group/message ml-auto flex flex-col items-end gap-1.5">
           {!!row.attachments?.length && <SessionAttachments passive={passive} client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
-          {row.reminders?.map((reminder) => (
+          {!passive && row.reminders?.map((reminder) => (
             <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
           ))}
           {(row.text || row.teamwork || row.teamworkSkill) && <p className="max-w-full rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -1372,8 +1418,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       ) : row.kind === 'artifact' ? (
         <ArtifactCard key={row.id} artifact={row.artifact} onOpen={passive ? undefined : () => openArtifact(row.artifact)} />
       ) : row.kind === 'assistant' ? (
-        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
-          <SessionMarkdown passive={passive} text={row.text} streaming={row.streaming} openFile={passive || row.streaming ? undefined : openFile} />
+        <div key={row.id} data-reading-id={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
+          <SessionMarkdown passive={passive} text={row.text} streaming={!passive && row.streaming} openFile={passive || row.streaming ? undefined : openFile} />
           {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
           <MessageActions passive={passive} text={row.text} createdAt={row.createdAt} onLoop={!handoff?.spaceId && !row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
         </div>
@@ -1383,9 +1429,10 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           <Button type="button" size="sm" variant="ghost" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
         </div>
       ) : row.kind === 'work' ? (
-        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={passive ? undefined : () => toggleWork(row.id)} /></div>
+        <div key={row.id} data-reading-id={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle seconds={row.durationSeconds} open={isWorkOpen(row.id)} onToggle={summaryOnly ? undefined : () => setDisclosure(row.id, !isWorkOpen(row.id))} /></div>
       ) : row.kind === 'steps' ? (
-        <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} disabled={passive} active={live && row === rows.at(-1)} openFile={passive ? undefined : openFile} /></div>
+        <div key={row.id} data-reading-id={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} passive={passive} disabled={summaryOnly}
+          expanded={expanded.get(row.id)} onExpandedChange={open => setDisclosure(row.id, open)} active={!passive && live && row === rows.at(-1)} openFile={passive ? undefined : openFile} /></div>
       ) : null;
     });
   }
