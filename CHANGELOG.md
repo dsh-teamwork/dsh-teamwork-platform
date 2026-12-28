@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-27 — Explain the unified connector catalog
+
+- **What:** Describe one branded catalog for service connections and team applications in English and Chinese help, replacing the separate experimental setup entry point.
+- **Why:** Members should find and configure services from the same directory while administrators retain application configuration authority.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the help content; account permissions and credentials keep their existing behavior.
+- **Refs:** [Connector help](apps/web/content/docs/en/connectors.md).
+
 ## 2026-12-27 — Explain connector team and workspace boundaries
 
 - **What:** Clarify DSH session team binding, personal-workspace exclusion and the assistant's member/team file boundary in English and Chinese connector help. Explain that shared upstream authority does not share private assistant files.

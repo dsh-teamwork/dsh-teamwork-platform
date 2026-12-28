@@ -13,7 +13,7 @@ In the **Directory**, search by a service's name, alias or task, such as “code
 
 Choose **View details** before adding a service. Review its publisher, data destination, credential requirements, possible vendor charges and setup guide. The read-only example shows a first request to try. Viewing these details creates no connection and sends no credential to the service. The directory lists only the services this instance offers; an unlisted service is not a promise of support.
 
-The existing directory contains GitHub, Notion, Linear and Sentry. Experimental setup options are separate from that directory and do not carry a live-verification claim.
+The directory brings together GitHub, Gitee, Tencent Docs, Feishu, DingTalk, WPS and other services. Each card shows its brand, purpose, publisher and authorization method. Team application cards lead administrators to team configuration; members authorize their own accounts afterwards.
 
 ## Connect your account
 
@@ -25,7 +25,7 @@ Disconnect action; see Team shared keys below.
 2. Sign in or enter your own key as requested by the service. Review the selected account and grant only the access your task needs. Credentials stay on the server; do not paste keys into chat. Vendor plan requirements or usage charges may apply.
 3. Select that team's preset in DSH. Try the preview's read-only example, or a request such as “List the Linear issues assigned to me this week.”
 
-**Key saved** means the server stored your key. It does not mean that tool discovery or a call has succeeded. OAuth authorization also grants access without verifying a first call. Confirm the connection by trying a read-only request in a session; setup and authorization alone are not a live test.
+After connecting, use the service in a team session. Start with the preview’s read-only example and check that the selected account has access to the resource you need.
 
 ### GitHub sign-in or PAT
 
@@ -33,13 +33,13 @@ GitHub always keeps the personal access token (PAT) option. **Sign in with GitHu
 
 Review the account, app installation and selected repositories before authorizing. Canceling or failing authorization preserves your current PAT; successful authorization replaces it. You can explicitly switch back by saving a PAT. An expired OAuth grant does not silently restore an old PAT. Verify issue reads and Cloud Git clone/fetch separately: access to MCP tools does not prove Git access. Pushing changes needs its own approval and repository permission.
 
-## Experimental setup
+## Service connection settings
 
-Under **My connectors → Add → Experimental connector setup**, choose a setup to review its official guide, destination, authentication, permissions and possible charges. No connection is created while you browse. Read the disclosure and authorize this Teamwork instance to hold your credentials before choosing **Add and connect**. Enter a token only in the following secure token form, or complete the provider's account authorization page.
+In the **Directory**, choose **View details → Add and connect** for a service to review its official guide, destination, authentication, permissions and possible charges. No connection is created while you browse. Read the disclosure and authorize this Teamwork instance to hold your credentials before choosing **Add and connect**. Enter a token only in the following secure token form, or complete the provider's account authorization page.
 
 These are personal connections for this team. Some use a provider's remote MCP server; others expose a small, read-only Teamwork adapter over the provider's API. An API adapter is not a claim that the provider operates a remote MCP server or that its full API is available. For example, the Apifox read exports the selected project's API documentation; it does not edit or invoke those APIs. Jenkins reads job status and last-build metadata, without starting builds or reading logs. Its credential is your `username:API-token`, never your account password.
 
-Fixed-service setups use the displayed destination. For an instance-owned service such as GitLab, Jenkins or a company-hosted ZenTao MCP server, enter the exact HTTPS MCP/API URL approved by your administrator. This does not enable private-network access or bypass your Teamwork instance's outbound rules. A local-only helper is not a remote service URL. Only options shown by this instance are available; the presence of one setup does not verify other providers.
+Fixed-service setups use the displayed destination. For an instance-owned service such as GitLab, Jenkins or a company-hosted ZenTao MCP server, enter the exact HTTPS MCP/API URL approved by your administrator. This does not enable private-network access or bypass your Teamwork instance's outbound rules. A local-only helper is not a remote service URL. Choose a service offered by this instance, or add a custom remote MCP address.
 
 ### Team customer applications
 
@@ -68,7 +68,7 @@ Use only application credentials you are authorized to entrust to this instance.
 
 ### Check your connection
 
-Use dedicated test resources before relying on an experimental setup. Read one permitted resource, verify that an inaccessible resource is denied, then disconnect and confirm that the next request is denied. Test each client you intend to use, including Cloud DSH while your desktop is offline. A scheduled task must use its executing member's authority; another member's connection does not authorize it.
+After connecting, read a resource needed for your work and confirm the selected account. Read one permitted resource, verify that an inaccessible resource is denied, then disconnect and confirm that the next request is denied. Test each client you intend to use, including Cloud DSH while your desktop is offline. A scheduled task must use its executing member's authority; another member's connection does not authorize it.
 
 Keep status updates as unsent drafts until you approve sending them. Read-only adapters reject unsupported operations, and a successful read does not authorize a later write. Real-account, provider-plan and client checks remain your final acceptance steps; local tests and a saved key do not replace them.
 
