@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-29 — Bring web and mobile together on the homepage
 
-- **What:** Show one session across devices beside team and app links, clarify local DSH setup and shorten the FAQ and deployment section.
+- **What:** Animate one session across devices beside Web, iOS and Google Play links, clarify local DSH setup and shorten the FAQ and deployment section.
 - **Why:** Make it easier to choose where to continue working.
 - **Breaking:** None
 - **Upgrade:** Nothing

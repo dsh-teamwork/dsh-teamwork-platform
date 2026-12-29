@@ -216,16 +216,15 @@
       "console": {
         "title": "Web 工作空间",
         "description": "在浏览器中连接已配对的电脑，接着上次的会话处理任务，也可以查看同事分享的成果。",
-        "alt": "Web 工作空间中，Agent 正在整理三轮导出测试的结果",
-        "enter": "进入团队"
+        "enter": "Web · 进入团队"
       },
       "phone": {
         "title": "手机 App",
         "description": "出门后用手机跟进任务、回答 Agent 的问题，或确认是否允许它执行操作。",
-        "platformsLabel": "支持的平台",
-        "alt": "在手机上查看同一会话中的导出测试报告"
+        "platformsLabel": "支持的平台"
       },
-      "pairing": "远程连接本地 DSH 时，请让电脑保持在线。配对设备间的会话采用端到端加密。"
+      "pairing": "远程连接本地 DSH 时，请让电脑保持在线。配对设备间的会话采用端到端加密。",
+      "previewAlt": "在手机上发起导出测试，Web 工作空间同步显示三轮测试进度和报告。"
     },
     "collaborate": {
       "depth": "−10 m",

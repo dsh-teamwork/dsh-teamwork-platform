@@ -10,8 +10,7 @@ import { docPath } from './docs';
 export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string }) {
   const copy = (locale === 'zh-CN' ? zhCN : en).home.everywhere;
   const language = locale === 'zh-CN' ? 'zh' : 'en';
-  const web = `/home/session-web-${language}.webp`;
-  const phone = `/home/phone-${language}.webp`;
+  const preview = `/home/session-${language}`;
 
   return (
     <>
@@ -23,26 +22,24 @@ export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string
               {key === 'cloud' ? (
                 <a href={docPath('cloud-dsh')} className="hover:underline">{copy.cloud.title}<ArrowUpRight aria-hidden className="ms-1 inline size-4" /></a>
               ) : copy[key].title}
-              {key === 'console' && (
-                <Button asChild size="sm" className="ms-auto">
-                  <a href={teamHref}>{copy.console.enter}<ArrowUpRight aria-hidden /></a>
-                </Button>
-              )}
             </h3>
             <p className="grow text-pretty leading-relaxed text-muted-foreground">{copy[key].description}</p>
           </div>
         ))}
       </div>
       <div className="mt-5 flex flex-col items-center gap-6 rounded-2xl border bg-muted p-4 sm:p-6 lg:flex-row lg:gap-10 lg:pe-10">
-        <div className="flex w-full min-w-0 items-center gap-[2%]">
-          <a href={web} className="w-[78%] cursor-zoom-in overflow-hidden rounded-lg border bg-white shadow-sm">
-            <img src={web} alt={copy.console.alt} width={1966} height={1000} loading="lazy" className="w-full" />
-          </a>
-          <a href={phone} className="w-1/5 cursor-zoom-in overflow-hidden rounded-[2vw] border-2 border-slate-900 bg-white py-1 shadow-md sm:rounded-3xl sm:border-4">
-            <img src={phone} alt={copy.phone.alt} width={780} height={1688} loading="lazy" className="w-full" />
-          </a>
+        <a href={`${preview}.gif`} className="w-full min-w-0 cursor-zoom-in">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcSet={`${preview}.webp`} />
+            <img src={`${preview}.gif`} alt={copy.previewAlt} width={1370} height={590} loading="lazy" className="w-full" />
+          </picture>
+        </a>
+        <div className="flex shrink-0 flex-col gap-5">
+          <Button asChild>
+            <a href={teamHref}><PanelsTopLeft aria-hidden />{copy.console.enter}<ArrowUpRight aria-hidden /></a>
+          </Button>
+          <StoreLinks label={copy.phone.platformsLabel} />
         </div>
-        <StoreLinks label={copy.phone.platformsLabel} />
       </div>
       <p className="mt-6 flex items-start gap-2 text-pretty text-sm text-muted-foreground">
         <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />{copy.pairing}
@@ -54,7 +51,7 @@ export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string
 export function StoreLinks({ label, iconsOnly = false }: { label: string; iconsOnly?: boolean }) {
   const link = `inline-flex items-center justify-center rounded-md font-medium text-muted-foreground hover:text-foreground focus-visible:text-foreground ${iconsOnly ? 'relative z-10 size-10 lg:size-8 [&_svg]:size-5' : 'flex-col gap-2 hover:text-brand hover:underline'}`;
   return (
-    <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : 'flex shrink-0 gap-3 text-sm xl:gap-5'}>
+    <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : 'flex shrink-0 gap-3 text-xs sm:text-sm xl:gap-5'}>
       <a href="https://apps.apple.com/app/id6836742245" title="iOS · App Store" target="_blank" rel="noopener noreferrer" className={link}>
         {!iconsOnly && <img src="/home/ios.svg" alt="" width={112} height={112} loading="lazy" className="size-28 rounded-md xl:size-32" />}
         <span className="inline-flex items-center gap-1.5">
@@ -70,7 +67,7 @@ export function StoreLinks({ label, iconsOnly = false }: { label: string; iconsO
           <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
             <path d="M3 2.4v19.2L12.6 12zM4.1 1.4l9.5 9.5 3-3L5.4 1.5a2 2 0 0 0-1.3-.1ZM14.7 12l3.2-3.3 3.4 1.9a1.6 1.6 0 0 1 0 2.8l-3.4 1.9zM4.1 22.6l9.5-9.5 3 3-11.2 6.4a2 2 0 0 1-1.3.1Z" />
           </svg>
-          <span className={iconsOnly ? 'sr-only' : undefined}>Android</span>{!iconsOnly && <ExternalLink aria-hidden className="size-3" />}
+          <span className={iconsOnly ? 'sr-only' : undefined}>{iconsOnly ? 'Android' : 'Google Play'}</span>{!iconsOnly && <ExternalLink aria-hidden className="size-3" />}
         </span>
       </a>
     </div>

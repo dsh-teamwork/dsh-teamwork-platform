@@ -216,16 +216,15 @@
       "console": {
         "title": "Web workspace",
         "description": "Connect to a paired computer in your browser to resume a session or see what teammates have shared.",
-        "alt": "An agent compiling three export test runs in the web workspace",
-        "enter": "Open team"
+        "enter": "Web · Open team"
       },
       "phone": {
         "title": "Mobile app",
         "description": "Check progress on the go, answer your agent’s questions and decide whether to approve an action.",
-        "platformsLabel": "Supported platforms",
-        "alt": "The export test report in the same session on mobile"
+        "platformsLabel": "Supported platforms"
       },
-      "pairing": "Keep your computer online for remote access to local DSH. Sessions between paired devices are end-to-end encrypted."
+      "pairing": "Keep your computer online for remote access to local DSH. Sessions between paired devices are end-to-end encrypted.",
+      "previewAlt": "An export test starts on mobile. The web workspace shows the same three runs and report."
     },
     "collaborate": {
       "depth": "−10 m",
