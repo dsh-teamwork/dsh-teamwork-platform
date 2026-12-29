@@ -43,6 +43,18 @@ describe('session execution records', () => {
     }
   });
 
+  it('keeps a failed command in the details, not the live activity title', () => {
+    const group = rowsOf(snapshotOf(fixture).items).find(row => row.kind === 'steps' && row.entries.some(entry => entry.status === 'failed'));
+    if (group?.kind !== 'steps') throw new Error('Expected a failed command');
+    const html = renderToStaticMarkup(
+      <IntlProvider locale="en" timeZone="UTC" messages={messages}>
+        <SessionSteps row={{ ...group, workId: undefined }} active />
+      </IntlProvider>,
+    );
+    expect(html.split('</button>')[0]).not.toContain(messages.team.dsh.failed);
+    expect(html).toContain('Exit code 2');
+  });
+
   it('shows actions directly under the turn with individual details collapsed', () => {
     const rows = rowsOf(snapshotOf(fixture).items);
     const work = rows.find((row) => row.kind === 'work')!;

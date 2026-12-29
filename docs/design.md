@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-22
+> **Status:** Current · **Updated:** 2026-12-29
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -490,44 +490,24 @@ name everywhere the action appears.
   color, with the whale mark and name on the left and navigation on the right. The return link pairs an underline and an upward arrow with the opening dive link’s downward arrow. The composition also fits narrow
   screens, and reduced motion keeps the artwork still.
 - **The landing page's first screen is what the product is and how to start.**
-  The title, one sentence, the plugin to copy and the install guide sit
-  above the waterline; an edition with a community links that there in the
-  guide's place, where a newcomer stuck installing looks for help. At the right are Product overview
+  The headline, one sentence on lasting productivity and team control, the plugin copy button,
+  compatibility hint and optional community link sit above the waterline. At the right are Product overview
   (clients, cloud and community editions on the left, core feature guides on the right),
   Docs, Plans and pricing (the editions table), and the hosted service's page where available, then
   the language, the theme switch and *Create a team*. The dive link at
-  the lower right scrolls to the team overview at −5 m. The overview asks
-  how the whole team can make the most of DSH and introduces access,
-  collaboration, governance, and team assets in page order.
-  *Collaborate* shows a market research skill moving from a member's share
-  to an admin's recommendation and to the members who add it. *Team assets* shows how teams can keep
-  workflows from marketing, operations, and research. Its sample history lists
-  each resource's type, version, publisher, and time, newest first.
-  In the first chapter, the team diagram reads
-  left to right (`apps/web/src/public/topology.tsx`): the team's people,
-  each with an icon for where they work (DSH Desktop, a terminal, the phone,
-  the admin's web console), curved arrows into DSH Teamwork in the middle, and
-  on the right the mainstream upstream providers, each by its own logo
-  (`PROVIDER_MARKS`, the same marks the console draws, each on its plate),
-  as well as a custom provider. Cloud DSH sits below them as a separate
-  workspace in limited trial on the hosted edition. The phone's icon carries `public/logo.svg` on its
-  screen, since the app is ours. The hub lists the page's sections, each with
-  one line of what it gives a team, said as value rather than as a feature. The lines carry no words: an amber pulse plays the story
-  on a loop (the admin publishes, every member's card ticks, a call goes out
-  to a model), and hovering a feature dims what it does not involve (and
-  lights each device's icon for *Everywhere*), keeping the plain pointer; motion
-  stops under reduced motion. It is drawn from tokens, so it follows the
-  theme, and its words are the page's language.
+  the lower right scrolls to the team overview at −5 m. The diagram (`apps/web/src/public/topology.tsx`)
+  answers the question directly: members and the admin connect through Teamwork
+  to model providers and Cloud DSH. The four chapter links highlight their paths
+  on hover or focus. Stack the diagram on phones and respect reduced motion.
 - **Real screens live in the sections below, never in the first screen.**
-  *Everywhere* presents desktop and terminal, browser, and phone as equal
-  columns that stack on narrow screens. Each pairs a short scenario with a
-  screenshot. An edition can provide copy for its own workspace.
-  *Collaborate* lists its three steps in words, with no screen. The hosted page shows the community workspace alongside
-  its own cloud workspace. *Govern* pairs the usage page with three
-  questions managers ask about budgets, security, and access. Each screen sits in a plain window or phone frame
-  drawn from tokens. They are captures of the real interfaces with a demo team,
-  in `apps/web/public/home/`, one per language, captured again when those
-  screens change, never drawn.
+  Collaboration pairs four example requests with product captures from
+  `apps/web/public/home/`. One radio group switches the preview at every width.
+  Full-frame walkthroughs loop in view with localized cues and a pause control.
+  Reduced motion requires explicit playback. Distinguish where agents run
+  (local or cloud) from how people reach them (web and mobile). State when cloud access must be enabled.
+  Show budget remaining and split example point usage by member and model.
+  Link the ecosystem to guides. Keep the full comparison and quotes visible
+  above installation, and close with the two-line team message.
 - **Pricing compares deployment choices by capability.** The comparison table
   scrolls horizontally on narrow screens and ends with a payment-model row.
   Community self-hosting has no license fee. Hosted models on Teamwork Cloud

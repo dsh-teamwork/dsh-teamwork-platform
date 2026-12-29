@@ -10,20 +10,12 @@ one action does not authorize another. If a command, merge or workflow would
 trigger any of these actions automatically, obtain approval for those effects
 before starting it. The procedures below describe how, not permission to act.
 
-The team collaboration space for DeepSeek Harness (DSH). **What ships today is
-team configuration**: a team admin publishes models, plugin pins and skills
-once; every member's DSH pulls them through the `@dsh-teamwork/dsh-teamwork`
-plugin (its own repository, `../dsh-teamwork`) and calls team models through
-this server, so provider keys never leave it. **The direction is wider**
-(ADR 0003): governed first, so a company can hand over code and conversations
-(SSO, roles, audit, sandboxes); then team assets, so sessions and memory stay
-with the team; then chat bots, starting with Lark, as the everyday entry. It
-is built first as one hosted, multi-tenant service (ADR 0004), and is open
-core: what one team needs becomes a self-hosted, open-source community edition,
-and what a company needs stays closed (ADR 0005).
-`premium/docs/prd/positioning.md` has the order, the smallest next version and
-the open questions; `premium/docs/tech/saas-route.md` is the plan for building
-it.
+DSH Teamwork builds on the DeepSeek Harness (DSH) ecosystem. Start on your desktop or in the terminal, follow up from a browser or phone, and share a report with teammates for review. Your team chooses the models, manages access and budgets, and can run the open-source community server on its own infrastructure.
+
+Use the product message in the bilingual README and web home messages.
+Cover team collaboration, security and governance, and cross-device work.
+DSH runs the agent. Teamwork adds the shared workspace. The open-source plugin
+lives in `../dsh-teamwork`. See the product guide for current capabilities.
 
 ## Stage: Building
 

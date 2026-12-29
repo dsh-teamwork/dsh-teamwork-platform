@@ -1003,7 +1003,9 @@ describe('the native-shaped Web session list', () => {
     const preset = { description: '', blocked: null, isDefault: false };
     return configurationOf({ items: [] }, { default: null, groups: [
       ['teamwork-platform-team', 'Team A', 'Model A'], ['teamwork-platform-other', 'Team B', 'Model B'], ['local', 'Local provider', 'Local model'],
-    ].map(([id, name, model]) => ({ id, name, models: [{ id: `id-${id}`, name: model }] })) }, {
+    ].map(([id, name, model]) => ({ id, name, models: [{ id: `id-${id}`, name: model,
+      reasoning: id === 'local' ? { efforts: [{ id: 'high', name: 'High' }] } : undefined,
+    }] })) }, {
       directories: ['/work/b', '/work/local', '/work/a'], teamDirectories: { other: '/work/b', team: '/work/a' },
       presets: [{ ...preset, id: 'standard', name: 'standard', isDefault: true }, { ...preset, id: 'reviewer', name: 'Reviewer' }],
       current: existing ? { sessionId: 's1', cwd: '/work/a', agentPreset: 'standard', started: true, running: false,
@@ -1043,7 +1045,11 @@ describe('the native-shaped Web session list', () => {
     const local = document.querySelector('[role="group"][aria-label="Local provider"] [role="menuitemradio"]')!;
     expect(local.textContent).toContain('Local model');
     await click(local);
-    expect(button.textContent).toContain('Local model');
+    const high = [...document.querySelectorAll('[role="menuitemradio"]')].find(item => item.textContent === 'High')!;
+    await click(high);
+    expect(button.textContent).not.toContain('Local model');
+    await click(document.querySelector('[role="menuitem"]')!);
+    expect(button.textContent).toContain('Local model· High');
     expect(relay.configuration).toHaveBeenCalledTimes(1);
   });
 

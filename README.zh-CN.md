@@ -7,9 +7,15 @@
 [![CI](https://github.com/dsh-teamwork/dsh-teamwork-platform/actions/workflows/ci.yaml/badge.svg)](https://github.com/dsh-teamwork/dsh-teamwork-platform/actions/workflows/ci.yaml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-**集中发布团队的 DSH 模型、插件和技能。**
+**从一个人的 DSH，到整个团队的 AI 工作空间。**
 
-这里是 [DSH Teamwork](https://www.dshteamwork.com) 的开源社区版服务器与网页控制台。管理员发布共享资源，成员通过 [DSH 插件](https://github.com/dsh-teamwork/dsh-teamwork)连接。团队模型经过服务端网关调用，供应商密钥保留在服务器上。
+既要商业 AI 产品的完整体验，也要开源生态的自由与掌控。
+
+**模型自己选，数据自己管，成果留给团队。**
+
+DSH Teamwork 基于 DeepSeek Harness（DSH）开源生态构建。在桌面或终端开始工作，用网页或手机跟进进度，把报告分享给同事审阅。团队可以自主选择模型，统一管理权限和预算，也可以在自己的服务器上部署开源社区版。
+
+这里是 [DSH Teamwork](https://www.dshteamwork.com) 开源社区版服务器与网页控制台。成员通过 [DSH 插件](https://github.com/dsh-teamwork/dsh-teamwork)连接，供应商密钥保留在网关服务器上。
 
 ![演示团队的中文主页](apps/web/public/docs-media/zh-CN/home.webp)
 
@@ -17,6 +23,8 @@
 
 | 能力 | 社区版提供的功能 |
 | --- | --- |
+| 团队协作 | 引用知识文档，发布有版本记录的共享页面，通过协作事项发起审阅或交接。 |
+| 多端协同 | 配对浏览器或手机，跟进在线电脑上的 DSH 会话，批准操作。 |
 | 团队资源 | 共享模型、精确插件版本和技能；一个人可以加入多个团队。 |
 | 团队工作区 | 在团队工作区开始的会话为该团队工作：使用团队的技能和知识库，预设仍是成员自己的 DSH 预设。 |
 | 团队资产 | 成员上传插件和技能到团队目录，管理员选择团队默认版本。 |

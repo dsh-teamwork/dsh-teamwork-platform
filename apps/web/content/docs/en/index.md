@@ -1,13 +1,13 @@
 ---
 title: Getting started
-description: Set up DeepSeek Harness for your team. Learn how to join or create a team and share models, plugins, skills and knowledge.
+description: From your own DSH to an AI workspace for your whole team.
 ---
 
-DSH Teamwork is the team collaboration space for DeepSeek Harness (DSH). An admin connects
-the team's models once, in the web console. Every member's DSH then calls them
-through this server, which keeps the keys. The team also shares
-plugins and skills, a knowledge base, the pages its agents publish
-and the requests people send each other.
+Get the full experience of a commercial AI product with the freedom and control of open source.
+
+DSH Teamwork builds on the DeepSeek Harness (DSH) ecosystem. Start on your desktop or in the terminal, follow up from a browser or phone, and share a report with teammates for review. Your team chooses the models, manages access and budgets, and can run the open-source community server on its own infrastructure.
+
+Try a weekly report. Ask your agent to cite team knowledge, publish a versioned Artifact, share it and open a Loop for a teammate to review it.
 
 ![The console's Home: work waiting on you, the team's models, recent knowledge and your DSH](/docs-media/en/home.webp)
 

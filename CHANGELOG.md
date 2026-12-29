@@ -5,6 +5,126 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Show DSH 0.4.0-rc.1 on the homepage
+
+- **What:** Update the DSH version in both plugin installation hints.
+- **Why:** Keep the hero and the lower installation section consistent.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `DSH_VERSION`
+
+## 2026-12-29 — Give the sign-in page its own subtitle
+
+- **What:** Highlight shared knowledge, tools and teamwork on the sign-in page in both languages.
+- **Why:** Keep the welcome message independent of the homepage introduction.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `BrandPanel`
+
+## 2026-12-29 — Identify the models in the homepage usage preview
+
+- **What:** Show DeepSeek V4 Pro and Flash model IDs with the console's provider marks.
+- **Why:** Match the models shown in the product guide.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/scripts/docs-shots/seed.mjs`
+
+## 2026-12-29 — Loop full-frame collaboration demos in a compact layout
+
+- **What:** Replace zooming GIFs with silent, pausable full-screen captures in one responsive scene selector.
+- **Why:** Keep the whole interface visible and avoid scrolling past four separate walkthroughs on phones.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`
+
+## 2026-12-29 — Turn the team overview into a visual table of contents
+
+- **What:** Pair the overview question and three numbered points on collaboration, administration and mobile follow-up with the interactive DSH diagram on the right, stacking them on smaller screens.
+- **Why:** Show how the team works together and link directly to each chapter.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`
+
+## 2026-12-29 — Connect team pain points to the workspace overview
+
+- **What:** Link devices, shared work, governance, models and hosting in the overview above five before-and-after examples.
+- **Why:** Explain what changes at handoff and how teams control credentials and costs.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`
+
+## 2026-12-29 — Restore quick plugin setup in the hero
+
+- **What:** Emphasize long-term productivity and team control. Replace the hero’s team creation and self-hosting buttons with quick plugin setup, compatibility guidance and the configured community link.
+- **Why:** Let DSH users connect without scrolling to the comparison table.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`
+
+## 2026-12-29 — Show how teams reuse AI work and track spending
+
+- **What:** Reframe the homepage around shared returns, annotate all four walkthroughs, show usage by member and model and restore the two-line closing headline.
+- **Why:** Help team leads assess reuse and budget control before choosing a deployment.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`
+
+## 2026-12-29 — Demonstrate agent workflows and show plan costs up front
+
+- **What:** Show model controls, example usage, app download codes and the full edition comparison along a continuous ocean gradient.
+- **Why:** Make shared work, budget decisions and deployment options visible at a glance.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`, `apps/web/src/public/home.tsx`
+
+## 2026-12-29 — Show how people and agents share work
+
+- **What:** Compare workflows, explore four collaboration examples and distinguish local agents from hosted trials on the bilingual homepage.
+- **Why:** Show how to reuse team resources and choose a deployment before comparing features.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`, `apps/web/src/public/home.tsx`
+
+## 2026-12-29 — Lead homepage chapters with customer questions
+
+- **What:** Six bilingual questions introduce workspace value, collaboration, devices, governance, open source and getting started.
+- **Why:** Help readers find answers while keeping navigation labels short.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/public/home.tsx`
+
+## 2026-12-29 — Keep tool errors in the step details
+
+- **What:** Web session activity titles no longer repeat a single step's failure.
+- **Why:** A command can fail while the agent continues working.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `SessionSteps`
+
+## 2026-12-29 — Explain the shared workspace through a weekly handoff
+
+- **What:** Lead with hosting choices and show collaboration, devices and governance in that order. Replace the small-screen diagram with chapter links.
+- **Why:** Show what a teammate can reuse before explaining how to configure DSH.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/public/home.tsx`, `docs/design.md`
+
+## 2026-12-29 — Match the web composer to mobile
+
+- **What:** Choose a model and its reasoning effort together and use the same stop button as on mobile.
+- **Why:** Keep one model control and make stopping a turn familiar across devices.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** [My DSH](apps/web/content/docs/en/my-dsh.md)
+
+## 2026-12-28 — Present DSH Teamwork as the team's AI workspace
+
+- **What:** Show the workspace promise, self-hosting path and real collaboration screens on the home page. Aligned English and Chinese sign-in, README and product guide copy.
+- **Why:** Explain collaboration, governance and cross-device access together.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/messages`, `README.md`
+
 ## 2026-12-28 — Keep session navigation clear of the sidebar
 
 - **What:** Compact the turn rail gradually as the transcript gutter narrows.

@@ -155,8 +155,8 @@ body:has(.tide-story) {
 .tide-story section > div:not([aria-hidden]) { position: relative; z-index: 2; }
 .tide-story section[id] { border-top: 0; }
 .tide-story #shift { background: linear-gradient(var(--shallows), var(--coast)); }
-.tide-story #everywhere { background: linear-gradient(var(--coast), var(--channel)); }
-.tide-story #collaborate { background: linear-gradient(var(--channel), var(--shelf)); }
+.tide-story #collaborate { background: linear-gradient(var(--coast), var(--channel)); }
+.tide-story #everywhere { background: linear-gradient(var(--channel), var(--shelf)); }
 .tide-story #govern { background: var(--shelf); }
 .tide-story #govern::after {
   content: '';
@@ -189,7 +189,7 @@ body:has(.tide-story) {
 }
 :lang(en) .tide-intro-copy > div { gap: 1rem; }
 @media (min-width: 46.01rem) {
-  .tide-intro-copy > div { max-width: min(36rem, 49vw); }
+  .tide-intro-copy > div { max-width: min(41rem, 50vw); }
 }
 .tide-title, .tide-story h2 {
   font-family: Georgia, 'Noto Serif CJK SC', 'Songti SC', 'STSong', serif;
@@ -199,10 +199,11 @@ body:has(.tide-story) {
 }
 .tide-title { font-size: clamp(2.6rem, 5.6vw, 5.8rem); }
 :lang(en) .tide-title {
-  font-size: clamp(2rem, 4vw, 3.35rem);
+  font-size: clamp(2rem, 3.9vw, 3.5rem);
+  max-width: 11em;
   line-height: 1.12;
 }
-:lang(zh-CN) .tide-title { max-width: 6.1em; }
+:lang(zh-CN) .tide-title { font-size: clamp(1.75rem, 3.8vw, 3.25rem); }
 .tide-intro > .tide-link {
   position: absolute;
   z-index: 2;
@@ -399,6 +400,7 @@ body:has(.tide-story) {
   max-width: 24em;
   font-size: clamp(1rem, 5vw, 3rem);
 }
+:lang(zh-CN) .tide-arrival h2 { font-size: clamp(1rem, 4.3vw, 3rem); }
 .tide-arrival { position: relative; padding-bottom: clamp(2rem, 7vh, 6rem); }
 @media (max-width: 46rem) {
   .tide-intro {
@@ -406,12 +408,12 @@ body:has(.tide-story) {
     --intro-copy-space: 23rem;
     --intro-scene-height: calc(var(--intro-art-space) + var(--intro-copy-space));
     align-items: start;
-    padding-block: 2rem var(--intro-art-space);
+    padding-block: clamp(2rem, 9svh, 6rem) var(--intro-art-space);
   }
   :lang(en) .tide-intro {
-    padding-block: 1.75rem clamp(9rem, 24svh, 13rem);
+    padding-block: 1.75rem var(--intro-art-space);
   }
-  :lang(en) .tide-intro-lede { font-size: 1rem; line-height: 1.5; }
+  .tide-intro-lede { font-size: 1rem; line-height: 1.5; }
   .tide-clouds { top: auto; bottom: 25%; right: 3%; width: 62%; }
   .tide-surface { --waterline: calc(100% - clamp(4.5rem, 13svh, 8rem)); }
   .tide-story { --fluke-size: clamp(10rem, 48vw, 17rem); }
@@ -467,21 +469,21 @@ body:has(.tide-story) {
   35%, 80% { opacity: 1; }
   86%, 100% { opacity: 0; }
 }
-/* Hovering a hub feature dims every part it does not involve; the rows keep the plain pointer. */
-.topology [data-row] { cursor: default; user-select: none; }
+/* Hover and keyboard focus isolate the relevant paths. */
+.topology [data-row] { cursor: pointer; user-select: none; }
 .topology [data-f] { transition: opacity 0.2s; }
 .topology-icon :is(rect, g) { transition: fill 0.2s, stroke 0.2s; }
 /* "Everywhere" lights each device's icon in the brand's colour. */
-.topology:has([data-row='everywhere']:hover) [data-f~='everywhere'] .topology-icon > rect { fill: var(--color-brand); stroke: var(--color-brand); }
-.topology:has([data-row='everywhere']:hover) [data-f~='everywhere'] .topology-icon > g { stroke: var(--color-brand-foreground); }
+.topology:has([data-row='everywhere']:is(:hover, :focus-visible)) [data-f~='everywhere'] .topology-icon > rect { fill: var(--color-brand); stroke: var(--color-brand); }
+.topology:has([data-row='everywhere']:is(:hover, :focus-visible)) [data-f~='everywhere'] .topology-icon > g { stroke: var(--color-brand-foreground); }
 .topology-row { opacity: 0; transition: opacity 0.2s; }
-[data-row]:hover .topology-row { opacity: 0.12; }
-.topology:has([data-row]:hover) [data-f] { opacity: 0.18; }
-.topology:has([data-row]:hover) :is(.topology-pulse, .topology-synced) { visibility: hidden; }
-.topology:has([data-row='collaborate']:hover) [data-f~='collaborate'],
-.topology:has([data-row='govern']:hover) [data-f~='govern'],
-.topology:has([data-row='everywhere']:hover) [data-f~='everywhere'],
-.topology:has([data-row='assets']:hover) [data-f~='assets'] { opacity: 1; }
+.topology [data-row]:is(:hover, :focus-visible) .topology-row { opacity: 0.12; }
+.topology:has([data-row]:is(:hover, :focus-visible)) [data-f] { opacity: 0.18; }
+.topology:has([data-row]:is(:hover, :focus-visible)) :is(.topology-pulse, .topology-synced) { visibility: hidden; }
+.topology:has([data-row='collaborate']:is(:hover, :focus-visible)) [data-f~='collaborate'],
+.topology:has([data-row='govern']:is(:hover, :focus-visible)) [data-f~='govern'],
+.topology:has([data-row='everywhere']:is(:hover, :focus-visible)) [data-f~='everywhere'],
+.topology:has([data-row='assets']:is(:hover, :focus-visible)) [data-f~='assets'] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .topology-pulse, .topology-synced { animation: none; }
   .topology-synced { opacity: 1; }

@@ -33,7 +33,8 @@
   },
   "signIn": {
     "title": "登录",
-    "brandTitle": "DSH Teamwork 团队协作空间",
+    "brandTitle": "DSH Teamwork 团队 AI 工作空间",
+    "brandSubtitle": "共享知识与工具，协同完成任务，让 AI 更懂你的团队。",
     "subtitle": "无需密码。使用 Google，或通过邮箱获取一次性验证码。",
     "subtitleEmailOnly": "无需密码。通过邮箱获取一次性验证码。",
     "google": "使用 Google 继续",
@@ -147,13 +148,13 @@
       "dive": "随鲸下潜",
       "return": "回到水面"
     },
-    "title": "从超级个体，到超级团队。",
+    "title": "从一个人的 DSH，\n到整个团队的 AI\u00a0工作空间。",
     "searchTitle": "DeepSeek Harness 团队协作与 AI 智能体平台",
-    "tagline": "将 DeepSeek Harness 变成团队 AI 协作空间。统一管理模型、插件和技能，共享团队知识库，让智能体自动执行任务。支持手机远程操作与私有化部署。",
+    "tagline": "DSH Teamwork 基于 DeepSeek Harness 开源生态，让团队共享知识和成果，统一管理模型、权限与预算，在桌面、终端、网页和手机上使用 Agent。支持自建与托管。",
     "shareDescription": "让 DeepSeek Harness 成为全团队共享的 AI 工作空间。",
     "imageAlt": "DSH Teamwork 团队工作台，展示待办事项、最近用量和电脑连接状态",
-    "brandTagline": "团队协作空间",
-    "lede": "依托 DSH 生态，探索属于个人与团队的 AI-Native 工作新范式。",
+    "brandTagline": "团队 AI 工作空间",
+    "lede": "既要商业 AI 产品的完整体验，也要开源生态的自由与掌控。",
     "createTeam": "创建团队",
     "install": {
       "copy": "复制 DSH 插件名",
@@ -163,10 +164,10 @@
     "nav": {
       "label": "页面章节",
       "menu": "菜单",
-      "everywhere": "多端",
-      "collaborate": "协同",
-      "govern": "治理",
-      "assets": "团队资产",
+      "everywhere": "多端协同",
+      "collaborate": "团队协作",
+      "govern": "安全治理",
+      "assets": "开源生态",
       "products": "产品概览",
       "clients": "使用 Teamwork",
       "features": "核心功能",
@@ -179,17 +180,17 @@
       "costsHint": "查看用量，设置模型预算",
       "remote": "远程访问本地 DSH",
       "remoteHint": "从浏览器或手机接续电脑上的会话",
-      "loopsHint": "请同事审阅、答疑或接手任务",
+      "loopsHint": "提问、分享反馈、一起解决问题",
       "artifactsHint": "发布报告、演示文稿和看板",
       "knowledgeHint": "共同编写文档，让智能体随时查阅",
       "resourcesHint": "管理团队模型、插件和技能",
-      "cloudDshHint": "在云电脑上运行任务，部分团队试用",
+      "cloudDshHint": "在云电脑上运行任务，需开通",
       "agentHint": "查阅团队资料，起草文档",
       "connectorsHint": "在会话中使用外部服务",
       "plugin": "DSH 插件",
-      "pluginHint": "安装插件, 即可拥有团队协作空间",
+      "pluginHint": "从 DSH 接入团队工作空间",
       "mobile": "移动端 APP",
-      "mobileHint": "远程访问本地 DSH 并执行任务",
+      "mobileHint": "跟进任务、查看成果、回复同事",
       "community": "Web 开源社区版",
       "communityHint": "在自己的服务器上部署团队工作台",
       "cloudHint": "无需部署，在线创建团队协作空间",
@@ -199,83 +200,113 @@
       "depth": "−5 m",
       "label": "浅水 · 团队总览",
       "title": "如何让全队\n一起用好 DSH？",
-      "lede": "通过 DSH Teamwork，你可以在桌面端、网页或手机上连接 DSH。团队的模型和配置也会统一分发并同步给每位成员，让高手的技能和经验在团队里流动。无论身在何处、用哪台设备，都能用上团队的好做法，和队友一起推进工作。"
+      "lede": "成员在自己的 DSH 中使用团队模型、插件和技能，查阅知识库，与同事和 Agent 协作。\n管理员统一管理权限和密钥，查看模型用量与费用，设置团队预算。\n离开工位后，用手机端 Teamwork App 连接你的 DSH，可以查看进度，和 Agent 一起继续推进工作。"
     },
     "everywhere": {
-      "depth": "−10 m",
-      "label": "多端",
-      "title": "一个团队，三个入口。",
+      "depth": "−50 m",
+      "label": "多端协同",
+      "title": "如何随时随地\n使用你的 Agent？",
+      "assistant": {
+        "title": "打开网页或手机，直接问团队助手",
+        "description": "团队开通云端 DSH 和团队智能体后，无需启动本地 DSH。助手可以查阅你有权访问的资料，帮你起草文档、发布共享页面。",
+        "example": "提问示例",
+        "prompt": "根据本周的项目记录，整理一份周报，列出下周的待办并附上来源。"
+      },
       "desktop": {
-        "title": "桌面与终端 · 开始工作",
-        "alt": "DSH 桌面版里的 Teamwork 面板，列出团队的插件和技能",
-        "description": "在熟悉的 DSH 桌面或终端里用团队模型、技能和知识，直接开工。"
+        "title": "本地 DSH",
+        "description": "在桌面或终端让 Agent 处理本机项目和文件。需要每周汇总数据？把它设为定时任务。"
+      },
+      "cloud": {
+        "title": "云端 DSH",
+        "description": "开通云端 DSH 后，可以在云电脑上并行处理任务。只要云电脑保持运行，合上笔记本也不影响云端任务。"
       },
       "console": {
-        "title": "浏览器 · 工作与管理",
-        "alt": "团队控制台概览：没有待处理事项，调用次数、积分和预算，团队的插件和技能，以及已接入的 DSH",
-        "description": "在网页里管理团队：模型、成员、插件和用量。"
+        "title": "Web 工作空间",
+        "description": "从浏览器连接已配对的电脑，接着上次的会话完善周报。也可以查看同事分享的成果。",
+        "alt": "网页里连接已配对的工作站，向 DSH 询问本周团队动态"
       },
       "phone": {
-        "title": "移动端 APP · 随时跟进",
+        "title": "手机 App",
+        "description": "出门后用手机跟进任务、回答 Agent 的问题，或确认是否允许它执行操作。",
         "platformsLabel": "支持的平台",
-        "alt": "移动端 APP 的会话列表，一个会话在等你批准",
-        "description": "在手机上连到自己的电脑，查看进度、发消息和处理审批。"
-      }
+        "alt": "手机上的 DSH 会话，正在等待你确认是否运行测试"
+      },
+      "pairing": "远程连接本地 DSH 时，请让电脑保持在线。配对设备间的会话采用端到端加密。"
     },
     "collaborate": {
-      "depth": "−50 m",
-      "label": "协同 · 共享工作流",
-      "title": "把好做法变成团队工作流",
-      "shareTitle": "成员分享技能",
-      "shareBody": "把在 DSH 里验证过的「市场调研」技能分享给团队，在 DSH 的 Teamwork 面板或网页上发布。",
-      "recommendTitle": "管理员推荐给全队",
-      "recommendBody": "选定一个版本，进入每位成员的 DSH。作者再发新版，管理员看过改动后才更新推荐。",
-      "addTitle": "成员按需添加",
-      "addBody": "其他人一键添加，自动跟随最新版本，也可以固定某个版本，并选择装到哪几台 DSH。"
+      "depth": "−10 m",
+      "label": "团队协作",
+      "title": "如何让团队共享\n知识、工具和工作成果？",
+      "steps": {
+        "guide": {
+          "title": "共享知识",
+          "body": "Agent 能查阅你有权访问的团队文档，回答时注明出处。换人写周报，也不用重新解释统计口径。",
+          "prompt": "查一下《周报编写指南》，这周要统计哪些数据？",
+          "alt": "团队知识库里的周报编写指南",
+          "hint": "选中指南里统计工单的规则，发起协作事项。同事能看到引用的原文和版本。"
+        },
+        "skills": {
+          "title": "复用技能和插件",
+          "body": "同事把整理发布记录的方法做成技能。你选择安装到哪台电脑，Agent 就能在那里使用它。",
+          "prompt": "用团队的“撰写发布说明”技能，整理本周的三次发布。",
+          "alt": "团队推荐的周报和发布说明技能",
+          "hint": "搜索“发布说明”，打开技能详情。管理员可以把验证过的版本推荐给全队，成员按需安装。"
+        },
+        "artifact": {
+          "title": "分享工作成果",
+          "body": "让 Agent 把报告、演示稿或看板发布为页面。你选择分享给谁，以后还能回到原会话修改、对比版本。",
+          "prompt": "把这周的进展做成看板，再对比上周和本周的工单数。",
+          "alt": "包含发布和工单数据的团队周报",
+          "hint": "展开侧栏，查看是谁的 Agent 做出了这一版。从看板发起事项，同事就能看到对应的版本引用。"
+        },
+        "feedback": {
+          "title": "一起完善成果",
+          "body": "同事选中报告中的一句话，带着原文和版本问自己的 Agent。需要讨论时，让 Agent 起草回复，自己确认发送。",
+          "prompt": "对照这一版周报，帮我核对关闭的 41 个工单。",
+          "alt": "同事围绕周报的具体版本核对工单数、补充值班安排",
+          "hint": "Agent 起草的回复会等你确认。打开草稿、预览内容，再决定是否发送。"
+        }
+      },
+      "lede": "以一份周报为例：你让 Agent 整理本周进展，同事用自己的 Agent 核对数据、补充下周安排。",
+      "example": "试着问你的 Agent",
+      "play": "播放",
+      "pause": "暂停"
     },
     "govern": {
       "depth": "−200 m",
-      "label": "治理 · 预算、安全与权限",
-      "title": "让全队放心用 Agent",
-      "usageTitle": "预算花在哪，下一步怎么分配？",
-      "usageBody": "按成员和模型查看用量，对照预算判断哪里该增加投入、哪里需要收紧。团队、成员和模型提供商都可以分别设预算。",
-      "securityTitle": "Agent 怎么用才放心？",
-      "securityBody": "管理员选定团队可用的模型和默认资产。API 密钥加密保存在服务端，成员使用团队模型时无需共享密钥。",
-      "accessTitle": "谁能用，谁能管？",
-      "accessBody": "成员可以上传和安装资产，管理员负责团队默认、配置和成员管理。移除成员后，其下一次团队模型调用会被拒绝。",
-      "alt": "使用量：按成员和模型列出每次调用的 Token 与积分"
+      "label": "安全治理",
+      "title": "如何让团队\n安全、可控地使用 AI？",
+      "usageTitle": "查看用量，设置预算",
+      "usageBody": "按成员和模型查看用量，分别为团队、成员或模型提供商设置预算。",
+      "securityTitle": "集中管理模型和密钥",
+      "securityBody": "管理员把模型接入统一网关，供应商密钥加密保存在服务端，无需分发给成员。即使自建，外部模型供应商仍会收到调用请求。",
+      "accessTitle": "按成员权限查阅知识",
+      "accessBody": "Agent 只能查阅你有权查看的团队文档。移除成员后，系统会拒绝该成员的下一次团队模型调用。",
+      "confirmTitle": "由你决定分享和发送",
+      "confirmBody": "Agent 可以发布页面、起草协作请求和回复。页面分享给谁、请求和回复是否发送，由你确认。",
+      "preview": {
+        "title": "团队模型用量",
+        "sample": "示例 · 6 月",
+        "pro": "deepseek-v4-pro",
+        "flash": "deepseek-v4-flash",
+        "used": "本月已用 / 预算（积分）",
+        "remaining": "剩余积分",
+        "members": "成员用量 · 按模型拆分（积分）",
+        "lin": "林梅",
+        "chen": "陈博",
+        "wang": "王凯"
+      }
     },
     "assets": {
       "depth": "−1000 m",
-      "label": "深海 · 团队留下什么",
-      "title": "沉淀团队工作流资产",
-      "lede": "把市场调研、运营周报和访谈纪要整理成可复用的技能和插件。成员上传更新，团队成员可以选择使用哪个版本。管理员可以推荐版本，并按需回滚。",
-      "caption": "团队资产发布历史示例。",
-      "skill": "技能",
-      "plugin": "插件",
-      "approval": "由{reviewer}发布",
-      "workflows": {
-        "marketResearch": {
-          "name": "市场调研",
-          "reviewer": "李明"
-        },
-        "surveyExport": {
-          "name": "问卷数据导出",
-          "reviewer": "许然"
-        },
-        "operationsBrief": {
-          "name": "运营周报",
-          "reviewer": "李明"
-        },
-        "interviewNotes": {
-          "name": "访谈纪要",
-          "reviewer": "周宁"
-        },
-        "spreadsheetCleanup": {
-          "name": "表格数据清理",
-          "reviewer": "许然"
-        }
-      }
+      "label": "深海 · 开源生态",
+      "title": "为什么选择开源的\n团队 AI 工作空间？",
+      "lede": "继续按自己的习惯配置 DSH。加入团队，不必换掉已有的工具，也不必把工作空间交给指定的服务商。",
+      "connect": "已有团队？把 DSH 接入工作空间",
+      "tools": "保留个人配置，按需安装团队技能和插件",
+      "models": "按任务和预算选择模型，接入自己的服务",
+      "agents": "通过工具、CLI 或 MCP，让其他 Agent 接入团队",
+      "host": "在自己的服务器上运行开源社区版"
     },
     "pricing": {
       "depth": "−2000 m",
@@ -291,7 +322,6 @@
       "repo": "GitHub 源码",
       "guide": "自托管指南",
       "feature": "功能",
-      "pending": "按方案确认",
       "unavailable": "暂不提供",
       "sameAsCommunity": "同社区版",
       "comparison": {
@@ -316,7 +346,7 @@
           "open": "共享和同步团队模型、插件与技能"
         },
         "team-agent": {
-          "hosted": "随云端 DSH 向部分团队开放，可查阅资料、起草文档"
+          "hosted": "开通后可查阅团队资料、起草文档和发布页面。"
         },
         "connectors": {
           "hosted": "在使用团队预设的会话中连接 GitHub、Linear 等服务"
@@ -327,7 +357,7 @@
           "hosted": "同社区版，另支持 Teamwork 托管模型"
         },
         "cloud-dsh": {
-          "hosted": "在云端运行 DSH，关掉本地电脑也能继续工作。"
+          "hosted": "开通后在云电脑上运行任务，不依赖本地电脑。"
         },
         "operations": {
           "label": "部署与运维",
@@ -337,11 +367,14 @@
         },
         "payment": {
           "label": "付费模式",
-          "open": "无",
+          "open": "社区版免许可费，服务器与模型费用自理",
           "hosted": "托管模型按用量、云电脑按运行时长扣费，无订阅费或席位费",
           "enterprise": "联系咨询，按方案报价"
         }
-      }
+      },
+      "question": "如何开始使用 DSH\u00a0Teamwork？",
+      "pending": "按方案确认",
+      "intro": "想直接开始，可以使用托管服务创建团队。希望自己管理服务器和数据，可以部署开源社区版。"
     },
     "faq": {
       "depth": "−3000 m",
@@ -361,7 +394,15 @@
       },
       "security": {
         "question": "对话和 API 密钥会怎么处理？",
-        "answer": "会话留在你的 DSH 里。Teamwork 云端模型代理转发请求，不保存对话内容。API 密钥加密保存。"
+        "answer": "会话保留在 DSH 中。网关加密保存供应商密钥，将请求转发给你选择的模型提供商。自建协作服务时，外部模型仍会收到调用请求。"
+      },
+      "privacy": {
+        "question": "同事会看到我的个人会话吗？",
+        "answer": "分享页面不会分享你的 DSH 会话。同事按页面权限查看成果，团队管理员也可以通过链接打开页面。"
+      },
+      "send": {
+        "question": "Agent 会自动替我回复同事吗？",
+        "answer": "不会。Agent 可以帮你起草协作请求和回复，只有你确认后才会发送。"
       }
     },
     "final": {
@@ -370,7 +411,7 @@
       "title": "一个人用 Agent 走得快，\n让全队与 Agent 共创，可以走得更远。"
     },
     "topology": {
-      "label": "成员从桌面、终端和手机接入，管理员在网页上管理团队。DSH Teamwork 同步团队分享的工作流、管理预算和权限，并保留团队资源的版本。右侧分别展示模型提供商和云端 DSH。云端 DSH 目前向 Cloud 版的部分团队开放试用。",
+      "label": "管理员统一接入模型并管理权限，成员通过桌面、终端和手机协作。开通后可使用云端 DSH。",
       "people": {
         "desktop": {
           "who": "林晓 · 成员",
@@ -382,11 +423,11 @@
         },
         "phone": {
           "who": "王芳 · 成员",
-          "where": "在手机上远程控制"
+          "where": "在手机上跟进任务"
         },
         "admin": {
           "who": "李明 · 管理员",
-          "where": "在网页上推荐、管团队"
+          "where": "在网页上管理团队"
         }
       },
       "providers": {
@@ -401,15 +442,16 @@
       },
       "cloud": {
         "title": "云端 DSH",
-        "status": "Cloud 限量试用"
+        "status": "开通后可用"
       },
       "features": {
-        "everywhere": "桌面、网页、手机接入",
-        "collaborate": "分享、推荐、全队同步",
-        "govern": "管理预算、安全和权限",
-        "assets": "版本和经验留在团队"
+        "collaborate": "共享知识、技能和工作成果",
+        "everywhere": "在电脑、网页和手机上接续任务",
+        "govern": "统一管理模型、密钥和预算",
+        "assets": "自由扩展，也可私有部署"
       }
-    }
+    },
+    "intro": "依托 DSH 开源生态，让 AI\u00a0Agent 升级为团队<strong>自主可控的长期生产力</strong>。"
   },
   "account": {
     "title": "账号设置",
@@ -529,8 +571,8 @@
     "list": {
       "title": "我的团队",
       "members": "{count} 人",
-      "subtitle": "进入团队管理它的模型、插件和成员，或者再创建一个团队。",
-      "subtitleEmpty": "团队是共享 DSH 配置的地方：模型、插件、技能和预算都在这里。",
+      "subtitle": "进入团队 AI 工作空间，处理协作事项、查阅项目文档或继续 DSH 会话。",
+      "subtitleEmpty": "创建团队 AI 工作空间，共享知识、审阅成果，统一管理模型和预算。",
       "createAction": "创建团队",
       "joinAction": "用邀请加入",
       "cancel": "取消",
@@ -544,10 +586,10 @@
       "step2Title": "随处继续",
       "step2Body": "把浏览器或手机 App 和你的电脑配对。",
       "step3Title": "邀请成员加入",
-      "step3Body": "每个人都按同样的步骤接入自己的 DSH。"
+      "step3Body": "邀请同事共享一篇项目文档，或审阅你的第一份报告。"
     },
     "overview": {
-      "title": "{team} - 团队协作空间",
+      "title": "{team} - 团队 AI 工作空间",
       "descriptionTeam": "团队的待处理事项、近期用量，以及发布到每位成员 DSH 的资源。",
       "description": "从这里开始今天的工作。",
       "setup": "起步清单",
