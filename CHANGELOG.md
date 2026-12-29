@@ -13,6 +13,22 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing
 - **Refs:** `apps/web/src/public/devices.tsx`
 
+## 2026-12-29 — Show scheduled write scope and confirm resume
+
+- **What:** Display named task destinations and keep sensitive operations behind confirmation.
+- **Why:** Avoid repeated decisions for routine dashboard and knowledge updates.
+- **Breaking:** Existing task instructions can qualify for automatic writes. Review named destinations before rollout.
+- **Upgrade:** Rebuild web and update the DSH plugin.
+- **Refs:** `docs/tech/automation-tasks.md`
+
+## 2026-12-29 — Compact Teamwork reviews on web
+
+- **What:** Show the target and note first, with longer details available on demand.
+- **Why:** Keep confirmation actions within reach when reviewing long reports.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/tech/relay.md`
+
 ## 2026-12-29 — Show DSH 0.4.0-rc.1 on the homepage
 
 - **What:** Update the DSH version in both plugin installation hints.

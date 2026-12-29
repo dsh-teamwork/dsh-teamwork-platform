@@ -960,6 +960,15 @@ describe('the native-shaped Web session list', () => {
     expect(relay.answer).toHaveBeenLastCalledWith('computer', 's1', 'q#1', { kind: 'question', selected: ['a', 'b'], custom: 'Both today' });
     await click(form.querySelector<HTMLButtonElement>('button[type="button"]')!);
     expect(relay.answer).toHaveBeenLastCalledWith('computer', 's1', 'q#1', { kind: 'question', selected: [] });
+    await act(async () => receive({ type: 'pending', pending: { kind: 'question', id: 'tw', question: 'Update?', subject: 'Teamwork',
+      intent: 'approval', detail: 'Report\nRefresh totals\nLong change', options: [{ id: 'yes', action: 'approve', label: 'Allow once' }] } }));
+    await act(async () => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+    const details = container.querySelector('details')!;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain('Long change');
+    expect(container.textContent).toContain('Refresh totals');
+    await click([...container.querySelectorAll('button')].find(button => button.textContent === 'Allow once')!);
+    expect(relay.answer).toHaveBeenLastCalledWith('computer', 's1', 'tw', { kind: 'question', selected: ['yes'] });
     scroller.scrollTop = 100;
     await act(async () => scroller.dispatchEvent(new Event('scroll')));
     vi.mocked(scroller.scrollTo).mockClear();

@@ -6,6 +6,7 @@
  * runs them; nothing here is stored. A task runs only while the computer's DSH runs.
  */
 
+import { TaskWrites } from '@/components/task-writes';
 import { AlarmClock, ArrowLeft, Pause, Play, PencilLine, Plus, TriangleAlert, Zap } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Popover } from 'radix-ui';
@@ -272,7 +273,10 @@ function TaskDetail({ computerId, task, base, sessionsBase, sessions, note }: {
         </Button>
         {task.status !== 'ended' && (
           <>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act(() => client.updateTask(computerId, task, { active: task.status !== 'active' }))}>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={async () => {
+              if (task.status === 'paused' && !(await confirmAction(t('resumeConfirm') + ' ' + task.title, { action: t('resume') }))) return;
+              void act(() => client.updateTask(computerId, task, { active: task.status !== 'active' }));
+            }}>
               {task.status === 'active' ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
               {t(task.status === 'active' ? 'pause' : 'resume')}
             </Button>
@@ -488,6 +492,7 @@ function TaskForm({ computerId, sessions, task, back, initialSession = '', cance
             ]} />
         )}
       </fieldset>
+      <TaskWrites prompt={draft.prompt} />
       <p className="text-xs text-muted-foreground">{t('runsWhileOnline')}</p>
       {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
       <div className="flex gap-2">
@@ -595,7 +600,10 @@ function SessionTaskRow({ computerId, task, base, onOpen, actions = true }: { co
             <Zap className="size-4" aria-hidden />
           </button>
           <button type="button" className={icon} disabled={busy} title={t(task.status === 'active' ? 'pause' : 'resume')} aria-label={`${t(task.status === 'active' ? 'pause' : 'resume')}: ${task.title}`}
-            onClick={() => void act(() => client.updateTask(computerId, task, { active: task.status !== 'active' }))}>
+            onClick={async () => {
+              if (task.status === 'paused' && !(await confirmAction(t('resumeConfirm') + ' ' + task.title, { action: t('resume') }))) return;
+              void act(() => client.updateTask(computerId, task, { active: task.status !== 'active' }));
+            }}>
             {task.status === 'active' ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
           </button>
         </>
