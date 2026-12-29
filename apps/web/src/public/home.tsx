@@ -76,7 +76,7 @@ function Question({ title, id }: { title: string; id?: string }) {
 const PLUGIN = '@dsh-teamwork/dsh-teamwork';
 
 /** The newest DSH release the plugin is verified on; moves with the plugin's dsh-agent dev pin. */
-const DSH_VERSION = '0.3.0-rc.4';
+const DSH_VERSION = '0.4.0-rc.1';
 
 /**
  * DSH's own Plugins sidebar glyph, so the hint shows what the reader will click: `plugin-pinwheel-outline`

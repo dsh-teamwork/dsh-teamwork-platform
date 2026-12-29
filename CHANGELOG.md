@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Show DSH 0.4.0-rc.1 on the homepage
+
+- **What:** Update the DSH version in both plugin installation hints.
+- **Why:** Keep the hero and the lower installation section consistent.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `DSH_VERSION`
+
 ## 2026-12-29 — Give the sign-in page its own subtitle
 
 - **What:** Highlight shared knowledge, tools and teamwork on the sign-in page in both languages.
