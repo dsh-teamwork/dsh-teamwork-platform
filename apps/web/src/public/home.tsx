@@ -15,6 +15,7 @@ import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
 import { docPath, loadDoc, type Slug } from './docs';
 import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
+import { UsagePreview } from './usage-preview';
 import { Devices, StoreLinks } from './devices';
 import { Topology, workspaceSections } from './topology';
 import { SeaBed, SeaSurface, WhalePassage, WhalePod } from './sea';
@@ -101,21 +102,6 @@ function Copyable({ text, label }: { text: string; label: string }) {
       </button>
       <code className="min-w-0 overflow-x-auto whitespace-nowrap px-1.5 text-muted-foreground sm:px-0">{text}</code>
     </span>
-  );
-}
-
-/** A real screen of the product, in a plain window frame drawn from tokens (docs/design.md, "The landing page's first screen"). */
-function Shot({ src, alt, width, height, bar }: { src: string; alt: string; width: number; height: number; bar?: string }) {
-  return (
-    <div className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-xl">
-      <div aria-hidden="true" className="flex h-6 items-center gap-1.5 border-b bg-muted px-3">
-        <span className="size-2 rounded-full bg-border" />
-        <span className="size-2 rounded-full bg-border" />
-        <span className="size-2 rounded-full bg-border" />
-        {bar && <span className="ml-2 font-mono text-[11px] text-muted-foreground">{bar}</span>}
-      </div>
-      <img src={src} alt={alt} width={width} height={height} loading="lazy" className="block w-full" />
-    </div>
   );
 }
 
@@ -407,7 +393,7 @@ export function HomePage(props: HomeProps) {
               <p className="flex flex-wrap text-balance text-lg font-semibold text-brand sm:text-xl xl:text-2xl [&:lang(en)]:gap-x-1.5">
                 {(['models', 'data', 'work'] as const).map((key) => <span key={key}>{t(`promise.${key}`)}</span>)}
               </p>
-              <p className="tide-intro-lede max-w-lg whitespace-pre-line text-pretty text-lg leading-relaxed text-muted-foreground">
+              <p className="tide-intro-lede max-w-lg [&:lang(zh-CN)]:max-w-xl whitespace-pre-line text-pretty text-lg leading-relaxed text-muted-foreground">
                 {t.rich('intro', { phrase: (text) => <span className="whitespace-nowrap">{text}</span> })}
               </p>
               <div className="flex flex-wrap gap-3">
@@ -453,8 +439,17 @@ export function HomePage(props: HomeProps) {
                     <span className="mt-2 block text-pretty text-sm leading-relaxed text-muted-foreground">{step.body}</span>
                   </label>
                   <figure className="min-w-0 self-center lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:hidden lg:group-has-checked:block">
-                    <figcaption className="mb-4 flex items-start gap-3 text-pretty font-medium text-brand">
-                      <Bot aria-hidden className="size-5 shrink-0" /><span><span className="sr-only">{t('collaborate.example')}: </span>{step.prompt}</span>
+                    <figcaption className="mb-4 space-y-2 text-pretty">
+                      <span className="flex items-start gap-3 font-medium text-foreground">
+                        <Bot aria-hidden className="size-5 shrink-0" /><span><span className="sr-only">{t('collaborate.example')}: </span>{step.prompt}</span>
+                      </span>
+                      <span className="block text-sm text-muted-foreground">{step.hint}</span>
+                      {(key === 'artifact' || key === 'feedback') && (
+                        <button hidden type="button" data-demo={`/home/${key}-${tag}.gif`} aria-pressed="false" className="group/demo cursor-pointer rounded-full border bg-background/80 px-4 py-2 text-sm font-semibold hover:bg-background">
+                          <span className="group-aria-pressed/demo:hidden">▶ {t('collaborate.play')}</span>
+                          <span className="hidden group-aria-pressed/demo:inline">■ {t('collaborate.stop')}</span>
+                        </button>
+                      )}
                     </figcaption>
                     <a href={src} className="block cursor-zoom-in overflow-hidden rounded-xl border shadow-xl">
                       <img src={src} alt={step.alt} width={key === 'guide' ? 1600 : 1280} height={key === 'guide' ? 1000 : 825} loading="lazy" className="w-full" />
@@ -476,7 +471,7 @@ export function HomePage(props: HomeProps) {
           <Depth depth={t('govern.depth')} label={t('govern.label')} />
           <Question title={t('govern.title')} />
           <div className="mt-12 grid items-center gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-            <Shot src={`/docs-media/${locale}/budgets.webp`} alt={t('govern.alt')} width={1600} height={1000} />
+            <UsagePreview locale={locale} />
             <ul className="flex flex-col">
               {(['security', 'access', 'confirm', 'usage'] as const).map((item) => (
                 <li key={item} className="flex flex-col gap-1 border-t border-border py-5 last:border-b">
@@ -512,24 +507,87 @@ export function HomePage(props: HomeProps) {
           <Zone id="self-host">
             <Depth depth={t('pricing.depth')} label={t('pricing.label')} />
             <Question id="pricing-title" title={t('pricing.question')} />
-            <div className="my-10 grid gap-6 md:grid-cols-2">
-              {(['hosted', 'open'] as const).map((kind) => {
-                const hosted = kind === 'hosted';
-                const action = workspace ? start : { href: 'https://www.dshteamwork.com/', label: t('pricing.hostedTitle') };
-                return (
-                  <div key={kind} className="flex flex-col gap-4 rounded-xl border bg-background/50 p-5 sm:p-7">
-                    <h3 className="text-xl font-bold">{t(`pricing.${kind}Title`)}</h3>
-                    <p className="grow text-muted-foreground">{t(`pricing.${kind}Body`)}</p>
-                    <div className="flex flex-wrap items-center gap-4">
-                      <Button asChild><a href={hosted ? action.href : '/docs/self-hosting'}>{hosted ? action.label : t('pricing.guide')}</a></Button>
-                      {hosted ? <a className={installLink} href={workspace?.cloudLink?.href ?? 'https://www.dshteamwork.com/cloud'}>{workspace?.cloudLink?.label ?? t('pricing.title')}</a>
-                        : <a className={installLink} href={COMMUNITY_REPO}>{t('pricing.repo')}</a>}
-                    </div>
-                  </div>
-                );
-              })}
+            <p className={zoneLede}>{t('pricing.intro')}</p>
+            <div role="region" aria-labelledby="pricing-title" tabIndex={0} className="mt-10 overflow-x-auto rounded-xl border bg-background focus-visible:outline-2 focus-visible:outline-offset-4">
+              <table aria-labelledby="pricing-title" className="w-full min-w-[44rem] table-fixed border-collapse text-start text-sm">
+                <thead className="bg-foreground/5">
+                  <tr>
+                    <th scope="col" className="w-40 lg:w-[19%] px-4 py-5 text-start align-top">{t('pricing.feature')}</th>
+                    <th scope="col" aria-labelledby="pricing-open" className="w-[25%] px-4 py-5 text-start align-top">
+                      <span id="pricing-open" className="block text-base font-bold">{t('pricing.openTitle')}</span>
+                      <p className="mt-2 font-normal text-muted-foreground">{t('pricing.openBody')}</p>
+                    </th>
+                    <th scope="col" aria-labelledby="pricing-hosted" className="lg:w-[35%] px-4 py-5 text-start align-top">
+                      <span id="pricing-hosted" className="block text-base font-bold">{t('pricing.hostedTitle')}</span>
+                      <p className="mt-2 font-normal text-muted-foreground">{t('pricing.hostedBody')}</p>
+                    </th>
+                    <th scope="col" aria-labelledby="pricing-enterprise" className="w-[21%] px-4 py-5 text-start align-top">
+                      <span id="pricing-enterprise" className="block text-base font-bold">{t('pricing.enterpriseTitle')}</span>
+                      <p className="mt-2 font-normal text-muted-foreground">{t('pricing.enterpriseBody')}</p>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {groups.map(({ label, items }, index) => (
+                    <Fragment key={label}>
+                      <tr className="border-t">
+                        <th colSpan={3} className="bg-foreground/5 py-2 text-start text-xs font-semibold">
+                          <span className="sticky left-0 inline-block px-4 lg:static">{label}</span>
+                        </th>
+                        {index === 0 && <td rowSpan={features.length + groups.length} className="border-s px-4 py-3 align-middle text-muted-foreground">{t('pricing.pending')}</td>}
+                      </tr>
+                      {items.map(({ slug, Icon, title, href }) => {
+                        const row = comparison[slug];
+                        return (
+                          <tr key={slug} className="border-t">
+                            {pricingHeading(Icon, <a href={href} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">{'label' in row ? row.label : title}</a>)}
+                            <td className="px-4 py-3 align-top text-muted-foreground">{'open' in row ? row.open : t('pricing.unavailable')}</td>
+                            <td className="px-4 py-3 align-top text-muted-foreground">{'hosted' in row ? row.hosted : t('pricing.sameAsCommunity')}</td>
+                          </tr>
+                        );
+                      })}
+                    </Fragment>
+                  ))}
+                  {[comparison.operations, comparison.payment].map((row) => (
+                    <tr key={row.label} className={row === comparison.payment ? 'border-t bg-foreground/5' : 'border-t'}>
+                      {pricingHeading(row === comparison.payment ? CreditCard : Server, row.label)}
+                      {(['open', 'hosted', 'enterprise'] as const).map((edition) => (
+                        <td key={edition} className="px-4 py-3 align-top text-muted-foreground">{row[edition]}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t">
+                    <td />
+                    <td className="px-4 py-4">
+                      <div className="flex flex-wrap gap-2">
+                        <Button asChild size="sm">
+                          <a href={COMMUNITY_REPO}>{t('pricing.repo')}</a>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                          <a href="/docs/self-hosting">{t('pricing.guide')}</a>
+                        </Button>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      {workspace && <Button asChild size="sm"><a href={start.href}>{start.label}</a></Button>}
+                      <div className="mt-2">
+                        <Button asChild size="sm" variant="outline">
+                          <a href={workspace?.cloudLink?.href ?? 'https://www.dshteamwork.com/cloud'}>{workspace?.cloudLink?.label ?? t('pricing.hostedTitle')}</a>
+                        </Button>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <Button asChild size="sm" variant="outline">
+                        <a href="mailto:support@dshteamwork.com">{t('pricing.contact')}</a>
+                      </Button>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
-            <div className="min-w-0 space-y-4 border-t py-7">
+            <div className="min-w-0 space-y-4 pt-8">
               <h3 className="text-xl font-bold">{t('assets.connect')}</h3>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <Copyable text={PLUGIN} label={t('install.copy')} />
@@ -554,50 +612,6 @@ export function HomePage(props: HomeProps) {
                 })}
               </p>
             </div>
-            <details className="border-y">
-              <summary className="cursor-pointer py-5 font-semibold">{t('pricing.compare')}</summary>
-              <div role="region" aria-labelledby="pricing-title" tabIndex={0} className="mb-5 overflow-x-auto rounded-xl border bg-background">
-                <table aria-labelledby="pricing-title" className="w-full min-w-[44rem] table-fixed border-collapse text-start text-sm">
-                  <thead className="bg-foreground/5">
-                    <tr>
-                      <th scope="col" className="w-40 lg:w-[19%] px-4 py-5 text-start align-top">{t('pricing.feature')}</th>
-                      <th scope="col" className="px-4 py-5 text-start">{t('pricing.openTitle')}</th>
-                      <th scope="col" className="px-4 py-5 text-start">{t('pricing.hostedTitle')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {groups.map(({ label, items }) => (
-                      <Fragment key={label}>
-                        <tr className="border-t">
-                          <th colSpan={3} className="bg-foreground/5 py-2 text-start text-xs font-semibold">
-                            <span className="sticky left-0 inline-block px-4 lg:static">{label}</span>
-                          </th>
-                        </tr>
-                        {items.map(({ slug, Icon, title, href }) => {
-                          const row = comparison[slug];
-                          return (
-                            <tr key={slug} className="border-t">
-                              {pricingHeading(Icon, <a href={href} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">{'label' in row ? row.label : title}</a>)}
-                              <td className="px-4 py-3 align-top text-muted-foreground">{'open' in row ? row.open : t('pricing.unavailable')}</td>
-                              <td className="px-4 py-3 align-top text-muted-foreground">{'hosted' in row ? row.hosted : t('pricing.sameAsCommunity')}</td>
-                            </tr>
-                          );
-                        })}
-                      </Fragment>
-                    ))}
-                    {[comparison.operations, comparison.payment].map((row) => (
-                      <tr key={row.label} className={row === comparison.payment ? 'border-t bg-foreground/5' : 'border-t'}>
-                        {pricingHeading(row === comparison.payment ? CreditCard : Server, row.label)}
-                        {(['open', 'hosted'] as const).map((edition) => (
-                          <td key={edition} className="px-4 py-3 align-top text-muted-foreground">{row[edition]}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-            <p className="mt-6 text-sm text-muted-foreground">{t('pricing.enterpriseTitle')} · {t('pricing.enterpriseBody')} <a className="underline" href="mailto:support@dshteamwork.com">{t('pricing.contact')}</a></p>
           </Zone>
 
           <Zone id="faq">
@@ -627,6 +641,7 @@ export function HomePage(props: HomeProps) {
                 <span className="opacity-75">{t('final.label')}</span>
               </p>
               <h2 className={`${zoneTitle} whitespace-pre-line`}>{t('final.title')}</h2>
+              <p className="mt-5 max-w-lg text-pretty leading-relaxed text-muted-foreground sm:text-lg">{t('final.subtitle')}</p>
               <Button asChild size="lg" className="mt-8">
                 <a href={start.href}>{start.label}</a>
               </Button>

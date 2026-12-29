@@ -155,8 +155,8 @@ body:has(.tide-story) {
 .tide-story section > div:not([aria-hidden]) { position: relative; z-index: 2; }
 .tide-story section[id] { border-top: 0; }
 .tide-story #shift { background: linear-gradient(var(--shallows), var(--coast)); }
-.tide-story #everywhere { background: linear-gradient(var(--coast), var(--channel)); }
-.tide-story #collaborate { background: linear-gradient(var(--channel), var(--shelf)); }
+.tide-story #collaborate { background: linear-gradient(var(--coast), var(--channel)); }
+.tide-story #everywhere { background: linear-gradient(var(--channel), var(--shelf)); }
 .tide-story #govern { background: var(--shelf); }
 .tide-story #govern::after {
   content: '';

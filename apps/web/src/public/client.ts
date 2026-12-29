@@ -16,6 +16,29 @@ void startAnalytics();
 
 watchSystemTheme();
 
+// Fetch the animation only on request. Leave a zoomable still without JavaScript.
+for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-demo]')) {
+  const image = button.closest('figure')?.querySelector('img');
+  const demo = button.dataset.demo;
+  if (!image || !demo) continue;
+  const still = image.src;
+  const display = (playing: boolean) => {
+    image.src = playing ? demo : still;
+    button.setAttribute('aria-pressed', String(playing));
+  };
+  button.hidden = false;
+  button.addEventListener('click', () => display(button.getAttribute('aria-pressed') !== 'true'));
+  image.addEventListener('error', () => {
+    if (image.src !== still) {
+      display(false);
+      button.hidden = true;
+    }
+  });
+  button.closest('fieldset')?.addEventListener('change', () => {
+    if (image.src !== still) display(false);
+  });
+}
+
 // The language menu (src/public/controls.tsx): writes the choice (the `locale`
 // cookie, and the profile when signed in) and reloads, so the server picks the
 // page in that language. A refusal leaves the page as it is.

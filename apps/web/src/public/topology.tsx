@@ -1,4 +1,4 @@
-import { BookOpen, Bot, ChartColumn, Puzzle } from 'lucide-react';
+import { BookOpen, Bot, ChartColumn, Puzzle, ShieldCheck } from 'lucide-react';
 
 import type { Locale } from '@/lib/locale';
 import en from '@/messages/en.json';
@@ -17,7 +17,7 @@ export function Topology({ locale }: { locale: Locale }) {
       {(['before', 'after'] as const).map((side) => {
         const shared = side === 'after';
         return (
-          <div key={side} className="grid min-w-0 gap-4 md:row-span-5 md:grid-rows-subgrid">
+          <div key={side} className="grid min-w-0 gap-4 md:row-span-6 md:grid-rows-subgrid">
             <h3 className="text-balance text-center text-lg font-bold">{shared ? copy.shared : copy.solo}</h3>
             <div className="flex flex-col justify-center">
               <div className="grid grid-cols-3 gap-1.5 lg:gap-4">
@@ -53,7 +53,7 @@ export function Topology({ locale }: { locale: Locale }) {
                 </>
               )}
             </div>
-            {resources.map(([key, Icon]) => (
+            {([...resources, ['controls', ShieldCheck]] as const).map(([key, Icon]) => (
               <p key={key} className={`flex gap-3 border-t pt-3 text-pretty text-sm lg:text-base ${shared ? 'font-medium' : 'text-muted-foreground'}`}>
                 <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 lg:size-5" />{copy[side][key]}
               </p>

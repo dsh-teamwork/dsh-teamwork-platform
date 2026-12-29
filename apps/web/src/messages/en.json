@@ -183,7 +183,7 @@
       "artifactsHint": "Share reports and dashboards",
       "knowledgeHint": "Share docs with your team",
       "resourcesHint": "Models, plugins and skills",
-      "cloudDshHint": "Run cloud tasks · Limited trial",
+      "cloudDshHint": "Run tasks on a cloud computer once enabled",
       "agentHint": "Search and draft team docs",
       "connectorsHint": "Connect external tools",
       "plugin": "DSH plugin",
@@ -211,14 +211,13 @@
         "example": "Example prompt",
         "prompt": "Use this week’s project notes to draft our weekly report. List next week’s tasks and cite your sources."
       },
-      "trial": "Limited trial for hosted teams",
       "desktop": {
         "title": "Local DSH",
         "description": "Work on local projects and files from your desktop or terminal. Schedule your agent to gather the numbers every Friday."
       },
       "cloud": {
         "title": "Cloud DSH",
-        "description": "Run tasks in parallel on a cloud computer. Close your laptop and your report keeps running as long as the cloud computer stays on."
+        "description": "With Cloud DSH enabled, run tasks in parallel. Close your laptop and work continues while the cloud computer runs."
       },
       "console": {
         "title": "Web workspace",
@@ -242,29 +241,35 @@
           "title": "Share knowledge",
           "body": "Your agent can read team documents you have access to and cite its sources. The next writer doesn’t have to explain the metrics again.",
           "prompt": "Look up our weekly report guide. Which numbers do we need?",
-          "alt": "Weekly report guide in team knowledge"
+          "alt": "Weekly report guide in team knowledge",
+          "hint": "Keep one guide for counting merged PRs, releases and closed tickets every week."
         },
         "skills": {
           "title": "Reuse skills and plugins",
           "body": "A teammate packaged their release process as a skill. Install it on the computer where you want your agent to use it.",
           "prompt": "Use our Release notes skill to summarize this week’s three releases.",
-          "alt": "Recommended skills for weekly reports and release notes"
+          "alt": "Recommended skills for weekly reports and release notes",
+          "hint": "Find Release notes in team resources and install it in DSH. Reuse it next week."
         },
         "artifact": {
           "title": "Share results",
           "body": "Have your agent publish a report, deck or dashboard. Choose who can see it, return to the original chat to make changes and compare versions.",
-          "prompt": "Turn this week’s progress and next week’s plans into a dashboard.",
-          "alt": "Weekly dashboard with release and ticket counts"
+          "prompt": "Build a weekly dashboard and compare closed tickets with last week.",
+          "alt": "Weekly dashboard with release and ticket counts",
+          "hint": "Open the sidebar to see whose agent made this version. Start a Loop from the dashboard to include the version reference."
         },
         "feedback": {
           "title": "Build on each other’s work",
           "body": "Select text in a shared report to ask your agent about that version. It can draft a reply for you to check and send.",
           "prompt": "Check the 41 closed tickets against this version of the report.",
-          "alt": "Teammates checking a report version and the next on-call shift"
+          "alt": "Teammates checking a report version and the next on-call shift",
+          "hint": "Open the reply your agent drafted, preview it and decide whether to send it."
         }
       },
       "lede": "Follow a weekly report from the first draft to the next update, with each teammate using their own agent.",
-      "example": "Try asking your agent"
+      "example": "Try asking your agent",
+      "play": "Play walkthrough",
+      "stop": "Show still image"
     },
     "govern": {
       "depth": "−200 m",
@@ -276,9 +281,18 @@
       "securityBody": "Admins connect models through the gateway. Provider keys stay encrypted on the server, not on members’ devices. External providers still receive model requests when you self-host.",
       "accessTitle": "Keep knowledge access personal",
       "accessBody": "Your agent can only read team documents you can access. Removing a member blocks their next team model request.",
-      "alt": "Team budget settings and usage",
       "confirmTitle": "You decide what to share",
-      "confirmBody": "Your agent can publish pages and draft requests or replies. You choose the audience and confirm what gets sent."
+      "confirmBody": "Your agent can publish pages and draft requests or replies. You choose the audience and confirm what gets sent.",
+      "preview": {
+        "title": "Team model usage",
+        "sample": "Example · June",
+        "daily": "Monthly usage · points",
+        "budget": "Monthly team budget",
+        "points": "points",
+        "provider": "DeepSeek · Official API",
+        "chat": "DeepSeek Chat",
+        "reasoner": "DeepSeek Reasoner"
+      }
     },
     "assets": {
       "depth": "−1000 m",
@@ -296,9 +310,9 @@
       "label": "Editions and deployment",
       "title": "Plans and pricing",
       "openTitle": "Open-source Community Edition",
-      "openBody": "Deploy the community edition on your server, connect DSH using its address and invite teammates.",
+      "openBody": "Run the Apache-2.0 community edition on your own server.",
       "hostedTitle": "Teamwork Cloud",
-      "hostedBody": "Create a team, invite colleagues and connect your agents. No servers to manage.",
+      "hostedBody": "Use Teamwork without running your own server.",
       "enterpriseTitle": "Enterprise solutions",
       "enterpriseBody": "Talk to us about your deployment needs and availability.",
       "contact": "Contact us",
@@ -329,7 +343,7 @@
           "open": "Share and sync team models, plugins and skills"
         },
         "team-agent": {
-          "hosted": "Available to selected Cloud DSH teams to search knowledge and draft documents"
+          "hosted": "Once enabled, look up team documents, draft reports and publish pages."
         },
         "connectors": {
           "hosted": "Use GitHub, Linear and other services in sessions with a team preset"
@@ -340,21 +354,24 @@
           "hosted": "Same as Community, plus Teamwork-hosted models"
         },
         "cloud-dsh": {
-          "hosted": "Limited trial. Tasks continue while the cloud computer runs, even if your computer is off."
+          "hosted": "Once enabled, run tasks independently of your local computer."
         },
         "operations": {
           "label": "Deployment and operations",
           "open": "Deploy and maintain it yourself",
-          "hosted": "Run and maintained by Teamwork"
+          "hosted": "Run and maintained by Teamwork",
+          "enterprise": "Dedicated deployment and operations support"
         },
         "payment": {
           "label": "Payment model",
           "open": "No license fee. Pay your own hosting and model costs.",
-          "hosted": "Pay for hosted model usage and cloud computer runtime. No subscription or per-seat fee."
+          "hosted": "Pay for hosted model usage and cloud computer runtime. No subscription or per-seat fee.",
+          "enterprise": "Contact us for a quote"
         }
       },
       "question": "How do I get started with DSH Teamwork?",
-      "compare": "Compare features and costs"
+      "pending": "Confirm with us",
+      "intro": "Create a team on our hosted service, or run the open-source community edition on your own infrastructure."
     },
     "faq": {
       "depth": "−3000 m",
@@ -388,7 +405,8 @@
     "final": {
       "depth": "Seabed",
       "label": "Start",
-      "title": "From individual excellence to a stronger team."
+      "title": "From individual excellence to a stronger team.",
+      "subtitle": "Give your teammates a head start with the work you and your agent do today."
     },
     "topology": {
       "solo": "Working with AI on your own",
@@ -406,12 +424,14 @@
       "before": {
         "knowledge": "Explain the same business rules in every chat.",
         "skills": "Recreate a teammate’s workflow from scratch.",
-        "results": "Search old chats for the latest report."
+        "results": "Search old chats for the latest report.",
+        "controls": "Set up keys one by one and reconcile costs at month end."
       },
       "after": {
         "knowledge": "Ask your agent to look up and cite team documents.",
         "skills": "Install a teammate’s skill and use it with your agent.",
-        "results": "Ask your agent about the exact report version a teammate shared."
+        "results": "Ask your agent about the exact report version a teammate shared.",
+        "controls": "Connect models and set budgets centrally, without handing out provider keys."
       }
     },
     "promise": {
@@ -419,7 +439,7 @@
       "data": "Control your data.",
       "work": "Keep the work with your team."
     },
-    "intro": "Built on open-source DeepSeek Harness for people and their agents. Share knowledge, tools and results. Use our hosted service or self-host.",
+    "intro": "Built on open-source DeepSeek Harness for people and their agents. Ask your agent to use team knowledge and skills, then share the results. Use our hosted service or self-host.",
     "selfHost": "Self-host"
   },
   "account": {
