@@ -6,7 +6,7 @@
  *   this module does not know is left out rather than guessed at.
  * - A non-mutating miss comes back as a value (`{ id, code }`), not an error; `taskResult` turns it into the
  *   `RelayError` the screens word.
- * - A delivery lands in its session as a user message framed `[SCHEDULE REMINDER]` (or `… BATCH`); `remindersOf`
+ * - A delivery lands in its session as a user message framed `[SCHEDULE REMINDER]` (or `\u2026 BATCH`); `remindersOf`
  *   reads the instructions out of that framing. `[SCHEDULE CHANGE]` notices are for the agent, and read as nothing.
  * - A form on the web or the phone holds a `TaskDraft`; `taskInput` and `taskPatch` turn it into what DSH takes.
  */
@@ -367,18 +367,18 @@ export function sessionTasks(tasks: readonly AutomationTask[], sessionId: string
 
 /** Read-only disclosure. The executor independently checks delivery, target and current access. */
 export function taskWrites(prompt: string) {
-  const writes = prompt.split(/[\n。；;]/).map(line => line.trim()).filter(line => {
-    const action = line.replace(/^(?:请|please\s+)/i, '');
-    if (/^(?:新建私有页面|创建私有页面|create private page)$/i.test(action)) return true;
-    const parts = /^(.+?)[\s:：]+(\S+)$/.exec(action);
+  const writes = prompt.split(/[\n\u3002\uff1b;]/).map(line => line.trim()).filter(line => {
+    const action = line.replace(/^(?:\u8bf7|please\s+)/i, '');
+    if (/^(?:\u65b0\u5efa\u79c1\u6709\u9875\u9762|\u521b\u5efa\u79c1\u6709\u9875\u9762|create private page)$/i.test(action)) return true;
+    const parts = /^(.+?)[\s:\uff1a]+(\S+)$/.exec(action);
     if (!parts) return false;
     const verb = parts[1]!;
     const target = parts[2]!.replace(/^https?:\/\/[^/]+/, '');
-    if (/^(?:更新(?:知识库)?文档|update document)$/i.test(verb))
+    if (/^(?:\u66f4\u65b0(?:\u77e5\u8bc6\u5e93)?\u6587\u6863|update document)$/i.test(verb))
       return /^(?:document:|\/teams\/[\w-]+\/knowledge\/)?[\w-]{21}$/.test(target);
-    if (/^(?:新建文档到|创建文档到|create document in)$/i.test(verb))
+    if (/^(?:\u65b0\u5efa\u6587\u6863\u5230|\u521b\u5efa\u6587\u6863\u5230|create document in)$/i.test(verb))
       return /^(?:space:|\/teams\/[\w-]+\/knowledge\/spaces\/)?[\w-]{21}$/.test(target);
-    return /^(?:更新(?:看板|页面)(?:数据|内容)?|update (?:dashboard|page)(?: data| content)?|重命名页面|rename page)$/i.test(verb) &&
+    return /^(?:\u66f4\u65b0(?:\u770b\u677f|\u9875\u9762)(?:\u6570\u636e|\u5185\u5bb9)?|update (?:dashboard|page)(?: data| content)?|\u91cd\u547d\u540d\u9875\u9762|rename page)$/i.test(verb) &&
       /^(?:artifact:|\/teams\/[\w-]+\/artifacts\/)?[\w-]{21}$/.test(target);
   });
   return [...new Set(writes)].join('\n');
