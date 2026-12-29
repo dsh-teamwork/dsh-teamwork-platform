@@ -5,7 +5,7 @@
  * The question tool is not a step: its card asks the member directly.
  */
 
-import type { ConversationItem, QueuedPrompt, TodoItem, ToolStatus } from './types';
+import type { ConversationItem, Pending, QueuedPrompt, TodoItem, ToolStatus } from './types';
 
 export type Tool = Extract<ConversationItem, { kind: 'tool' }>;
 export type PromptRows = readonly { kind: string; text?: string; command?: string; id?: string; seq?: number }[];
@@ -313,4 +313,17 @@ export function stepLabel(name: string, translate: (key: typeof STEP_NAMES[keyof
   const mcp = /^mcp__([\w-]+?)__(.+)$/.exec(name);
   if (mcp) return `${mcp[1]} · ${mcp[2]!.replaceAll('_', ' ')}`;
   return /^[a-z]+(_[a-z0-9]+)+$/.test(name) ? name[0]!.toUpperCase() + name.slice(1).replaceAll('_', ' ') : name;
+}
+
+/** Keep the target and note visible even with older plugins that send the entire document. */
+export function teamworkReview(pending: Pending | null | undefined) {
+  if (!pending) return;
+  if (pending.kind === 'approval') {
+    if (pending.title !== 'teamwork_artifact' && pending.title !== 'teamwork_knowledge') return;
+  } else if (pending.intent !== 'approval' || pending.subject !== 'Teamwork' || pending.header || pending.progress ||
+    pending.options.some(option => option.description || option.action === 'always')) return;
+  const detail = pending.detail ?? '';
+  const first = detail.trim().split('\n', 2).join('\n').trim();
+  const summary = first.length > 220 ? first.slice(0, 219) + '…' : first;
+  return { summary, more: first.length > 220 || detail.trim() !== first };
 }

@@ -36,7 +36,7 @@ import {
   modelDetail,
   pinPrompt,
   RelayError,
-  bindSessionTeam,
+  teamworkReview, bindSessionTeam,
   sessionReads,
   recallPrompt, type PromptCursor, type PromptRows,
   rowsOf,
@@ -1192,6 +1192,15 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const turnAnchors = visibleAnchors(turns, items, new Set(shownRows.map(row => row.id)));
   if (reading?.target) turnAnchors.set(reading.target.id, reading.target.turn);
   const latestTurn = liveTurns.at(-1)?.turn;
+  const review = teamworkReview(state.pending);
+  const cardStyle = review ? 'flex flex-col gap-3 rounded-xl border border-t-[3px] border-t-signal bg-background p-4 shadow-sm [overflow-wrap:anywhere]' : 'flex flex-col gap-2 border-l-[3px] border-signal pl-3';
+  const reviewContent = review && state.pending && <>
+    {review.summary && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{review.summary}</p>}
+    {review.more && <details key={state.pending.id} className="rounded-lg bg-muted px-3 py-2 text-sm">
+      <summary className="cursor-pointer font-medium">{t('reviewDetails')}</summary>
+      <div className="mt-2 max-h-[32dvh] overflow-auto whitespace-pre-wrap">{state.pending.detail}</div>
+    </details>}
+  </>;
   const live = !reading && running && !state.pending && !state.closed && !liveTurns.at(-1)?.ended;
   const index = useTurnDirectory(relay, computerId, id, hasSnapshot && !unavailable && !state.closed, latestTurn);
   const total = index.total ? Math.max(index.total, latestTurn ?? 0) : relay.historyPage && state.earlier !== null ? latestTurn : undefined;
@@ -1583,11 +1592,12 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
               <p role="status" className="session-shimmer w-fit text-sm text-muted-foreground">{t('activity.analyzing')}</p>
             )}
             {state.pending?.kind === 'question' && (
-              <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">
+              <div className={cardStyle}>
                 {(state.pending.header || state.pending.progress) && <p className="text-sm text-muted-foreground">{[state.pending.header, state.pending.progress && `${state.pending.progress.current}/${state.pending.progress.total}`].filter(Boolean).join(' · ')}</p>}
                 {state.pending.subject && <p className="font-semibold">{state.pending.subject}</p>}
                 <p id="session-question" className="font-medium">{state.pending.question}</p>
-                {state.pending.detail && <div className="max-h-[45dvh] overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{state.pending.detail}</div>}
+                {reviewContent}
+                {!review && state.pending.detail && <div className="max-h-[45dvh] overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{state.pending.detail}</div>}
                 {!state.pending.intent ? <form key={state.pending.id} className="flex flex-col gap-2" onSubmit={(event) => {
                   event.preventDefault();
                   if (busy) return;
@@ -1612,17 +1622,18 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                   </div>
                 </form> : <div className="flex flex-wrap gap-2">
                   {state.pending.options.map((option) => (
-                    <Button key={option.id} size="sm" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', selected: [option.id] }))}>
-                      <span className="whitespace-normal text-start">{option.label}{option.description && <small className="block font-normal">{option.description}</small>}</span>
+                    <Button key={option.id} size="sm" variant={review && option.action === 'approve' ? 'default' : 'outline'} disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', selected: [option.id] }))}>
+                      <span className="whitespace-normal text-start">{review && option.action === 'reject' ? t('reviewCancel') : option.label}{option.description && <small className="block font-normal">{option.description}</small>}</span>
                     </Button>
                   ))}
                 </div>}
               </div>
             )}
             {state.pending?.kind === 'approval' && (
-              <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">
-                <p className="font-medium">{state.pending.title}</p>
-                {state.pending.detail && <pre className="overflow-x-auto text-xs whitespace-pre-wrap">{state.pending.detail}</pre>}
+              <div className={cardStyle}>
+                <p className="font-medium">{review ? 'Teamwork' : state.pending.title}</p>
+                {reviewContent}
+                {!review && state.pending.detail && <pre className="overflow-x-auto text-xs whitespace-pre-wrap">{state.pending.detail}</pre>}
                 <ApprovalActions callId={state.pending.callId} key={JSON.stringify([computerId, id, state.pending.id, state.pending.callId])} computerId={computerId} sessionId={id} busy={busy}
                   onAnswer={(approve, fullAccessOffer) => void act(async () => {
                     await relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve, fullAccessOffer });

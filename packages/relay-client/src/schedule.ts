@@ -364,3 +364,22 @@ export function sessionTasks(tasks: readonly AutomationTask[], sessionId: string
   }
   return { sending, started, active: sending.filter((task) => task.status === 'active').length };
 }
+
+/** Read-only disclosure. The executor independently checks delivery, target and current access. */
+export function taskWrites(prompt: string) {
+  const writes = prompt.split(/[\n。；;]/).map(line => line.trim()).filter(line => {
+    const action = line.replace(/^(?:请|please\s+)/i, '');
+    if (/^(?:新建私有页面|创建私有页面|create private page)$/i.test(action)) return true;
+    const parts = /^(.+?)[\s:：]+(\S+)$/.exec(action);
+    if (!parts) return false;
+    const verb = parts[1]!;
+    const target = parts[2]!.replace(/^https?:\/\/[^/]+/, '');
+    if (/^(?:更新(?:知识库)?文档|update document)$/i.test(verb))
+      return /^(?:document:|\/teams\/[\w-]+\/knowledge\/)?[\w-]{21}$/.test(target);
+    if (/^(?:新建文档到|创建文档到|create document in)$/i.test(verb))
+      return /^(?:space:|\/teams\/[\w-]+\/knowledge\/spaces\/)?[\w-]{21}$/.test(target);
+    return /^(?:更新(?:看板|页面)(?:数据|内容)?|update (?:dashboard|page)(?: data| content)?|重命名页面|rename page)$/i.test(verb) &&
+      /^(?:artifact:|\/teams\/[\w-]+\/artifacts\/)?[\w-]{21}$/.test(target);
+  });
+  return [...new Set(writes)].join('\n');
+}

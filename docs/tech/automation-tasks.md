@@ -134,3 +134,23 @@ five are the ones passed on; DSH's `list`, `view`, `deliveryLimits` and
 - Each screen was checked against a real DSH in the web console and in the
   phone app's development web build, and Cloud DSH's with its API faked;
   physical phones are still to be checked.
+
+## Default Teamwork write permissions
+
+Web and mobile show the same task instructions. The form lists recognized writes before save. This list is advisory. The executor checks the current member, team, task and destination. There is no persistent approval preference for an account, team, device or session.
+
+| Operation | Interactive session | Scheduled delivery |
+| --- | --- | --- |
+| Read | Current access | Current access |
+| Create a private page | Explicit request | Create private page |
+| Write a data record | Explicit data request for that page | Update page data: PAGE_ID |
+| Edit an owned page | Explicit ordinary private edit, confirm shared versions | Update page: PAGE_ID, including existing shared versions |
+| Create knowledge | Explicit creation in a named space | Create document in SPACE_ID |
+| Update knowledge | Explicit edit to a named document | Update document DOCUMENT_ID |
+| Change sharing, delete, archive, restore a version or decide a proposal | Confirm | No automatic approval |
+
+Replace placeholders with exact case-sensitive 21-character IDs. Use a separate line per operation. Same-team artifact, document and space URLs are also supported. A data grant excludes page files. A creation grant excludes edits to existing documents. Review settings, role checks and revision checks still apply. Pending proposals have not been published.
+
+The DSH plugin checks the current turn, a single delivery, its task history, destination session, message ID and the saved prompt. Paused tasks and unverifiable deliveries cannot use the automatic path. Existing tasks are evaluated under these rules too. An older plugin may still ask. Separate host restrictions remain effective.
+
+Saving in the task form commits the displayed instructions. Confirm resume and deletion, allow pause directly. Model-proposed task creation and changes require a decision except a pause alone. Scheduled turns cannot create further tasks. Complete independent work before asking. A pending decision can block a turn until a member acts.
