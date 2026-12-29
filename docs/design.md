@@ -501,8 +501,9 @@ name everywhere the action appears.
   on hover or focus. Stack the diagram on phones and respect reduced motion.
 - **Real screens live in the sections below, never in the first screen.**
   Collaboration pairs four example requests with product captures from
-  `apps/web/public/home/`. A radio group switches the large preview on desktop;
-  smaller screens show all examples in order. Each walkthrough plays on request with a localized caption and focus frame per action. Distinguish where agents run
+  `apps/web/public/home/`. One radio group switches the preview at every width.
+  Full-frame walkthroughs loop in view with localized cues and a pause control.
+  Reduced motion requires explicit playback. Distinguish where agents run
   (local or cloud) from how people reach them (web and mobile). State when cloud access must be enabled.
   Show budget remaining and split example point usage by member and model.
   Link the ecosystem to guides. Keep the full comparison and quotes visible

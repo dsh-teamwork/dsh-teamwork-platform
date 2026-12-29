@@ -16,27 +16,48 @@ void startAnalytics();
 
 watchSystemTheme();
 
-// Fetch the animation only on request. Leave a zoomable still without JavaScript.
+// Only load the visible walkthrough. A deliberate pause survives scrolling and tab changes.
 for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-demo]')) {
-  const image = button.closest('figure')?.querySelector('img');
-  const demo = button.dataset.demo;
-  if (!image || !demo) continue;
-  const still = image.src;
-  const display = (playing: boolean) => {
-    image.src = playing ? demo : still;
-    button.setAttribute('aria-pressed', String(playing));
+  const video = button.closest('figure')?.querySelector('video');
+  const src = video?.dataset.src;
+  if (!video || !src) continue;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let visible = false;
+  let enabled = !motion.matches;
+  const update = () => {
+    if (!visible || !enabled || document.hidden) {
+      video.pause();
+      return;
+    }
+    if (!video.src) video.src = src;
+    video.muted = true;
+    // Browsers may block autoplay. The play button remains available.
+    void video.play().catch(() => button.removeAttribute('data-playing'));
   };
+  video.addEventListener('play', () => button.setAttribute('data-playing', ''));
+  video.addEventListener('pause', () => button.removeAttribute('data-playing'));
+  video.addEventListener('error', () => {
+    button.hidden = true;
+    video.removeAttribute('src');
+    video.load();
+    enabled = false;
+  });
   button.hidden = false;
-  button.addEventListener('click', () => display(button.getAttribute('aria-pressed') !== 'true'));
-  image.addEventListener('error', () => {
-    if (image.src !== still) {
-      display(false);
-      button.hidden = true;
+  button.addEventListener('click', () => {
+    enabled = video.paused;
+    update();
+  });
+  motion.addEventListener('change', () => {
+    if (motion.matches) {
+      enabled = false;
+      update();
     }
   });
-  button.closest('fieldset')?.addEventListener('change', () => {
-    if (image.src !== still) display(false);
-  });
+  document.addEventListener('visibilitychange', update);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    update();
+  }).observe(video);
 }
 
 // The language menu (src/public/controls.tsx): writes the choice (the `locale`

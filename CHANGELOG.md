@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Loop full-frame collaboration demos in a compact layout
+
+- **What:** Replace zooming GIFs with silent, pausable full-screen captures in one responsive scene selector.
+- **Why:** Keep the whole interface visible and avoid scrolling past four separate walkthroughs on phones.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`
+
 ## 2026-12-29 — Turn the team overview into a visual table of contents
 
 - **What:** Pair the overview question and three numbered points on collaboration, administration and mobile follow-up with the interactive DSH diagram on the right, stacking them on smaller screens.

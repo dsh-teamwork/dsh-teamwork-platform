@@ -268,8 +268,8 @@
       },
       "lede": "以一份周报为例：你让 Agent 整理本周进展，同事用自己的 Agent 核对数据、补充下周安排。",
       "example": "试着问你的 Agent",
-      "play": "播放操作演示",
-      "stop": "返回截图"
+      "play": "播放",
+      "pause": "暂停"
     },
     "govern": {
       "depth": "−200 m",

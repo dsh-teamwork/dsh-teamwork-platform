@@ -268,8 +268,8 @@
       },
       "lede": "Follow a weekly report from the first draft to the next update, with each teammate using their own agent.",
       "example": "Try asking your agent",
-      "play": "Play walkthrough",
-      "stop": "Show still image"
+      "play": "Play",
+      "pause": "Pause"
     },
     "govern": {
       "depth": "−200 m",

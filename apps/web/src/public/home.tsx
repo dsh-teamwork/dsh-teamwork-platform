@@ -53,7 +53,7 @@ function Depth({ depth, label }: { depth: string; label: string }) {
 function Zone({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <section id={id} className="scroll-mt-4 border-t first:border-t-0">
-      <div className="mx-auto max-w-7xl px-6 py-20 sm:py-28">{children}</div>
+      <div className={`mx-auto max-w-7xl px-6 ${id === 'collaborate' ? 'py-12 sm:py-16 lg:[&>h2]:max-w-none' : 'py-20 sm:py-28'}`}>{children}</div>
     </section>
   );
 }
@@ -441,32 +441,33 @@ export function HomePage(props: HomeProps) {
         <Zone id="collaborate">
           <Depth depth={t('collaborate.depth')} label={t('collaborate.label')} />
           <Question title={t('collaborate.title')} />
-          <p className={zoneLede}>{t('collaborate.lede')}</p>
-          <fieldset className="relative mt-10 min-w-0 lg:grid lg:grid-cols-[35%_minmax(0,1fr)] lg:gap-x-10">
+          <p className="mt-3 text-pretty text-muted-foreground">{t('collaborate.lede')}</p>
+          <fieldset className="mt-6 grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-[35%_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-0">
             <legend className="sr-only">{t('collaborate.title')}</legend>
             {(['guide', 'skills', 'artifact', 'feedback'] as const).map((key, index) => {
               const step = messages.home.collaborate.steps[key];
               const src = `/home/weekly-${key}-${tag}.webp`;
               return (
-                <div key={key} className="group mb-10 min-w-0 lg:contents">
-                  <label className="block border-t py-4 lg:col-start-1 lg:cursor-pointer lg:border-s-2 lg:border-t-0 lg:px-5 lg:hover:bg-background/40 lg:has-checked:border-brand lg:has-checked:bg-background/70 lg:has-focus-visible:ring-2">
-                    <input className="max-lg:hidden lg:sr-only" type="radio" name="example" defaultChecked={key === 'artifact'} />
-                    <span className="flex items-center gap-3 text-lg font-bold"><span className="font-mono text-sm text-muted-foreground">0{index + 1}</span>{step.title}</span>
-                    <span className="mt-2 block text-pretty text-sm leading-relaxed text-muted-foreground">{step.body}</span>
+                <div key={key} className="group contents">
+                  <label className="flex cursor-pointer flex-col justify-center rounded-lg border px-2 py-2 hover:bg-background/40 has-checked:border-brand has-checked:bg-background/70 has-focus-visible:ring-2 lg:col-start-1 lg:rounded-none lg:border-0 lg:border-s-2 lg:px-4 lg:py-3">
+                    <input className="sr-only" type="radio" name="example" defaultChecked={key === 'artifact'} />
+                    <span className="flex items-center gap-1.5 text-sm font-bold lg:gap-3 lg:text-lg"><span className="font-mono text-xs text-muted-foreground lg:text-sm">0{index + 1}</span>{step.title}</span>
+                    <span className="mt-1 hidden text-pretty text-sm leading-relaxed text-muted-foreground lg:block">{step.body}</span>
                   </label>
-                  <figure className="min-w-0 self-center lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:hidden lg:group-has-checked:block">
-                    <figcaption className="mb-4 space-y-2 text-pretty">
-                      <span className="flex items-start gap-3 font-medium text-foreground">
+                  <figure className="col-span-full row-start-3 hidden min-w-0 self-center group-has-checked:block lg:col-span-1 lg:col-start-2 lg:row-span-4 lg:row-start-1">
+                    <figcaption className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+                      <span className="mt-2 w-full text-muted-foreground lg:hidden">{step.body}</span>
+                      <span className="flex flex-1 items-start gap-2 text-pretty font-medium">
                         <Bot aria-hidden className="size-5 shrink-0" /><span><span className="sr-only">{t('collaborate.example')}: </span>{step.prompt}</span>
                       </span>
-                      <span className="block text-sm text-muted-foreground">{step.hint}</span>
-                      <button hidden type="button" data-demo={`/home/${key}-${tag}.gif`} aria-pressed="false" className="group/demo cursor-pointer rounded-full border bg-background/80 px-4 py-2 text-sm font-semibold hover:bg-background">
-                        <span className="group-aria-pressed/demo:hidden">▶ {t('collaborate.play')}</span>
-                        <span className="hidden group-aria-pressed/demo:inline">■ {t('collaborate.stop')}</span>
+                      <button hidden type="button" data-demo className="group/demo cursor-pointer rounded-full border bg-background/80 px-3 py-1.5 text-xs font-semibold hover:bg-background">
+                        <span className="group-data-playing/demo:hidden">▶ {t('collaborate.play')}</span>
+                        <span className="hidden group-data-playing/demo:inline">Ⅱ {t('collaborate.pause')}</span>
                       </button>
                     </figcaption>
-                    <a href={src} className="block cursor-zoom-in overflow-hidden rounded-xl border shadow-xl">
-                      <img src={src} alt={step.alt} width={key === 'guide' ? 1600 : 1280} height={key === 'guide' ? 1000 : 825} loading="lazy" className="w-full" />
+                    <a href={src} className="block overflow-hidden rounded-xl border bg-background shadow-sm">
+                      <video muted loop playsInline preload="none" poster={src} data-src={`/home/${key}-${tag}.mp4`} aria-label={step.alt} className="aspect-[1280/826] w-full object-contain" />
+                      <span className="sr-only">{step.hint}</span>
                     </a>
                   </figure>
                 </div>
