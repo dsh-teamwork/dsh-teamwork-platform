@@ -435,12 +435,7 @@
         "controls": "Connect models and set budgets centrally, without handing out provider keys."
       }
     },
-    "promise": {
-      "models": "Choose your models.",
-      "data": "Control your data.",
-      "work": "Keep the work with your team."
-    },
-    "intro": "Make your AI investment count beyond one person’s time savings. When one teammate finds a better way to work, everyone can use it.",
+    "intro": "Built on open-source DeepSeek Harness, Teamwork lets your whole team build on what you and your agent create.",
     "selfHost": "Self-host"
   },
   "account": {

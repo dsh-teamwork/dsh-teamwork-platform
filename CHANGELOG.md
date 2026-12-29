@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Restore quick plugin setup in the hero
+
+- **What:** Pair a single DSH value statement with plugin copying, compatibility guidance and the configured community link.
+- **Why:** Let DSH users connect without scrolling to the comparison table.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`
+
 ## 2026-12-29 — Show how teams reuse AI work and track spending
 
 - **What:** Reframe the homepage around shared returns, annotate all four walkthroughs, show usage by member and model and restore the two-line closing headline.

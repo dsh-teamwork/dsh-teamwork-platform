@@ -346,6 +346,29 @@ export function HomePage(props: HomeProps) {
   const tc = createTranslator({ locale, messages, namespace: 'common' });
   const tag = locale === 'zh-CN' ? 'zh' : 'en';
 
+  const pluginLinks = (
+    <>
+      <Copyable text={PLUGIN} label={t('install.copy')} />
+      {workspace?.community && (
+        <Community community={workspace.community} className={`${installLink} gap-1.5`} />
+      )}
+    </>
+  );
+  const compatibility = (
+    <p className="text-sm text-muted-foreground">
+      <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-success align-middle" />
+      {t.rich('install.hint', {
+        version: DSH_VERSION,
+        menu: (chunks) => (
+          <span className="inline-flex items-center gap-1 whitespace-nowrap align-bottom text-foreground">
+            <DshPluginsIcon />
+            {chunks}
+          </span>
+        ),
+      })}
+    </p>
+  );
+
   const origin = SITE_ORIGIN;
   const groups = coreFeatures(locale);
   const features = groups.flatMap(({ items }) => items);
@@ -390,15 +413,16 @@ export function HomePage(props: HomeProps) {
           <div className="tide-intro-copy mx-auto w-full max-w-7xl px-6">
             <div className="flex w-full min-w-0 max-w-xl flex-col gap-5">
               <h1 className="tide-title text-balance whitespace-pre-line [word-break:keep-all]">{t('title')}</h1>
-              <p className="flex flex-wrap text-balance text-lg font-semibold text-brand sm:text-xl xl:text-2xl [&:lang(en)]:gap-x-1.5">
-                {(['models', 'data', 'work'] as const).map((key) => <span key={key}>{t(`promise.${key}`)}</span>)}
-              </p>
-              <p className="tide-intro-lede max-w-lg [&:lang(zh-CN)]:max-w-xl whitespace-pre-line text-pretty text-lg leading-relaxed text-muted-foreground">
-                {t.rich('intro', { phrase: (text) => <span className="whitespace-nowrap">{text}</span> })}
+              <p className="tide-intro-lede text-balance text-lg font-medium leading-relaxed text-brand sm:text-xl">
+                {t('intro')}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button asChild size="lg"><a href={start.href}>{start.label}</a></Button>
                 <Button asChild size="lg" variant="outline"><a href="/docs/self-hosting">{t('selfHost')}</a></Button>
+              </div>
+              <div className="space-y-2 [&_span:has(>code)]:bg-background/60">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{pluginLinks}</div>
+                {compatibility}
               </div>
             </div>
           </div>
@@ -588,27 +612,13 @@ export function HomePage(props: HomeProps) {
             <div className="min-w-0 space-y-4 pt-8">
               <h3 className="text-xl font-bold">{t('assets.connect')}</h3>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Copyable text={PLUGIN} label={t('install.copy')} />
-                {workspace?.community && (
-                  <Community community={workspace.community} className={`${installLink} gap-1.5`} />
-                )}
+                {pluginLinks}
                 <a href="/docs/install" target="_blank" rel="noopener" className={`${installLink} gap-1`}>
                   {t('install.more')}
                   <ExternalLink aria-hidden="true" className="size-3.5" />
                 </a>
               </div>
-              <p className="text-sm text-muted-foreground">
-                <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-success align-middle" />
-                {t.rich('install.hint', {
-                  version: DSH_VERSION,
-                  menu: (chunks) => (
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap align-bottom text-foreground">
-                      <DshPluginsIcon />
-                      {chunks}
-                    </span>
-                  ),
-                })}
-              </p>
+              {compatibility}
             </div>
           </Zone>
 

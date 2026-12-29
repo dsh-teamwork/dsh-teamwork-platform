@@ -435,12 +435,7 @@
         "controls": "团队统一接入模型、设置预算，不必把密钥发给每个人。"
       }
     },
-    "promise": {
-      "models": "模型自己选，",
-      "data": "数据自己管，",
-      "work": "成果留给团队。"
-    },
-    "intro": "让团队的 AI 投入不只为一个人省时间。\n<phrase>一个人摸索出的好方法，</phrase><phrase>全队都能用，不必从头再来。</phrase>",
+    "intro": "依托 DSH 开源生态，让全队复用你和 Agent 的工作成果。",
     "selfHost": "开源自建"
   },
   "account": {
