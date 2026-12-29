@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileReference, isThinking, recallPrompt, rowsOf, toolKey, touchedFiles } from '../conversation';
+import { fileReference, isThinking, recallPrompt, rowsOf, teamworkReview, toolKey, touchedFiles } from '../conversation';
 import type { ConversationItem } from '../types';
 
 const tool = (id: string, name: string, status: 'running' | 'done' | 'failed' | 'denied' = 'done'): ConversationItem => ({ kind: 'tool', id, name, summary: '', status });
@@ -103,4 +103,12 @@ describe('fileReference', () => {
       'foo', 'a=b.ts', '--flag', '$HOME/x', '~/x.md', 'src/', '', 'TODO.', 'e.g.', 'a.ts, b.ts'])
       expect(fileReference(text)).toBeNull();
   });
+});
+
+it('folds long Teamwork updates without hiding unrelated host approvals', () => {
+  const card = { kind: 'approval' as const, id: 'a', title: 'teamwork_artifact', detail: 'Publish?\nDashboard\nindex.html' };
+  expect(teamworkReview(card)).toEqual({ summary: 'Publish?\nDashboard', more: true });
+  expect(teamworkReview({ ...card, detail: 'Update data?' })?.more).toBe(false);
+  expect(teamworkReview({ ...card, detail: 'x'.repeat(5000) })?.summary).toHaveLength(220);
+  expect(teamworkReview({ ...card, title: 'shell' })).toBeUndefined();
 });

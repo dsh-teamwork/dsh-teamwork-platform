@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { bridgeValue, createDshSessions, type DshLink } from '../dsh-sessions';
 import { eventsOf } from '../dsh';
-import { draftReady, draftTiming, sessionTasks, localDateTime, localInstant, remindersOf, taskDraft, taskInput, taskOf, taskPatch, tasksOf } from '../schedule';
+import { draftReady, draftTiming, sessionTasks, localDateTime, localInstant, remindersOf, taskDraft, taskInput, taskOf, taskWrites, taskPatch, tasksOf } from '../schedule';
 import { RelayError } from '../types';
 
 const cron = {
@@ -197,4 +197,15 @@ describe('a session\'s automation tasks', () => {
     expect(mine.started.map((each) => each.id)).toEqual(['fresh']);
     expect(sessionTasks(tasks, 's3', [])).toEqual({ sending: [], started: [], active: 0 });
   });
+});
+
+it('discloses each requested write without promoting read links or negated actions', () => {
+  const id = 'ABCdef0123456789_-XYZ';
+  const doc = '\u66f4\u65b0\u6587\u6863 https://example.org/teams/t/knowledge/' + id;
+  const data = 'Update page data: ' + id;
+  expect(taskWrites([doc, data, doc, 'Read document ' + id].join('\n'))).toBe(doc + '\n' + data);
+  expect(taskWrites('\u66f4\u65b0\u6587\u6863 artifact:' + id)).toBe('');
+  expect(taskWrites('Do not update page ' + id)).toBe('');
+  expect(taskWrites('\u66f4\u65b0\u9875\u9762\u6570\u636e\uff1a' + id + 'x')).toBe('');
+  expect(taskWrites('Create private page')).toBe('Create private page');
 });
