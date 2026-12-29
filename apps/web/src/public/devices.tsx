@@ -1,32 +1,20 @@
-import { ArrowUpRight, Bot, Cloud, ExternalLink, Laptop, PanelsTopLeft, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowUpRight, Cloud, ExternalLink, Laptop, PanelsTopLeft, ShieldCheck, Smartphone } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import type { Locale } from '@/lib/locale';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { docPath } from './docs';
 
-export function Devices({ locale }: { locale: Locale }) {
+export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string }) {
   const copy = (locale === 'zh-CN' ? zhCN : en).home.everywhere;
-  const web = `/docs-media/${locale}/my-dsh-new-session.webp`;
-  const phone = `/home/phone-${locale === 'zh-CN' ? 'zh' : 'en'}.webp`;
+  const language = locale === 'zh-CN' ? 'zh' : 'en';
+  const web = `/home/session-web-${language}.webp`;
+  const phone = `/home/phone-${language}.webp`;
 
   return (
     <>
-      <div className="mt-8 grid items-center gap-6 rounded-2xl bg-brand/5 p-5 sm:p-7 lg:grid-cols-2 lg:gap-12">
-        <div>
-          <h3 className="text-xl font-bold">
-            <a href={docPath('team-agent')} className="hover:underline">
-              <Bot aria-hidden className="me-2 inline size-6" />{copy.assistant.title}<ArrowUpRight aria-hidden className="ms-1 inline size-4" />
-            </a>
-          </h3>
-          <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">{copy.assistant.description}</p>
-        </div>
-        <figure className="rounded-2xl rounded-br-sm border bg-card p-5 text-card-foreground shadow-sm">
-          <figcaption className="mb-2 text-xs font-semibold text-muted-foreground">{copy.assistant.example}</figcaption>
-          <blockquote className="text-pretty leading-relaxed">{copy.assistant.prompt}</blockquote>
-        </figure>
-      </div>
       <div className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-2">
         {([['desktop', Laptop], ['cloud', Cloud], ['console', PanelsTopLeft], ['phone', Smartphone]] as const).map(([key, Icon]) => (
           <div key={key} className="flex min-w-0 flex-col gap-3 border-t pt-5">
@@ -35,23 +23,26 @@ export function Devices({ locale }: { locale: Locale }) {
               {key === 'cloud' ? (
                 <a href={docPath('cloud-dsh')} className="hover:underline">{copy.cloud.title}<ArrowUpRight aria-hidden className="ms-1 inline size-4" /></a>
               ) : copy[key].title}
+              {key === 'console' && (
+                <Button asChild size="sm" className="ms-auto">
+                  <a href={teamHref}>{copy.console.enter}<ArrowUpRight aria-hidden /></a>
+                </Button>
+              )}
             </h3>
             <p className="grow text-pretty leading-relaxed text-muted-foreground">{copy[key].description}</p>
-            {key === 'console' && (
-              <a href={web} className="relative block h-52 cursor-zoom-in overflow-hidden rounded-xl border bg-white lg:h-64">
-                <img src={web} alt={copy.console.alt} width={1600} height={1000} loading="lazy" className="absolute top-1/2 right-0 w-[165%] max-w-none -translate-y-[45%]" />
-              </a>
-            )}
-            {key === 'phone' && (
-              <div className="flex flex-col items-center justify-center gap-4 overflow-hidden rounded-xl border bg-muted px-3 py-4 lg:h-64 lg:flex-row lg:gap-5 lg:pb-0">
-                <a href={phone} className="h-52 w-[min(78%,13rem)] cursor-zoom-in overflow-hidden lg:h-full lg:w-52 lg:self-start rounded-t-[2rem] border-[5px] border-b-0 border-foreground bg-white pt-2">
-                  <img src={phone} alt={copy.phone.alt} width={560} height={953} loading="lazy" className="block w-full" />
-                </a>
-                <StoreLinks label={copy.phone.platformsLabel} />
-              </div>
-            )}
           </div>
         ))}
+      </div>
+      <div className="mt-5 flex flex-col items-center gap-6 rounded-2xl border bg-muted p-4 sm:p-6 lg:flex-row lg:gap-10 lg:pe-10">
+        <div className="flex w-full min-w-0 items-center gap-[2%]">
+          <a href={web} className="w-[78%] cursor-zoom-in overflow-hidden rounded-lg border bg-white shadow-sm">
+            <img src={web} alt={copy.console.alt} width={1966} height={1000} loading="lazy" className="w-full" />
+          </a>
+          <a href={phone} className="w-1/5 cursor-zoom-in overflow-hidden rounded-[2vw] border-2 border-slate-900 bg-white py-1 shadow-md sm:rounded-3xl sm:border-4">
+            <img src={phone} alt={copy.phone.alt} width={780} height={1688} loading="lazy" className="w-full" />
+          </a>
+        </div>
+        <StoreLinks label={copy.phone.platformsLabel} />
       </div>
       <p className="mt-6 flex items-start gap-2 text-pretty text-sm text-muted-foreground">
         <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />{copy.pairing}
@@ -63,7 +54,7 @@ export function Devices({ locale }: { locale: Locale }) {
 export function StoreLinks({ label, iconsOnly = false }: { label: string; iconsOnly?: boolean }) {
   const link = `inline-flex items-center justify-center rounded-md font-medium text-muted-foreground hover:text-foreground focus-visible:text-foreground ${iconsOnly ? 'relative z-10 size-10 lg:size-8 [&_svg]:size-5' : 'flex-col gap-2 hover:text-brand hover:underline'}`;
   return (
-    <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : 'flex gap-3 text-sm xl:gap-5'}>
+    <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : 'flex shrink-0 gap-3 text-sm xl:gap-5'}>
       <a href="https://apps.apple.com/app/id6836742245" title="iOS · App Store" target="_blank" rel="noopener noreferrer" className={link}>
         {!iconsOnly && <img src="/home/ios.svg" alt="" width={112} height={112} loading="lazy" className="size-28 rounded-md xl:size-32" />}
         <span className="inline-flex items-center gap-1.5">

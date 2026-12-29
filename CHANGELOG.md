@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Bring web and mobile together on the homepage
+
+- **What:** Show one session across devices beside team and app links, clarify local DSH setup and shorten the FAQ and deployment section.
+- **Why:** Make it easier to choose where to continue working.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/devices.tsx`
+
 ## 2026-12-29 — Show DSH 0.4.0-rc.1 on the homepage
 
 - **What:** Update the DSH version in both plugin installation hints.
