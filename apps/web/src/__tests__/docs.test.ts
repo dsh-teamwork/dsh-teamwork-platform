@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { createServer } from 'vite';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DOC_PAGES, SLUGS, anchor, loadDoc, parseDoc } from '@/public/docs';
 
@@ -96,6 +96,12 @@ describe('the published documentation', () => {
       expect(html).toContain('%APP_URL%');
       expect(html).not.toContain('/src/main.tsx');
       expect((await fetch(`${origin}/__pages/pricing.en.html`)).status).toBe(404);
+      // A browser refresh must render again even without a watcher event.
+      let revision = 0;
+      vi.spyOn(server, 'ssrLoadModule').mockResolvedValue({ renderPages: () => ({ 'home.en.html': `revision ${++revision}` }) });
+      const refresh = async () => (await fetch(`${origin}/__pages/home.en.html`)).text();
+      expect(await refresh()).toBe('revision 1');
+      expect(await refresh()).toBe('revision 2');
     } finally {
       await server.close();
     }

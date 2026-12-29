@@ -4,7 +4,7 @@
 // which page answers a path: GET /__pages lists the file names, and
 // GET /__pages/{name} is one page. A web app's own src/public/render.tsx is
 // the renderer, src/globals.css its stylesheet and src/public/client.ts its
-// script, as at build. Rendered pages are kept until a source file changes.
+// script, as at build. Render each request without relying on file events.
 import { readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,14 +32,10 @@ export function publicPages({ legal = Boolean(process.env.LEGAL_DIR?.trim()) } =
     // The app links the legal pages only where this build publishes them (components/site-footer.tsx).
     config: () => ({ define: { 'import.meta.env.VITE_LEGAL_PAGES': JSON.stringify(legal ? 'true' : '') } }),
     configureServer(server) {
-      let pages = null;
-      server.watcher.on('all', () => { pages = null; });
       server.middlewares.use('/__pages', async (req, res, next) => {
         try {
-          if (!pages) {
-            const { renderPages } = await server.ssrLoadModule('/src/public/render.tsx');
-            pages = renderPages({ css: ['/src/globals.css'], script: '/src/public/client.ts' }, legalSources());
-          }
+          const { renderPages } = await server.ssrLoadModule('/src/public/render.tsx');
+          const pages = renderPages({ css: ['/src/globals.css'], script: '/src/public/client.ts' }, legalSources());
           const name = decodeURIComponent((req.url ?? '/').slice(1));
           const body = name === '' ? JSON.stringify(Object.keys(pages)) : pages[name];
           res.statusCode = body === undefined ? 404 : 200;
