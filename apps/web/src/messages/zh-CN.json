@@ -34,6 +34,7 @@
   "signIn": {
     "title": "登录",
     "brandTitle": "DSH Teamwork 团队 AI 工作空间",
+    "brandSubtitle": "共享知识与工具，协同完成任务，让 AI 更懂你的团队。",
     "subtitle": "无需密码。使用 Google，或通过邮箱获取一次性验证码。",
     "subtitleEmailOnly": "无需密码。通过邮箱获取一次性验证码。",
     "google": "使用 Google 继续",

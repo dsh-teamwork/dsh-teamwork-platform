@@ -45,13 +45,13 @@ const OAUTH: { door: keyof Session['doors']; label: 'google'; start: string; Mar
 ];
 
 /** The launch scene reuses the named paths of the brand artwork at their original 400-unit scale. */
-function BrandPanel({ title }: { title: string }) {
-  const th = useTranslations('home');
+function BrandPanel() {
+  const t = useTranslations('signIn');
   return (
     <aside className="hidden overflow-hidden bg-brand text-brand-foreground lg:flex lg:flex-col">
       <div className="mx-auto flex w-full max-w-3xl flex-1 translate-y-[min(4dvh,2.5rem)] flex-col justify-center px-[4vw] py-12">
-        <h2 className="text-[clamp(2.25rem,3.3vw,4rem)] leading-tight font-semibold tracking-tight text-balance [word-break:keep-all]">{title}</h2>
-        <p className="mt-5 max-w-lg text-base leading-relaxed text-balance opacity-80">{th('lede')}</p>
+        <h2 className="text-[clamp(2.25rem,3.3vw,4rem)] leading-tight font-semibold tracking-tight text-balance [word-break:keep-all]">{t('brandTitle')}</h2>
+        <p className="mt-5 max-w-lg text-base leading-relaxed text-balance opacity-80">{t('brandSubtitle')}</p>
       </div>
       <div aria-hidden="true" className="pointer-events-none relative aspect-square max-h-[52dvh] w-full shrink-0">
         <svg viewBox="0 0 400 400" className="absolute inset-0 size-full">
@@ -139,7 +139,7 @@ export function SignInPage() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <BrandPanel title={t('brandTitle')} />
+      <BrandPanel />
       <div className="flex min-h-dvh flex-col">
         <header className="flex h-16 items-center gap-2 px-6">
           <a href="/" className="mr-auto flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">

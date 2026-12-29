@@ -34,6 +34,7 @@
   "signIn": {
     "title": "Sign in",
     "brandTitle": "DSH Teamwork · Team AI workspace",
+    "brandSubtitle": "Share knowledge and tools, tackle tasks together, and help AI understand your team better.",
     "subtitle": "Continue with Google, or get a one-time code by email. No password needed.",
     "subtitleEmailOnly": "No password. Get a one-time code by email.",
     "google": "Continue with Google",
