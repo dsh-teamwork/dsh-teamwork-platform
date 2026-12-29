@@ -15,7 +15,7 @@ import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
 import { docPath, loadDoc, type Slug } from './docs';
 import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
-import { Topology } from './topology';
+import { Topology, workspaceSections } from './topology';
 import { SeaBed, SeaSurface, WhalePassage, WhalePod } from './sea';
 
 /*
@@ -26,7 +26,7 @@ import { SeaBed, SeaSurface, WhalePassage, WhalePod } from './sea';
  * product's real screens in the sections below (docs/design.md, "The landing page's first screen"). The story is the brand's
  * (docs/design.md, "The mark"): one person's work surfaces, and what the team
  * does settles underneath as its own assets. So the page goes down: from the
- * surface through collaboration, governance and devices to deployment
+ * surface through collaboration, devices and governance to deployment
  * and the closing call on the deep floor. Each section is labelled with its depth. A capability
  * that is planned, or offered only by the hosted service, says so where it
  * appears (ADR 0007: a claim here holds for any instance). A deployment's
@@ -43,7 +43,7 @@ import { SeaBed, SeaSurface, WhalePassage, WhalePod } from './sea';
 function Depth({ depth, label }: { depth: string; label: string }) {
   return (
     <p className="mb-6 flex items-center gap-3 font-mono text-xs font-semibold tracking-wider text-foreground">
-      {depth}
+      <span className="whitespace-nowrap">{depth}</span>
       <span className="text-muted-foreground">{label}</span>
       <span aria-hidden="true" className="h-px flex-1 border-t border-dashed border-border" />
     </p>
@@ -237,15 +237,15 @@ function coreFeatures(locale: Locale) {
       feature('knowledge', LibraryBig, nav.knowledgeHint),
       feature('team-agent', Bot, nav.agentHint),
     ] },
-    { label: nav.governance, items: [
-      feature('team-resources', Boxes, nav.resourcesHint),
-      feature('members', ShieldCheck, nav.membersHint, nav.members),
-      feature('models', ChartColumn, nav.costsHint, nav.costs),
-    ] },
     { label: nav.crossDevice, items: [
       feature('my-dsh', MonitorSmartphone, nav.remoteHint, nav.remote),
       feature('cloud-dsh', Cloud, nav.cloudDshHint),
       feature('connectors', Plug, nav.connectorsHint),
+    ] },
+    { label: nav.governance, items: [
+      feature('team-resources', Boxes, nav.resourcesHint),
+      feature('members', ShieldCheck, nav.membersHint, nav.members),
+      feature('models', ChartColumn, nav.costsHint, nav.costs),
     ] },
   ];
 }
@@ -449,7 +449,9 @@ export function HomePage(props: HomeProps) {
               <p className="flex flex-wrap text-balance text-lg font-semibold text-brand sm:text-xl xl:text-2xl [&:lang(en)]:gap-x-1.5">
                 {(['models', 'data', 'work'] as const).map((key) => <span key={key}>{t(`promise.${key}`)}</span>)}
               </p>
-              <p className="tide-intro-lede max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground">{t('intro')}</p>
+              <p className="tide-intro-lede max-w-lg whitespace-pre-line text-pretty text-lg leading-relaxed text-muted-foreground">
+                {t.rich('intro', { phrase: (text) => <span className="whitespace-nowrap">{text}</span> })}
+              </p>
               <div className="flex flex-wrap gap-3">
                 <Button asChild size="lg"><a href={start.href}>{start.label}</a></Button>
                 <Button asChild size="lg" variant="outline"><a href="/docs/self-hosting">{t('selfHost')}</a></Button>
@@ -465,8 +467,17 @@ export function HomePage(props: HomeProps) {
             <div>
               <h2 className={`${zoneTitle} whitespace-pre-line`}>{t('shift.title')}</h2>
               <p className={zoneLede}>{t('shift.lede')}</p>
+              <p className="mt-3 max-w-2xl text-pretty sm:text-lg">{t('shift.outcome')}</p>
             </div>
-            <Topology locale={locale} />
+            <div className="hidden sm:block"><Topology locale={locale} /></div>
+            <nav aria-label={t('nav.features')} className="divide-y border-y sm:hidden">
+              {workspaceSections.map((id) => (
+                <a key={id} href={`#${id}`} className="flex items-center justify-between gap-3 py-4 text-sm">
+                  <span className="font-semibold">{t(`nav.${id}`)}</span>
+                  <span aria-hidden="true">↓</span>
+                </a>
+              ))}
+            </nav>
           </div>
         </Zone>
 
@@ -498,21 +509,6 @@ export function HomePage(props: HomeProps) {
           </ol>
         </Zone>
 
-        <Zone id="govern">
-          <Depth depth={t('govern.depth')} label={t('govern.label')} />
-          <h2 className={zoneTitle}>{t('govern.title')}</h2>
-          <div className="mt-12 grid items-center gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-            <Shot src={`/home/usage-${tag}.webp`} alt={t('govern.alt')} width={1100} height={599} />
-            <ul className="flex flex-col">
-              {(['usage', 'security', 'access'] as const).map((item) => (
-                <li key={item} className="flex flex-col gap-1 border-t border-border py-5 last:border-b">
-                  <h3 className="text-base font-bold">{t(`govern.${item}Title`)}</h3>
-                  <p className="text-sm text-muted-foreground">{t(`govern.${item}Body`)}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Zone>
         <Zone id="everywhere">
           <Depth depth={t('everywhere.depth')} label={t('everywhere.label')} />
           <h2 className={zoneTitle}>{t('everywhere.title')}</h2>
@@ -543,7 +539,7 @@ export function HomePage(props: HomeProps) {
               />
             </div>
           </div>
-          <p className={zoneLede}>{t('everywhere.pairing')}</p>
+          <p className="mt-8 text-pretty text-sm text-muted-foreground">{t('everywhere.pairing')}</p>
           {workspace && (
             <div className="mt-10 border-t border-border pt-5">
               <h3 className="flex items-center gap-2 text-base font-bold">
@@ -555,16 +551,33 @@ export function HomePage(props: HomeProps) {
           )}
         </Zone>
 
+        <Zone id="govern">
+          <Depth depth={t('govern.depth')} label={t('govern.label')} />
+          <h2 className={zoneTitle}>{t('govern.title')}</h2>
+          <div className="mt-12 grid items-center gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+            <Shot src={`/home/usage-${tag}.webp`} alt={t('govern.alt')} width={1100} height={599} />
+            <ul className="flex flex-col">
+              {(['usage', 'security', 'access'] as const).map((item) => (
+                <li key={item} className="flex flex-col gap-1 border-t border-border py-5 last:border-b">
+                  <h3 className="text-base font-bold">{t(`govern.${item}Title`)}</h3>
+                  <p className="text-sm text-muted-foreground">{t(`govern.${item}Body`)}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Zone>
+
         <div className="tide-deep">
           <Zone id="assets">
             <Depth depth={t('assets.depth')} label={t('assets.label')} />
             <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div>
-                <h2 className={zoneTitle}>{t('assets.title')}</h2>
-                <p className={zoneLede}>{t('lede')}</p>
+                <h2 className={`${zoneTitle} whitespace-pre-line`}>{t('assets.title')}</h2>
                 <p className={zoneLede}>{t('assets.lede')}</p>
+                <p className="mt-4 text-pretty font-medium sm:text-lg">{t('lede')}</p>
               </div>
               <div className="min-w-0 space-y-4">
+                <h3 className="text-xl font-bold">{t('assets.connect')}</h3>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <Copyable text={PLUGIN} label={t('install.copy')} />
                   {workspace?.community ? (

@@ -187,9 +187,9 @@
       "agentHint": "Search and draft team docs",
       "connectorsHint": "Connect external tools",
       "plugin": "DSH plugin",
-      "pluginHint": "Use team models and skills in DSH",
+      "pluginHint": "Connect DSH to your team workspace",
       "mobile": "Mobile app",
-      "mobileHint": "Run tasks remotely on your local DSH",
+      "mobileHint": "Follow tasks and review shared work",
       "community": "Web community edition",
       "communityHint": "Run Teamwork on your own server",
       "cloudHint": "Start a team without a server",
@@ -197,31 +197,32 @@
     },
     "shift": {
       "depth": "−5 m",
-      "label": "Shallows · team overview",
-      "title": "Can a teammate pick up where you left off?",
-      "lede": "DSH runs the agent on your computer. With Teamwork, a colleague can open the report you share, check its sources and use their own agent to verify the findings. No need to forward a chat history."
+      "label": "Why a shared workspace?",
+      "title": "Your work gives the next person a head start.",
+      "lede": "Where’s last week’s report? Which tickets counted as closed? The answers are often buried in someone else’s chat.",
+      "outcome": "Keep the definitions, report and feedback in one workspace. Next week, a teammate can ask their own agent to build on that work."
     },
     "everywhere": {
-      "depth": "−200 m",
+      "depth": "−50 m",
       "label": "Across devices",
-      "title": "Start at your desk. Continue on your phone.",
+      "title": "Start at your desk. Pick up anywhere.",
       "desktop": {
         "title": "Desktop and terminal",
         "alt": "The Teamwork panel in DSH Desktop, listing the team's plugins and skills",
-        "description": "Start with team models, skills and knowledge in DSH Desktop or your terminal."
+        "description": "Start a task in DSH on your desktop or in the terminal. Schedule recurring work, like gathering the numbers every Friday."
       },
       "console": {
         "title": "Web console",
         "alt": "The team console's overview: nothing waiting, calls, points and budget, the team's plugins and skills, and a connected DSH",
-        "description": "Manage the team in the browser: models, members, plugins and usage."
+        "description": "Resume a paired session in your browser, open a shared report or respond to a review request."
       },
       "phone": {
         "title": "Mobile app",
         "platformsLabel": "Supported platforms",
         "alt": "The phone app's session list, one session waiting for an approval",
-        "description": "Connect to your computer to check progress, send messages, and handle approvals."
+        "description": "Check progress, answer your agent’s questions, approve actions or start another task from your phone."
       },
-      "pairing": "Pair a browser or phone to resume a DSH session, answer questions, approve actions or start a task. The remote connection is end-to-end encrypted. Keep the computer running DSH online."
+      "pairing": "Paired connections are end-to-end encrypted. Keep the computer running DSH online."
     },
     "collaborate": {
       "depth": "−10 m",
@@ -246,13 +247,13 @@
       }
     },
     "govern": {
-      "depth": "−50 m",
-      "label": "Governance · budgets, security, and access",
-      "title": "Choose your models and control your costs",
+      "depth": "−200 m",
+      "label": "Security and governance",
+      "title": "Choose your models. Set your limits.",
       "usageTitle": "Where is the budget going, and what should we adjust?",
       "usageBody": "See usage by member and model. Compare it against budgets to decide where to invest more or rein in usage. Set separate budgets for the team, individual members, or model providers.",
-      "securityTitle": "How can we use agents safely?",
-      "securityBody": "Route requests through one gateway to the models your team chooses. Provider keys stay encrypted on the server, not on members’ devices.",
+      "securityTitle": "Who needs the provider key?",
+      "securityBody": "Admins connect models through the gateway. Provider keys stay encrypted on the server, not on members’ devices. External providers still receive model requests when you self-host.",
       "accessTitle": "Who can use resources, and who can manage them?",
       "accessBody": "Admins invite members, assign roles and manage team resources. Once removed, a member cannot make another team model request.",
       "alt": "Usage: every call by member and model, with tokens and points"
@@ -260,8 +261,9 @@
     "assets": {
       "depth": "−1000 m",
       "label": "Deep water · Open source",
-      "title": "Keep DSH. Choose where Teamwork runs.",
-      "lede": "Use the open-source plugin to share skills and plugins. Choose the hosted service or run the open-source community edition on your infrastructure. External model providers still receive requests when you self-host."
+      "title": "Keep your setup. Add your team’s tools.",
+      "lede": "Choose your models, plugins and skills in DeepSeek Harness. Teamwork adds shared tools and knowledge alongside your personal setup. You can run the open-source community edition on your own server.",
+      "connect": "Connect DSH to your workspace"
     },
     "pricing": {
       "depth": "−2000 m",
@@ -393,7 +395,7 @@
         "everywhere": "Desktop, web, and phone",
         "collaborate": "Share and review work",
         "govern": "Budgets, safety & access",
-        "assets": "Host it yourself"
+        "assets": "Run the community edition"
       }
     },
     "promise": {
@@ -401,7 +403,7 @@
       "data": "Control your data.",
       "work": "Keep the work with your team."
     },
-    "intro": "Built on open-source DeepSeek Harness. Draft a report with your agent using team knowledge, follow up on your phone and share it for review.",
+    "intro": "Built on open-source DeepSeek Harness. Work across devices and share knowledge and results with your team. Use our hosted service or self-host.",
     "selfHost": "Self-host"
   },
   "account": {

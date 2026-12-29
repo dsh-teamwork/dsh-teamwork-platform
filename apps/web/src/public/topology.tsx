@@ -113,6 +113,8 @@ function Node({ x, y, width = NODE_WIDTH, icon, who, where, admin, synced, f }: 
 const MEMBER = 'collaborate everywhere';
 const ADMIN = 'collaborate govern assets';
 
+export const workspaceSections = ['collaborate', 'everywhere', 'govern', 'assets'] as const;
+
 export function Topology({ locale }: { locale: Locale }) {
   const messages = locale === 'zh-CN' ? zhCN : en;
   const t = createTranslator({ locale, messages, namespace: 'home.topology' });
@@ -124,7 +126,6 @@ export function Topology({ locale }: { locale: Locale }) {
     { y: 228, to: 244, icon: 'phone', key: 'phone' },
     { y: 316, to: 288, icon: 'console', key: 'admin', admin: true },
   ] as const;
-  const features = ['collaborate', 'govern', 'everywhere', 'assets'] as const;
   const hubRight = HUB.x + HUB.width;
   const hubCentre = HUB.x + HUB.width / 2;
   const edge = (p: (typeof people)[number]) => curve(LEFT + 194, p.y + 32, HUB.x - 2, p.to);
@@ -154,7 +155,7 @@ export function Topology({ locale }: { locale: Locale }) {
       <rect x={HUB.x} y={HUB.y} width={HUB.width} height={HUB.height} rx={18} className="fill-brand" />
       <text x={hubCentre} y={HUB.y + 36} textAnchor="middle" className="fill-brand-foreground text-[15.5px] font-bold">DSH Teamwork</text>
       <line x1={HUB.x + 24} x2={hubRight - 24} y1={HUB.y + 54} y2={HUB.y + 54} className="stroke-brand-foreground/25" />
-      {features.map((feature, i) => (
+      {workspaceSections.map((feature, i) => (
         <g key={feature} data-row={feature} transform={`translate(${HUB.x + 10} ${HUB.y + 66 + i * 48})`}>
           <rect width={HUB.width - 20} height={44} rx={9} className="topology-row fill-brand-foreground" />
           <g transform="translate(10 7)">

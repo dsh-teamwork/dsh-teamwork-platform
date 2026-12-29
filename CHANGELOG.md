@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Explain the shared workspace through a weekly handoff
+
+- **What:** Lead with hosting choices and show collaboration, devices and governance in that order. Replace the small-screen diagram with chapter links.
+- **Why:** Show what a teammate can reuse before explaining how to configure DSH.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/public/home.tsx`, `docs/design.md`
+
 ## 2026-12-29 — Match the web composer to mobile
 
 - **What:** Choose a model and its reasoning effort together and use the same stop button as on mobile.

@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-28
+> **Status:** Current · **Updated:** 2026-12-29
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -490,13 +490,13 @@ name everywhere the action appears.
   color, with the whale mark and name on the left and navigation on the right. The return link pairs an underline and an upward arrow with the opening dive link’s downward arrow. The composition also fits narrow
   screens, and reduced motion keeps the artwork still.
 - **The landing page's first screen is what the product is and how to start.**
-  The headline, promise, a concrete example and two paths (start a team
+  The headline, promise, a hosted or self-hosted choice and two paths (start a team
   or self-host) sit above the waterline. At the right are Product overview
   (clients, cloud and community editions on the left, core feature guides on the right),
   Docs, Plans and pricing (the editions table), and the hosted service's page where available, then
   the language, the theme switch and *Create a team*. The dive link at
   the lower right scrolls to the team overview at −5 m. The overview introduces handoff, followed by
-  collaboration, governance, devices and deployment. The plugin install
+  collaboration, devices, governance and the DSH ecosystem. On phones, links to these chapters replace the diagram. The plugin install
   controls sit beside the deployment choices.
   In the first chapter, the team diagram reads
   left to right (`apps/web/src/public/topology.tsx`): the team's people,
