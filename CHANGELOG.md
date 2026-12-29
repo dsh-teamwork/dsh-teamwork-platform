@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-29 — Turn the team overview into a visual table of contents
 
-- **What:** Pair the overview question and introduction with the interactive DSH diagram on the right, stacking them on smaller screens.
+- **What:** Pair the overview question and three numbered points with the interactive DSH diagram on the right, stacking them on smaller screens.
 - **Why:** Show how the team works together and link directly to each chapter.
 - **Breaking:** None
 - **Upgrade:** Rebuild the web app.

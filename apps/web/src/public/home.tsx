@@ -430,9 +430,9 @@ export function HomePage(props: HomeProps) {
           <div className="grid items-center gap-8 lg:grid-cols-[36%_minmax(0,1fr)] xl:gap-12">
             <div>
               <Question title={t('shift.title')} />
-              <div className={`${zoneLede} space-y-4 text-pretty leading-relaxed`}>
-                {t('shift.lede').split('\n').map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-              </div>
+              <ol className={`${zoneLede} list-decimal space-y-3 ps-6 text-pretty leading-relaxed marker:font-bold marker:text-brand`}>
+                {t('shift.lede').split('\n').map((point) => <li key={point} className="ps-1">{point}</li>)}
+              </ol>
             </div>
             <Topology locale={locale} />
           </div>
