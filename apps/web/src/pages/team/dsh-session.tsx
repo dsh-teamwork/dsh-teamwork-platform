@@ -6,7 +6,7 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -1903,10 +1903,16 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
+  const tc = useTranslations('common');
+  const [edit, setEdit] = useState<ModelSelection | null>();
+
   if (sessionId && !config.current) return null;
   if (!config.models.length && !config.current?.model) return <span role="status" className="text-xs text-muted-foreground">{t('noModels')}{config.modelFailures.length > 0 && ` ${t('modelFailures', { names: config.modelFailures.join(', ') })}`}</span>;
   const chosen = sessionId ? config.current?.model : value.model;
   const model = config.models.find((item) => item.provider === chosen?.provider && item.id === chosen?.model);
+  const draft = edit === undefined ? chosen : edit;
+  const efforts = config.models.find((item) => item.provider === draft?.provider && item.id === draft?.model)?.reasoning?.efforts ?? [];
+  const changed = modelKey(draft) !== modelKey(chosen) || draft?.reasoningEffort !== chosen?.reasoningEffort;
   const groups = new Map<string, SessionConfiguration['models']>();
   for (const item of config.models) {
     const group = groups.get(item.provider);
@@ -1938,19 +1944,23 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
   return (
     <>
       {failed && <span role="alert" className="text-xs text-destructive">{failed}</span>}
-      <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
+      <DropdownMenu.Root open={open} onOpenChange={(next) => {
+        if (!next) setEdit(undefined);
+        onOpenChange(next);
+      }}>
         <DropdownMenu.Trigger asChild>
           <Button type="button" variant="outline" aria-label={t('model')} disabled={disabled || saving} className={cn(chip, 'min-w-0 font-normal')}>
             {chosen && <ProviderMark hints={[chosen.model, model?.name, model?.providerName, chosen.provider]} name={model?.name ?? chosen.model} />}
             <span className="truncate">{model?.name ?? currentModelName ?? chosen?.model ?? t(sessionId || defaultHidden ? 'model' : 'followPreset')}</span>
+            {chosenEffort && <span className="shrink-0 text-muted-foreground">· {effortName(chosenEffort)}</span>}
             <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
           </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="end" sideOffset={5} className="z-50 max-h-(--radix-dropdown-menu-content-available-height) w-64 max-w-(--radix-dropdown-menu-content-available-width) overflow-y-auto rounded-lg border bg-card p-1 text-card-foreground shadow-lg">
-            <DropdownMenu.RadioGroup aria-label={t('model')} value={modelKey(chosen)}>
+            <DropdownMenu.RadioGroup aria-label={t('model')} value={modelKey(draft)}>
               {!sessionId && !defaultHidden && (
-                <DropdownMenu.RadioItem value="" className={option} disabled={disabled || saving} onSelect={() => void choose(undefined)}>
+                <DropdownMenu.RadioItem value="" className={option} disabled={disabled || saving} onSelect={(event) => { event.preventDefault(); setEdit(null); }}>
                   {t('followPreset')}
                   {indicator}
                 </DropdownMenu.RadioItem>
@@ -1963,7 +1973,12 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
                     const selection = { provider, model: item.id };
                     return (
                       <DropdownMenu.RadioItem key={item.id} value={modelKey(selection)} textValue={item.name} className={option} disabled={disabled || saving}
-                        onSelect={() => void choose(selection)}>
+                        onSelect={(event) => {
+                          event.preventDefault();
+                          const effort = draft?.reasoningEffort;
+                          setEdit(effort && item.reasoning?.efforts.some(({ id }) => id === effort)
+                            ? { ...selection, reasoningEffort: effort } : selection);
+                        }}>
                         <ProviderMark hints={[item.id, item.name, item.providerName, provider]} name={item.name} />
                         <span className="min-w-0 break-words">
                           {item.name}
@@ -1977,36 +1992,31 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
               ))}
             </DropdownMenu.RadioGroup>
             {!config.models.length && <p className={heading}>{word(new RelayError('model_unavailable'), 'read')}</p>}
+            <div className="sticky bottom-0 border-t bg-card pt-1">
+              {draft && efforts.length > 0 && (
+                <DropdownMenu.RadioGroup aria-label={t('effort')} value={draft.reasoningEffort ?? ''} onValueChange={(effort) => setEdit({
+                  provider: draft.provider, model: draft.model, ...(effort ? { reasoningEffort: effort } : {}),
+                })}>
+                  <DropdownMenu.Label className={heading}>{t('effort')}</DropdownMenu.Label>
+                  <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+                    {[{ id: '', name: t('effortDefaultShort') }, ...efforts].map((effort) => (
+                      <DropdownMenu.RadioItem key={effort.id} value={effort.id} disabled={disabled || saving}
+                        onSelect={(event) => event.preventDefault()} title={effort.id ? undefined : t('effortDefault')}
+                        className="grow rounded-md px-2 py-1 text-center text-xs outline-none data-[highlighted]:ring-1 data-[state=checked]:bg-background data-[state=checked]:font-semibold">
+                        {effort.id ? effortName(effort) : effort.name}
+                      </DropdownMenu.RadioItem>
+                    ))}
+                  </div>
+                </DropdownMenu.RadioGroup>
+              )}
+              <DropdownMenu.Item disabled={disabled || saving} onSelect={() => { if (changed) void choose(draft ?? undefined); }}
+                className="mt-1 rounded-md bg-primary py-1.5 text-center text-sm text-primary-foreground outline-none data-[highlighted]:bg-primary/90">
+                {tc('confirm')}
+              </DropdownMenu.Item>
+            </div>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      {/* How hard the chosen model reasons, beside it, where it says it can be told: its own default, or one of its efforts. */}
-      {model?.reasoning && model.reasoning.efforts.length > 0 && (
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger asChild>
-            <Button type="button" variant="outline" aria-label={t('effort')} disabled={disabled || saving} className={cn(chip, 'shrink-0 font-normal')}>
-              <Brain className="size-4 text-muted-foreground" aria-hidden />
-              <span>{chosenEffort ? effortName(chosenEffort) : t('effortDefaultShort')}</span>
-              <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
-            </Button>
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content align="end" sideOffset={5} className="z-50 w-44 rounded-lg border bg-card p-1 text-card-foreground shadow-lg">
-              <DropdownMenu.RadioGroup aria-label={t('effort')} value={chosen?.reasoningEffort ?? ''} onValueChange={(effort) => void choose({
-                provider: model.provider, model: model.id, ...(effort ? { reasoningEffort: effort } : {}),
-              })}>
-                <DropdownMenu.Label className={heading}>{t('effort')}</DropdownMenu.Label>
-                {[{ id: '', name: t('effortDefault') }, ...model.reasoning.efforts].map((effort) => (
-                  <DropdownMenu.RadioItem key={effort.id} value={effort.id} className={option} disabled={disabled || saving}>
-                    {effort.id ? effortName(effort) : effort.name}
-                    {indicator}
-                  </DropdownMenu.RadioItem>
-                ))}
-              </DropdownMenu.RadioGroup>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
-      )}
     </>
   );
 }
@@ -2505,10 +2515,10 @@ export function Composer({ history, earlier, loadHistory, references, referenceS
                 className="h-7 w-auto max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />
             )}
             <Button type={stopAction ? 'button' : 'submit'} size="icon" variant="default"
-              className={stopAction ? 'size-7 rounded-full bg-ring/10 text-ring hover:bg-ring/15 active:bg-ring/20' : 'size-7 rounded-full'}
+              className={stopAction ? 'size-9 rounded-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100' : 'size-7 rounded-full'}
               aria-label={actionLabel} title={stopAction ? t('stopEsc') : actionLabel}
               disabled={stopAction ? stopAction.disabled : !can} onClick={stopAction?.run}>
-              {stopAction ? <span className="size-3 rounded-[3px] bg-current" aria-hidden /> : <ArrowUp aria-hidden />}
+              {stopAction ? <span className="size-2.5 rounded-[2px] bg-current" aria-hidden /> : <ArrowUp aria-hidden />}
             </Button>
           </div>
         </div>

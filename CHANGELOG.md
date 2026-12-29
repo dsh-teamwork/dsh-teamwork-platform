@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Match the web composer to mobile
+
+- **What:** Choose a model and its reasoning effort together and use the same stop button as on mobile.
+- **Why:** Keep one model control and make stopping a turn familiar across devices.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** [My DSH](apps/web/content/docs/en/my-dsh.md)
+
 ## 2026-12-28 — Present DSH Teamwork as the team's AI workspace
 
 - **What:** Aligned English and Chinese home, sign-in, README and product guide copy.
