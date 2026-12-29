@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Lead homepage chapters with customer questions
+
+- **What:** Six bilingual questions introduce workspace value, collaboration, devices, governance, open source and getting started.
+- **Why:** Help readers find answers while keeping navigation labels short.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-29 — Keep tool errors in the step details
 
 - **What:** Web session activity titles no longer repeat a single step's failure.

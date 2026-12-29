@@ -63,6 +63,15 @@ const zoneTitle = 'max-w-3xl text-balance [word-break:auto-phrase] text-3xl font
 const zoneLede = 'mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg';
 const installLink = 'inline-flex items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline';
 
+/** A translator can mark preferred breaks without forcing a second line on wide screens. */
+function Question({ title, id }: { title: string; id?: string }) {
+  return (
+    <h2 id={id} className={`${zoneTitle} max-[23rem]:text-[1.5625rem]`}>
+      {title.split('\n').map((phrase) => <span key={phrase} className="inline-block max-w-full">{phrase}</span>)}
+    </h2>
+  );
+}
+
 /** The plugin's npm name: what DSH installs to join a team (the plugin's own README, "Install"). */
 const PLUGIN = '@dsh-teamwork/dsh-teamwork';
 
@@ -465,7 +474,7 @@ export function HomePage(props: HomeProps) {
           <Depth depth={t('shift.depth')} label={t('shift.label')} />
           <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
             <div>
-              <h2 className={`${zoneTitle} whitespace-pre-line`}>{t('shift.title')}</h2>
+              <Question title={t('shift.title')} />
               <p className={zoneLede}>{t('shift.lede')}</p>
               <p className="mt-3 max-w-2xl text-pretty sm:text-lg">{t('shift.outcome')}</p>
             </div>
@@ -483,7 +492,8 @@ export function HomePage(props: HomeProps) {
 
         <Zone id="collaborate">
           <Depth depth={t('collaborate.depth')} label={t('collaborate.label')} />
-          <h2 className={zoneTitle}>{t('collaborate.title')}</h2>
+          <Question title={t('collaborate.title')} />
+          <p className={zoneLede}>{t('collaborate.lede')}</p>
           <ol className="mt-10 grid gap-10 lg:grid-cols-3 lg:gap-6">
             {([
               ['guide', 'origin-[52%_12%] scale-[2.8]'],
@@ -511,7 +521,7 @@ export function HomePage(props: HomeProps) {
 
         <Zone id="everywhere">
           <Depth depth={t('everywhere.depth')} label={t('everywhere.label')} />
-          <h2 className={zoneTitle}>{t('everywhere.title')}</h2>
+          <Question title={t('everywhere.title')} />
           <div className="mt-12 grid gap-x-6 gap-y-10 lg:grid-cols-3 lg:gap-y-4">
             <div className="grid min-w-0 gap-4 lg:row-span-2 lg:grid-rows-subgrid">
               <div>
@@ -553,7 +563,7 @@ export function HomePage(props: HomeProps) {
 
         <Zone id="govern">
           <Depth depth={t('govern.depth')} label={t('govern.label')} />
-          <h2 className={zoneTitle}>{t('govern.title')}</h2>
+          <Question title={t('govern.title')} />
           <div className="mt-12 grid items-center gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
             <Shot src={`/home/usage-${tag}.webp`} alt={t('govern.alt')} width={1100} height={599} />
             <ul className="flex flex-col">
@@ -572,7 +582,7 @@ export function HomePage(props: HomeProps) {
             <Depth depth={t('assets.depth')} label={t('assets.label')} />
             <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div>
-                <h2 className={`${zoneTitle} whitespace-pre-line`}>{t('assets.title')}</h2>
+                <Question title={t('assets.title')} />
                 <p className={zoneLede}>{t('assets.lede')}</p>
                 <p className="mt-4 text-pretty font-medium sm:text-lg">{t('lede')}</p>
               </div>
@@ -607,7 +617,8 @@ export function HomePage(props: HomeProps) {
 
           <Zone id="self-host">
             <Depth depth={t('pricing.depth')} label={t('pricing.label')} />
-            <h2 id="pricing-title" className={zoneTitle}>{t('pricing.title')}</h2>
+            <Question id="pricing-title" title={t('pricing.question')} />
+            <p className={zoneLede}>{t('pricing.intro')}</p>
             <div role="region" aria-labelledby="pricing-title" tabIndex={0} className="mt-10 overflow-x-auto rounded-xl border bg-background focus-visible:outline-2 focus-visible:outline-offset-4">
               <table aria-labelledby="pricing-title" className="w-full min-w-[44rem] table-fixed border-collapse text-start text-sm">
                 <thead className="bg-foreground/5">

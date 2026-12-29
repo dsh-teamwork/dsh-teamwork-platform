@@ -197,15 +197,15 @@
     },
     "shift": {
       "depth": "−5 m",
-      "label": "Why a shared workspace?",
-      "title": "Your work gives the next person a head start.",
-      "lede": "Where’s last week’s report? Which tickets counted as closed? The answers are often buried in someone else’s chat.",
-      "outcome": "Keep the definitions, report and feedback in one workspace. Next week, a teammate can ask their own agent to build on that work."
+      "label": "Shallows · Overview",
+      "title": "Why does your team need a shared AI workspace?",
+      "lede": "If the sources, methods and findings behind an AI-generated report stay in one person’s chat, the next person has to start over.",
+      "outcome": "Keep sources in team knowledge, share the report and review it together. The next person can pick up where you left off with their own agent."
     },
     "everywhere": {
       "depth": "−50 m",
       "label": "Across devices",
-      "title": "Start at your desk. Pick up anywhere.",
+      "title": "How can I work with my agent from anywhere?",
       "desktop": {
         "title": "Desktop and terminal",
         "alt": "The Teamwork panel in DSH Desktop, listing the team's plugins and skills",
@@ -227,7 +227,7 @@
     "collaborate": {
       "depth": "−10 m",
       "label": "Team collaboration",
-      "title": "From a first draft to a team handoff",
+      "title": "How can we share knowledge, tools and results?",
       "steps": {
         "guide": {
           "title": "Start with team knowledge",
@@ -244,25 +244,26 @@
           "body": "Open a Loop to ask a teammate to check the findings. Revise the page, then save its link and next steps in team knowledge for the next person.",
           "alt": "A teammate verifies the weekly ticket count and on-call handoff in a Loop"
         }
-      }
+      },
+      "lede": "Take the weekly report. Document how you count each metric and share the skills and plugins you use to prepare the data. Anyone on the team can follow the same process."
     },
     "govern": {
       "depth": "−200 m",
       "label": "Security and governance",
-      "title": "Choose your models. Set your limits.",
-      "usageTitle": "Where is the budget going, and what should we adjust?",
+      "title": "How do we keep AI use secure and under control?",
+      "usageTitle": "Track usage and set budgets",
       "usageBody": "See usage by member and model. Compare it against budgets to decide where to invest more or rein in usage. Set separate budgets for the team, individual members, or model providers.",
-      "securityTitle": "Who needs the provider key?",
+      "securityTitle": "Manage models and keys in one place",
       "securityBody": "Admins connect models through the gateway. Provider keys stay encrypted on the server, not on members’ devices. External providers still receive model requests when you self-host.",
-      "accessTitle": "Who can use resources, and who can manage them?",
+      "accessTitle": "Control access by role",
       "accessBody": "Admins invite members, assign roles and manage team resources. Once removed, a member cannot make another team model request.",
       "alt": "Usage: every call by member and model, with tokens and points"
     },
     "assets": {
       "depth": "−1000 m",
       "label": "Deep water · Open source",
-      "title": "Keep your setup. Add your team’s tools.",
-      "lede": "Choose your models, plugins and skills in DeepSeek Harness. Teamwork adds shared tools and knowledge alongside your personal setup. You can run the open-source community edition on your own server.",
+      "title": "Why choose open source for your AI workspace?",
+      "lede": "Customize DeepSeek Harness with the plugins you prefer. Your team can choose its model providers and run the open-source community edition on its own servers to control where workspace data lives.",
       "connect": "Connect DSH to your workspace"
     },
     "pricing": {
@@ -329,7 +330,9 @@
           "hosted": "Pay for hosted model usage and cloud computer runtime. No subscription or per-seat fee.",
           "enterprise": "Contact us for a quote"
         }
-      }
+      },
+      "question": "How do I get started with DSH Teamwork?",
+      "intro": "Create a team on our hosted service, or run the open-source community edition on your own infrastructure."
     },
     "faq": {
       "depth": "−3000 m",
