@@ -435,8 +435,7 @@
         "controls": "Connect models and set budgets centrally, without handing out provider keys."
       }
     },
-    "intro": "Built on open-source DeepSeek Harness, Teamwork turns AI agents into a lasting source of productivity that your team controls.",
-    "selfHost": "Self-host"
+    "intro": "Built on open-source DeepSeek Harness, Teamwork turns AI agents into a lasting source of productivity that your team controls."
   },
   "account": {
     "title": "Account settings",

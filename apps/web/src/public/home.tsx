@@ -416,10 +416,6 @@ export function HomePage(props: HomeProps) {
               <p className="tide-intro-lede text-balance [&:lang(zh-CN)]:break-keep text-lg font-medium leading-relaxed text-brand sm:text-xl">
                 {t('intro')}
               </p>
-              <div className="flex flex-wrap gap-3">
-                <Button asChild size="lg"><a href={start.href}>{start.label}</a></Button>
-                <Button asChild size="lg" variant="outline"><a href="/docs/self-hosting">{t('selfHost')}</a></Button>
-              </div>
               <div className="space-y-2 [&_span:has(>code)]:bg-background/60">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{pluginLinks}</div>
                 {compatibility}

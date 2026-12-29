@@ -490,7 +490,7 @@ name everywhere the action appears.
   color, with the whale mark and name on the left and navigation on the right. The return link pairs an underline and an upward arrow with the opening dive link’s downward arrow. The composition also fits narrow
   screens, and reduced motion keeps the artwork still.
 - **The landing page's first screen is what the product is and how to start.**
-  The headline, one sentence on lasting productivity and team control, both setup paths, plugin copy button,
+  The headline, one sentence on lasting productivity and team control, the plugin copy button,
   compatibility hint and optional community link sit above the waterline. At the right are Product overview
   (clients, cloud and community editions on the left, core feature guides on the right),
   Docs, Plans and pricing (the editions table), and the hosted service's page where available, then
