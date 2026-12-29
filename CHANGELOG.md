@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-29 — Restore quick plugin setup in the hero
 
-- **What:** Replace the hero’s team creation and self-hosting buttons with quick plugin setup, compatibility guidance and the configured community link.
+- **What:** Emphasize long-term productivity and team control. Replace the hero’s team creation and self-hosting buttons with quick plugin setup, compatibility guidance and the configured community link.
 - **Why:** Let DSH users connect without scrolling to the comparison table.
 - **Breaking:** None
 - **Upgrade:** Rebuild the web app.
