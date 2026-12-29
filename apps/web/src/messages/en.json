@@ -215,8 +215,7 @@
       },
       "console": {
         "title": "Web workspace",
-        "description": "Connect to a paired computer in your browser to resume a session or see what teammates have shared.",
-        "enter": "Open team"
+        "description": "Connect to a paired computer in your browser to resume a session or see what teammates have shared."
       },
       "phone": {
         "title": "Mobile app",

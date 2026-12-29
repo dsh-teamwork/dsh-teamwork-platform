@@ -1,4 +1,4 @@
-import { ArrowUpRight, Cloud, ExternalLink, Globe, Laptop, PanelsTopLeft, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowUpRight, Cloud, ExternalLink, Laptop, PanelsTopLeft, ShieldCheck, Smartphone } from 'lucide-react';
 
 import type { Locale } from '@/lib/locale';
 import en from '@/messages/en.json';
@@ -33,7 +33,7 @@ export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string
             <img src={`${preview}.gif`} alt={copy.previewAlt} width={1340} height={474} loading="lazy" className="w-full" />
           </picture>
         </a>
-        <StoreLinks label={copy.phone.platformsLabel} web={{ href: teamHref, label: copy.console.enter }} />
+        <StoreLinks label={copy.phone.platformsLabel} web={{ href: teamHref, label: copy.console.title }} />
       </div>
       <p className="mt-4 flex items-start gap-2 text-pretty text-sm text-muted-foreground">
         <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />{copy.pairing}
@@ -50,14 +50,18 @@ type StoreLinksProps = { label: string } & (
 export function StoreLinks({ label, iconsOnly, web }: StoreLinksProps) {
   const link = `inline-flex items-center justify-center rounded-md font-medium ${iconsOnly ? 'relative z-10 text-muted-foreground hover:text-foreground focus-visible:text-foreground size-10 lg:size-8 [&_svg]:size-5' : 'group flex-col gap-2.5 hover:text-indigo-700 hover:underline'}`;
   return (
-    <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : 'grid grid-cols-3 items-center gap-3 self-stretch border-t bg-white px-4 py-5 text-xs sm:gap-5 sm:px-8 sm:text-sm lg:border-s lg:border-t-0 lg:px-6 xl:px-10'}>
+    <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : 'grid grid-cols-3 items-center gap-3 self-stretch px-4 py-5 text-xs sm:gap-5 sm:px-8 sm:text-sm lg:px-6 xl:px-10'}>
       {web && (
         <a href={web.href} className={link}>
-          <span className="flex aspect-square w-full max-w-28 flex-col items-center justify-center gap-2 rounded-xl bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200 transition-colors group-hover:bg-indigo-100">
-            <Globe aria-hidden className="size-1/3" strokeWidth={1.5} />
-            <span className="font-semibold">{web.label}</span>
+          <span className="grid aspect-square w-full max-w-28 place-items-center rounded-xl bg-white ring-1 ring-slate-200 transition-colors group-hover:ring-indigo-400">
+            <svg aria-hidden viewBox="0 0 88 88" className="w-4/5">
+              <rect x="6" y="13" width="76" height="62" rx="9" fill="#eef2ff" stroke="#23366e" strokeWidth="3" />
+              <path d="M7 29h74M30 29v45" stroke="#23366e" strokeWidth="3" />
+              <path d="M15 21h1m6 0h1m6 0h1M15 39h7m-7 8h7m-7 8h7" stroke="#5269aa" strokeWidth="3" strokeLinecap="round" />
+              <image href="/icon.png" x="41" y="37" width="29" height="29" style={{ clipPath: 'inset(0 round 6px)' }} />
+            </svg>
           </span>
-          <span className="inline-flex items-center gap-1.5">Web<ArrowUpRight aria-hidden className="size-4" /></span>
+          <span className="inline-flex items-center gap-1 sm:gap-1.5">{web.label}<ArrowUpRight aria-hidden className="hidden size-4 sm:block" /></span>
         </a>
       )}
       <a href="https://apps.apple.com/app/id6836742245" title="iOS · App Store" target="_blank" rel="noopener noreferrer" className={link}>
