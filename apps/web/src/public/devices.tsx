@@ -29,13 +29,13 @@ export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string
       <div className="mt-5 grid items-center overflow-hidden rounded-2xl border bg-[#f1f5f9] text-slate-800 lg:grid-cols-[55%_45%]">
         <div className="min-w-0 self-end px-4 pt-5 sm:px-6 sm:pt-7 lg:pe-5">
           <div role="group" aria-label={copy.previewAlt} className="relative aspect-[2.65] overflow-hidden">
-            <a href={`${preview}.gif`} className="absolute top-0 right-0 w-[81%] cursor-zoom-in">
+            <a href={`${preview}.gif`} className="absolute top-[16%] right-0 w-[70%] cursor-zoom-in">
               <picture>
                 <source media="(prefers-reduced-motion: reduce)" srcSet={`${preview}.webp`} />
                 <img src={`${preview}.gif`} alt={copy.console.title} width={884} height={456} loading="lazy" className="w-full" />
               </picture>
             </a>
-            <a href={`${preview}-phone.gif`} className="absolute top-[14%] left-0 w-[31%] cursor-zoom-in drop-shadow-md">
+            <a href={`${preview}-phone.gif`} className="absolute top-0 left-0 w-[31%] cursor-zoom-in drop-shadow-md">
               <picture>
                 <source media="(prefers-reduced-motion: reduce)" srcSet={`${preview}-phone.webp`} />
                 <img src={`${preview}-phone.gif`} alt={copy.phone.title} width={388} height={474} loading="lazy" className="w-full" />
