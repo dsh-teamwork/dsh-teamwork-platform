@@ -216,7 +216,7 @@
       "console": {
         "title": "Web workspace",
         "description": "Connect to a paired computer in your browser to resume a session or see what teammates have shared.",
-        "enter": "Web · Open team"
+        "enter": "Open team"
       },
       "phone": {
         "title": "Mobile app",
@@ -224,7 +224,7 @@
         "platformsLabel": "Supported platforms"
       },
       "pairing": "Keep your computer online for remote access to local DSH. Sessions between paired devices are end-to-end encrypted.",
-      "previewAlt": "An export test starts on mobile. The web workspace shows the same three runs and report."
+      "previewAlt": "The phone and web workspace show progress on the same export test."
     },
     "collaborate": {
       "depth": "−10 m",
