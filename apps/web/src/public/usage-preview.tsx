@@ -2,55 +2,59 @@ import type { Locale } from '@/lib/locale';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
-// One illustrative month. The bars, provider breakdown and budget share the same point total.
-const daily = [10, 14, 8, 17, 15, 18, 6, 7, 21, 23, 19, 25, 11, 9, 27, 25, 31, 33, 13, 12, 32, 30, 36, 54, 21, 18, 35, 32, 40, 38].map((n) => n * 100);
-const used = daily.reduce((sum, value) => sum + value, 0);
-const limit = 100_000;
-const share = Math.round(used / limit * 100);
-const peak = Math.max(...daily);
-const card = 'min-w-0 rounded-xl border border-brand/10 bg-card p-4 text-card-foreground shadow-lg @xl:p-5';
-
 export function UsagePreview({ locale }: { locale: Locale }) {
   const copy = (locale === 'zh-CN' ? zhCN : en).home.govern.preview;
   const format = new Intl.NumberFormat(locale).format;
+  const members = [
+    { name: copy.lin, chat: 16_800, reasoner: 12_000 },
+    { name: copy.chen, chat: 14_400, reasoner: 7_200 },
+    { name: copy.wang, chat: 8_400, reasoner: 4_200 },
+  ];
+  const budget = 90_000;
+  const used = members.reduce((sum, m) => sum + m.chat + m.reasoner, 0);
+  const share = Math.round(100 * used / budget);
+  const models = [['chat', 'bg-brand'], ['reasoner', 'bg-sky-500']] as const;
   return (
-    <figure className="@container min-w-0 overflow-hidden rounded-2xl border bg-background/60 shadow-sm">
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 @xl:px-7 @xl:pt-7">
-        <span className="text-lg font-bold @xl:text-xl">{copy.title}</span>
+    <figure className="@container min-w-0 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
+      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4 @md:px-7">
+        <strong>{copy.title}</strong>
         <span className="text-xs text-muted-foreground">{copy.sample}</span>
       </figcaption>
-      <div className="grid gap-3 bg-linear-to-b from-transparent via-sky-400/10 to-indigo-500/35 p-4 pt-6 @xl:grid-cols-[1.12fr_1fr] @xl:p-7 @xl:pt-10">
-        <div className={`${card} flex flex-col @xl:row-span-2`}>
-          <p className="text-sm text-muted-foreground">{copy.daily}</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums">{format(used)}</p>
-          <svg aria-hidden="true" viewBox="0 0 300 140" preserveAspectRatio="none" className="mt-5 h-24 w-full grow fill-indigo-500 dark:fill-indigo-400 @xl:h-32">
-            {daily.map((value, day) => {
-              const height = value / peak * 140;
-              return <rect key={day} x={day * 10} y={140 - height} width={7} height={height} rx={3.5} />;
-            })}
+      <div className="flex items-center gap-4 bg-brand/5 p-5 @md:gap-8 @md:p-7">
+        <div className="relative grid size-20 shrink-0 place-items-center @md:size-28">
+          <svg aria-hidden viewBox="0 0 40 40" className="absolute inset-0 -rotate-90 fill-none stroke-brand stroke-[3]">
+            <circle cx="20" cy="20" r="17" opacity="0.12" />
+            <circle cx="20" cy="20" r="17" pathLength="100" strokeDasharray={`${share} 100`} />
           </svg>
+          <strong className="font-mono text-xl @md:text-3xl">{share}%</strong>
         </div>
-        <div className={card}>
-          <div className="flex flex-wrap items-center justify-between gap-1 text-sm">
-            <span className="text-muted-foreground">{copy.budget}</span>
-            <strong>{share}%</strong>
+        <div className="text-sm">
+          <p>{copy.used}</p>
+          <p className="my-1 font-mono text-xl font-bold @md:text-3xl">{format(used)} <span className="text-sm font-normal">/ {format(budget)}</span></p>
+          <p className="text-muted-foreground">{copy.remaining} · {format(budget - used)}</p>
+        </div>
+      </div>
+      <div className="space-y-4 p-5 text-sm @md:px-7">
+        <p className="font-semibold">{copy.members}</p>
+        {members.map((member) => (
+          <div key={member.name} className="flex items-center gap-3">
+            <span className="w-16">{member.name}</span>
+            <div aria-hidden className="flex h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
+              {models.map(([key, color]) => (
+                <span key={key} className={color} style={{ width: `${100 * member[key] / used}%` }} />
+              ))}
+            </div>
+            <span className="font-mono">{format(member.chat + member.reasoner)}</span>
           </div>
-          <div aria-hidden="true" className="my-3 h-2.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-linear-to-r from-blue-500 via-indigo-500 to-violet-400" style={{ width: `${share}%` }} />
-          </div>
-          <p className="text-sm tabular-nums">{format(used)} / {format(limit)} {copy.points}</p>
-        </div>
-        <div className={card}>
-          <p className="mb-3 text-sm font-semibold">{copy.provider} · {copy.points}</p>
-          <dl className="space-y-2 text-sm">
-            {([[copy.chat, 42_000], [copy.reasoner, used - 42_000]] as const).map(([model, cost]) => (
-              <div key={model} className="flex flex-wrap justify-between gap-x-2">
-                <dt className="text-muted-foreground">{model}</dt>
-                <dd className="font-medium tabular-nums">{format(cost)} <span className="sr-only">{copy.points}</span></dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        ))}
+        <dl className="flex flex-wrap gap-x-8 gap-y-3 border-t pt-4">
+          {models.map(([key, color]) => (
+            <div key={key}>
+              <dt className="flex items-center gap-2 text-muted-foreground"><span className={`size-2.5 rounded-full ${color}`} />{copy[key]}</dt>
+              <dd className="ms-4.5 font-mono text-lg font-semibold">{format(members.reduce((sum, m) => sum + m[key], 0))}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </figure>
   );

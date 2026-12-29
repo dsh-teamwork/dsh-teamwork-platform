@@ -242,14 +242,14 @@
           "body": "Your agent can read team documents you have access to and cite its sources. The next writer doesn’t have to explain the metrics again.",
           "prompt": "Look up our weekly report guide. Which numbers do we need?",
           "alt": "Weekly report guide in team knowledge",
-          "hint": "Keep one guide for counting merged PRs, releases and closed tickets every week."
+          "hint": "Select the rule for counting tickets and start a Loop. Your teammate sees the exact passage and version."
         },
         "skills": {
           "title": "Reuse skills and plugins",
           "body": "A teammate packaged their release process as a skill. Install it on the computer where you want your agent to use it.",
           "prompt": "Use our Release notes skill to summarize this week’s three releases.",
           "alt": "Recommended skills for weekly reports and release notes",
-          "hint": "Find Release notes in team resources and install it in DSH. Reuse it next week."
+          "hint": "Find Release notes and open its details. Admins can recommend a tested version for teammates to install."
         },
         "artifact": {
           "title": "Share results",
@@ -286,12 +286,14 @@
       "preview": {
         "title": "Team model usage",
         "sample": "Example · June",
-        "daily": "Monthly usage · points",
-        "budget": "Monthly team budget",
-        "points": "points",
-        "provider": "DeepSeek · Official API",
         "chat": "DeepSeek Chat",
-        "reasoner": "DeepSeek Reasoner"
+        "reasoner": "DeepSeek Reasoner",
+        "used": "Used / monthly budget (points)",
+        "remaining": "Points left",
+        "members": "Points by member and model",
+        "lin": "Mei Lin",
+        "chen": "Bo Chen",
+        "wang": "Kai Wang"
       }
     },
     "assets": {
@@ -405,8 +407,7 @@
     "final": {
       "depth": "Seabed",
       "label": "Start",
-      "title": "From individual excellence to a stronger team.",
-      "subtitle": "Give your teammates a head start with the work you and your agent do today."
+      "title": "Move faster with agents.\nBuild together and go further."
     },
     "topology": {
       "solo": "Working with AI on your own",
@@ -439,7 +440,7 @@
       "data": "Control your data.",
       "work": "Keep the work with your team."
     },
-    "intro": "Built on open-source DeepSeek Harness for people and their agents. Ask your agent to use team knowledge and skills, then share the results. Use our hosted service or self-host.",
+    "intro": "Make your AI investment count beyond one person’s time savings. When one teammate finds a better way to work, everyone can use it.",
     "selfHost": "Self-host"
   },
   "account": {

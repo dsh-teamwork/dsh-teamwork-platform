@@ -444,12 +444,10 @@ export function HomePage(props: HomeProps) {
                         <Bot aria-hidden className="size-5 shrink-0" /><span><span className="sr-only">{t('collaborate.example')}: </span>{step.prompt}</span>
                       </span>
                       <span className="block text-sm text-muted-foreground">{step.hint}</span>
-                      {(key === 'artifact' || key === 'feedback') && (
-                        <button hidden type="button" data-demo={`/home/${key}-${tag}.gif`} aria-pressed="false" className="group/demo cursor-pointer rounded-full border bg-background/80 px-4 py-2 text-sm font-semibold hover:bg-background">
-                          <span className="group-aria-pressed/demo:hidden">▶ {t('collaborate.play')}</span>
-                          <span className="hidden group-aria-pressed/demo:inline">■ {t('collaborate.stop')}</span>
-                        </button>
-                      )}
+                      <button hidden type="button" data-demo={`/home/${key}-${tag}.gif`} aria-pressed="false" className="group/demo cursor-pointer rounded-full border bg-background/80 px-4 py-2 text-sm font-semibold hover:bg-background">
+                        <span className="group-aria-pressed/demo:hidden">▶ {t('collaborate.play')}</span>
+                        <span className="hidden group-aria-pressed/demo:inline">■ {t('collaborate.stop')}</span>
+                      </button>
                     </figcaption>
                     <a href={src} className="block cursor-zoom-in overflow-hidden rounded-xl border shadow-xl">
                       <img src={src} alt={step.alt} width={key === 'guide' ? 1600 : 1280} height={key === 'guide' ? 1000 : 825} loading="lazy" className="w-full" />
@@ -641,7 +639,6 @@ export function HomePage(props: HomeProps) {
                 <span className="opacity-75">{t('final.label')}</span>
               </p>
               <h2 className={`${zoneTitle} whitespace-pre-line`}>{t('final.title')}</h2>
-              <p className="mt-5 max-w-lg text-pretty leading-relaxed text-muted-foreground sm:text-lg">{t('final.subtitle')}</p>
               <Button asChild size="lg" className="mt-8">
                 <a href={start.href}>{start.label}</a>
               </Button>

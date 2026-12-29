@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Show how teams reuse AI work and track spending
+
+- **What:** Reframe the homepage around shared returns, annotate all four walkthroughs, show usage by member and model and restore the two-line closing headline.
+- **Why:** Help team leads assess reuse and budget control before choosing a deployment.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`
+
 ## 2026-12-29 — Demonstrate agent workflows and show plan costs up front
 
 - **What:** Show model controls, example usage, app download codes and the full edition comparison along a continuous ocean gradient.

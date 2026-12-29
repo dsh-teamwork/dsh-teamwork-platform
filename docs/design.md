@@ -501,11 +501,11 @@ name everywhere the action appears.
 - **Real screens live in the sections below, never in the first screen.**
   Collaboration pairs four example requests with product captures from
   `apps/web/public/home/`. A radio group switches the large preview on desktop;
-  smaller screens show all examples in order. Agent walkthroughs play on request. Distinguish where agents run
-  (local or cloud) from how people reach them (web and mobile). Mark cloud
-  trials explicitly. Label the illustrative usage and budget view beside permissions and model controls.
+  smaller screens show all examples in order. Each walkthrough plays on request with a localized caption and focus frame per action. Distinguish where agents run
+  (local or cloud) from how people reach them (web and mobile). State when cloud access must be enabled.
+  Show budget remaining and split example point usage by member and model.
   Link the ecosystem to guides. Keep the full comparison and quotes visible
-  above installation, and lead into the final action with a supporting line.
+  above installation, and close with the two-line team message.
 - **Pricing compares deployment choices by capability.** The comparison table
   scrolls horizontally on narrow screens and ends with a payment-model row.
   Community self-hosting has no license fee. Hosted models on Teamwork Cloud

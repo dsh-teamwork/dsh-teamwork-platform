@@ -400,6 +400,7 @@ body:has(.tide-story) {
   max-width: 24em;
   font-size: clamp(1rem, 5vw, 3rem);
 }
+:lang(zh-CN) .tide-arrival h2 { font-size: clamp(1rem, 4.3vw, 3rem); }
 .tide-arrival { position: relative; padding-bottom: clamp(2rem, 7vh, 6rem); }
 @media (max-width: 46rem) {
   .tide-intro {

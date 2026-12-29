@@ -242,14 +242,14 @@
           "body": "Agent 能查阅你有权访问的团队文档，回答时注明出处。换人写周报，也不用重新解释统计口径。",
           "prompt": "查一下《周报编写指南》，这周要统计哪些数据？",
           "alt": "团队知识库里的周报编写指南",
-          "hint": "在知识库里维护一份指南：合并的 PR、发布次数、关闭的工单，每周都按同一口径统计。"
+          "hint": "选中指南里统计工单的规则，发起协作事项。同事能看到引用的原文和版本。"
         },
         "skills": {
           "title": "复用技能和插件",
           "body": "同事把整理发布记录的方法做成技能。你选择安装到哪台电脑，Agent 就能在那里使用它。",
           "prompt": "用团队的“撰写发布说明”技能，整理本周的三次发布。",
           "alt": "团队推荐的周报和发布说明技能",
-          "hint": "在团队资源里找到“撰写发布说明”，安装到自己的 DSH。下次写周报时，可以再次使用。"
+          "hint": "搜索“发布说明”，打开技能详情。管理员可以把验证过的版本推荐给全队，成员按需安装。"
         },
         "artifact": {
           "title": "分享工作成果",
@@ -286,12 +286,14 @@
       "preview": {
         "title": "团队模型用量",
         "sample": "示例 · 6 月",
-        "daily": "本月累计用量 · 积分",
-        "budget": "团队月度预算",
-        "points": "积分",
-        "provider": "DeepSeek 官方 API",
         "chat": "DeepSeek Chat",
-        "reasoner": "DeepSeek Reasoner"
+        "reasoner": "DeepSeek Reasoner",
+        "used": "本月已用 / 预算（积分）",
+        "remaining": "剩余积分",
+        "members": "成员用量 · 按模型拆分（积分）",
+        "lin": "林梅",
+        "chen": "陈博",
+        "wang": "王凯"
       }
     },
     "assets": {
@@ -405,8 +407,7 @@
     "final": {
       "depth": "海床",
       "label": "开始",
-      "title": "从超级个体，到超级团队。",
-      "subtitle": "让你和 Agent 今天做好的工作，成为同事明天的起点。"
+      "title": "一个人用 Agent 走得快，\n让全队与 Agent 共创，可以走得更远。"
     },
     "topology": {
       "solo": "每个人独立使用 AI",
@@ -439,7 +440,7 @@
       "data": "数据自己管，",
       "work": "成果留给团队。"
     },
-    "intro": "基于 DeepSeek Harness <phrase>开源生态，</phrase><phrase>为人和 Agent 共同设计。</phrase>\n<phrase>让 Agent 查阅团队知识、</phrase><phrase>复用同事的技能，</phrase><phrase>把成果分享给团队。</phrase>\n支持云端托管和私有部署。",
+    "intro": "让团队的 AI 投入不只为一个人省时间。\n<phrase>一个人摸索出的好方法，</phrase><phrase>全队都能用，不必从头再来。</phrase>",
     "selfHost": "开源自建"
   },
   "account": {
