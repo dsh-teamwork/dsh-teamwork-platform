@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Turn the team overview into a visual table of contents
+
+- **What:** Replace the comparison with one question and the full interactive DSH diagram, stacked on phones.
+- **Why:** Show how the team works together and link directly to each chapter.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`
+
 ## 2026-12-29 — Connect team pain points to the workspace overview
 
 - **What:** Link devices, shared work, governance, models and hosting in the overview above five before-and-after examples.

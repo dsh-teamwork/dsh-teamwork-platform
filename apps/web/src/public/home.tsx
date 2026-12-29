@@ -428,7 +428,6 @@ export function HomePage(props: HomeProps) {
         <Zone id="shift">
           <Depth depth={t('shift.depth')} label={t('shift.label')} />
           <Question title={t('shift.title')} />
-          <p className={zoneLede}>{t('shift.lede')}</p>
           <Topology locale={locale} />
         </Zone>
 

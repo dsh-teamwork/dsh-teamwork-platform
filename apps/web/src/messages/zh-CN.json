@@ -198,8 +198,7 @@
     "shift": {
       "depth": "−5 m",
       "label": "浅水 · 团队总览",
-      "title": "为什么需要\n团队 AI 工作空间？",
-      "lede": "每个人都用上了 AI，为什么换个人接手，还是得从头再来？"
+      "title": "如何让全队\n一起用好 DSH？"
     },
     "everywhere": {
       "depth": "−50 m",
@@ -410,32 +409,44 @@
       "title": "一个人用 Agent 走得快，\n让全队与 Agent 共创，可以走得更远。"
     },
     "topology": {
-      "solo": "各自用 AI，团队遇到的问题",
-      "shared": "用 DSH Teamwork，工作方式有什么不同？",
-      "people": "团队成员与各自的 Agent",
-      "desktop": "DSH 桌面版",
-      "terminal": "终端",
-      "web": "Web 工作空间",
-      "phone": "手机 App",
-      "collaborate": "知识与成果",
-      "everywhere": "多端与云端 DSH",
-      "govern": "权限与预算",
-      "assets": "技能与插件",
-      "models": "统一接入模型",
-      "deployment": "云端托管或开源自建",
-      "before": {
-        "knowledge": "同一份周报，三个 Agent 算出三个数，开会先对口径。",
-        "skills": "同事调了两天才跑通的流程，换个人又得重配一遍。",
-        "results": "群里传了三版报告，改了半天才发现用的是旧版。",
-        "keys": "供应商密钥发到多台电脑，有人离职，全组都得换。",
-        "budget": "月底才发现超支，却说不清是谁用了哪个模型。"
+      "label": "管理员统一接入模型并管理权限，成员通过桌面、终端和手机协作。开通后可使用云端 DSH。",
+      "people": {
+        "desktop": {
+          "who": "林晓 · 成员",
+          "where": "在 DSH 桌面做调研"
+        },
+        "terminal": {
+          "who": "陈阳 · 成员",
+          "where": "在终端跑 DSH"
+        },
+        "phone": {
+          "who": "王芳 · 成员",
+          "where": "在手机上跟进任务"
+        },
+        "admin": {
+          "who": "李明 · 管理员",
+          "where": "在网页上管理团队"
+        }
       },
-      "after": {
-        "knowledge": "让每个 Agent 按团队知识库里的同一份指南统计，注明出处。",
-        "skills": "把验证过的流程发布为团队技能，同事安装后就能让自己的 Agent 复用。",
-        "results": "从报告发起协作事项，自动引用当前版本，同事和 Agent 都能对照原文。",
-        "keys": "密钥留在团队网关。移除成员后，网关会拒绝该成员的下一次调用。",
-        "budget": "按成员和模型查看用量，提前设好预算，超出预算的调用会被拦截。"
+      "providers": {
+        "title": "上游模型",
+        "body": "按团队接入，可多家",
+        "anthropic": "Anthropic",
+        "openai": "OpenAI",
+        "deepseek": "DeepSeek",
+        "zhipu": "智谱 GLM",
+        "kimi": "Kimi",
+        "custom": "自定义接入"
+      },
+      "cloud": {
+        "title": "云端 DSH",
+        "status": "开通后可用"
+      },
+      "features": {
+        "collaborate": "共享知识、技能和工作成果",
+        "everywhere": "在电脑、网页和手机上接续任务",
+        "govern": "统一管理模型、密钥和预算",
+        "assets": "自由扩展，也可私有部署"
       }
     },
     "intro": "依托 DSH 开源生态，让 AI\u00a0Agent 升级为团队<strong>自主可控的长期生产力</strong>。"

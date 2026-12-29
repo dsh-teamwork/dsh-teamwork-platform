@@ -198,8 +198,7 @@
     "shift": {
       "depth": "−5 m",
       "label": "Shallows · Overview",
-      "title": "Why does your team need a shared AI workspace?",
-      "lede": "Everyone has an AI agent. Why does the next person still have to start from scratch?"
+      "title": "How can your whole team get more out of DSH?"
     },
     "everywhere": {
       "depth": "−50 m",
@@ -410,32 +409,44 @@
       "title": "Move faster with agents.\nBuild together and go further."
     },
     "topology": {
-      "solo": "When everyone works alone",
-      "shared": "With DSH Teamwork",
-      "people": "People and their agents",
-      "desktop": "DSH Desktop",
-      "terminal": "Terminal",
-      "web": "Web workspace",
-      "phone": "Mobile app",
-      "collaborate": "Knowledge & results",
-      "everywhere": "Devices & Cloud DSH",
-      "govern": "Access & budgets",
-      "assets": "Skills & plugins",
-      "models": "One model gateway",
-      "deployment": "Hosted or self-hosted",
-      "before": {
-        "knowledge": "Three agents report three totals. The meeting starts with a debate about what counts.",
-        "skills": "A teammate spent two days getting a workflow right. Now you have to rebuild it.",
-        "results": "Three reports in the chat. You spend an hour updating the wrong one.",
-        "keys": "A shared provider key is on every laptop. One person leaves and everyone needs a new key.",
-        "budget": "The bill is over budget. Which model drove the increase, and who used it?"
+      "label": "Admins connect providers and manage access. Members work across desktop, terminal and phone, with Cloud DSH when enabled.",
+      "people": {
+        "desktop": {
+          "who": "Maya · member",
+          "where": "DSH Desktop"
+        },
+        "terminal": {
+          "who": "Alex · member",
+          "where": "DSH in a terminal"
+        },
+        "phone": {
+          "who": "Priya · member",
+          "where": "Mobile app"
+        },
+        "admin": {
+          "who": "Sam · admin",
+          "where": "Web console"
+        }
       },
-      "after": {
-        "knowledge": "Give agents one shared guide for calculating the numbers and ask them to cite it.",
-        "skills": "Publish the workflow as a team skill. Teammates install it for their own agents.",
-        "results": "Start a Loop from the report. The version reference tells teammates and their agents exactly what to check.",
-        "keys": "Keep provider keys on the gateway. Remove a member and the gateway rejects their next call.",
-        "budget": "Track usage by member and model. Set budgets to block calls that would exceed them."
+      "providers": {
+        "title": "Upstream models",
+        "body": "Several per team",
+        "anthropic": "Anthropic",
+        "openai": "OpenAI",
+        "deepseek": "DeepSeek",
+        "zhipu": "GLM",
+        "kimi": "Kimi",
+        "custom": "Your own"
+      },
+      "cloud": {
+        "title": "Cloud DSH",
+        "status": "Once enabled"
+      },
+      "features": {
+        "collaborate": "Share skills and results",
+        "everywhere": "Pick up where you left off",
+        "govern": "Models, keys and budgets",
+        "assets": "Extend DSH or self-host"
       }
     },
     "intro": "Built on open-source DeepSeek Harness, Teamwork turns AI agents into <strong>a lasting source of productivity that your team controls</strong>."
