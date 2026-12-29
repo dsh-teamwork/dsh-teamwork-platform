@@ -413,7 +413,7 @@ export function HomePage(props: HomeProps) {
           <div className="tide-intro-copy mx-auto w-full max-w-7xl px-6">
             <div className="flex w-full min-w-0 max-w-xl flex-col gap-5">
               <h1 className="tide-title text-balance whitespace-pre-line [word-break:keep-all]">{t('title')}</h1>
-              <p className="tide-intro-lede text-balance text-lg font-medium leading-relaxed text-brand sm:text-xl">
+              <p className="tide-intro-lede text-balance [&:lang(zh-CN)]:break-keep text-lg font-medium leading-relaxed text-brand sm:text-xl">
                 {t('intro')}
               </p>
               <div className="flex flex-wrap gap-3">

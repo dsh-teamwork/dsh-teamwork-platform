@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-29 — Restore quick plugin setup in the hero
 
-- **What:** Pair a single DSH value statement with plugin copying, compatibility guidance and the configured community link.
+- **What:** Pair a statement on long-term productivity under team control with plugin copying, compatibility guidance and the configured community link.
 - **Why:** Let DSH users connect without scrolling to the comparison table.
 - **Breaking:** None
 - **Upgrade:** Rebuild the web app.
