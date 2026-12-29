@@ -112,7 +112,7 @@ export function Topology({ locale }: { locale: Locale }) {
   const toModels = curve(hubRight + 2, 200, RIGHT - 2, 170);
   const toCloud = curve(hubRight + 2, 286, RIGHT - 2, CLOUD_Y + 32);
   return (
-    <nav aria-label={nav('features')} className="mt-8">
+    <nav aria-label={nav('features')}>
       <svg viewBox={`0 43 ${WIDTH} 346`} role="group" aria-label={t('label')} className="topology hidden md:block h-auto w-full max-w-full text-foreground">
         <defs>
           <marker id="topology-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">

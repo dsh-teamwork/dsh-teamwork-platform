@@ -198,7 +198,8 @@
     "shift": {
       "depth": "−5 m",
       "label": "浅水 · 团队总览",
-      "title": "如何让全队\n一起用好 DSH？"
+      "title": "如何让全队\n一起用好 DSH？",
+      "lede": "有了 DSH Teamwork，你可以在电脑上让 Agent 开始工作，出门后用手机跟进。团队统一接入模型、管理权限和预算。你和 Agent 打磨好的技能可以分享给同事，做出的报告也能交给同事和他们的 Agent 接着完善。"
     },
     "everywhere": {
       "depth": "−50 m",

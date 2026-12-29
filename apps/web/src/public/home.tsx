@@ -427,8 +427,13 @@ export function HomePage(props: HomeProps) {
 
         <Zone id="shift">
           <Depth depth={t('shift.depth')} label={t('shift.label')} />
-          <Question title={t('shift.title')} />
-          <Topology locale={locale} />
+          <div className="grid items-center gap-8 lg:grid-cols-[36%_minmax(0,1fr)] xl:gap-12">
+            <div>
+              <Question title={t('shift.title')} />
+              <p className={`${zoneLede} text-pretty leading-relaxed`}>{t('shift.lede')}</p>
+            </div>
+            <Topology locale={locale} />
+          </div>
         </Zone>
 
         <Zone id="collaborate">
