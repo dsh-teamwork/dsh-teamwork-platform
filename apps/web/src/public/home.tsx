@@ -572,7 +572,7 @@ export function HomePage(props: HomeProps) {
                     </tr>
                   ))}
                 </tbody>
-                <tfoot>
+                <tfoot className="[&_td]:align-top">
                   <tr className="border-t">
                     <td />
                     <td className="px-4 py-4">
@@ -586,8 +586,8 @@ export function HomePage(props: HomeProps) {
                       </div>
                     </td>
                     <td className="px-4 py-4">
-                      {workspace && <Button asChild size="sm"><a href={start.href}>{start.label}</a></Button>}
-                      <div className="mt-2">
+                      <div className="flex flex-wrap gap-2">
+                        {workspace && <Button asChild size="sm"><a href={start.href}>{start.label}</a></Button>}
                         <Button asChild size="sm" variant="outline">
                           <a href={workspace?.cloudLink?.href ?? 'https://www.dshteamwork.com/cloud'}>{workspace?.cloudLink?.label ?? t('pricing.hostedTitle')}</a>
                         </Button>
