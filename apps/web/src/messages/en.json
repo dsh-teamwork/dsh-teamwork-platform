@@ -158,8 +158,7 @@
     "createTeam": "Create a team",
     "install": {
       "copy": "Copy plugin name",
-      "hint": "Works with the latest DSH, {version}. Paste it into <menu>Plugins → Add plugin</menu>.",
-      "more": "Full install guide"
+      "hint": "Works with the latest DSH, {version}. Paste it into <menu>Plugins → Add plugin</menu>."
     },
     "nav": {
       "label": "Sections",
@@ -206,15 +205,9 @@
       "depth": "−50 m",
       "label": "Across devices",
       "title": "How can I work with my agent from anywhere?",
-      "assistant": {
-        "title": "Ask your team assistant on the web or your phone",
-        "description": "No need to start DSH locally. With Cloud DSH and Team Agent enabled, your assistant can use sources you have access to, draft documents and publish pages.",
-        "example": "Example prompt",
-        "prompt": "Use this week’s project notes to draft our weekly report. List next week’s tasks and cite your sources."
-      },
       "desktop": {
         "title": "Local DSH",
-        "description": "Work on local projects and files from your desktop or terminal. Schedule your agent to gather the numbers every Friday."
+        "description": "Install native DSH and keep working in your usual desktop or terminal setup. Add the Teamwork plugin to connect to your team’s AI workspace."
       },
       "cloud": {
         "title": "Cloud DSH",
@@ -222,16 +215,15 @@
       },
       "console": {
         "title": "Web workspace",
-        "description": "Connect to a paired computer in your browser. Resume your session to finish the report or open a page a teammate shared.",
-        "alt": "A browser connected to a workstation, ready to ask DSH what changed this week"
+        "description": "Connect to a paired computer in your browser to resume a session or see what teammates have shared."
       },
       "phone": {
         "title": "Mobile app",
         "description": "Check progress on the go, answer your agent’s questions and decide whether to approve an action.",
-        "platformsLabel": "Supported platforms",
-        "alt": "A DSH session on a phone asking for permission to run tests"
+        "platformsLabel": "Supported platforms"
       },
-      "pairing": "Keep your computer online for remote access to local DSH. Sessions between paired devices are end-to-end encrypted."
+      "pairing": "Keep your computer online for remote access to local DSH. Sessions between paired devices are end-to-end encrypted.",
+      "previewAlt": "Follow the export test in the mobile app and web workspace"
     },
     "collaborate": {
       "depth": "−10 m",
@@ -302,7 +294,6 @@
       "label": "Deep water · Open source",
       "title": "Why choose open source for your AI workspace?",
       "lede": "Keep your DSH setup when you join a team. Choose the tools you use and where your workspace runs.",
-      "connect": "Already on a team? Connect DSH",
       "tools": "Keep your setup and add team skills and plugins",
       "models": "Choose models by task and budget, or connect your own service",
       "agents": "Connect other agents through tools, the CLI or MCP",
@@ -394,15 +385,7 @@
       },
       "security": {
         "question": "What happens to our conversations and API keys?",
-        "answer": "Sessions stay in DSH. The gateway stores provider keys encrypted and forwards requests to your chosen provider. Self-hosting the workspace does not prevent external models from receiving requests."
-      },
-      "privacy": {
-        "question": "Can teammates see my personal chats?",
-        "answer": "Sharing a page does not share your DSH chat. Teammates see results according to page permissions. Team admins can also open the page by link."
-      },
-      "send": {
-        "question": "Will my agent reply to teammates automatically?",
-        "answer": "No. Your agent can draft a request or a reply, but only you can send it."
+        "answer": "Sessions stay in DSH. The gateway stores provider keys encrypted and forwards requests to your chosen provider."
       }
     },
     "final": {

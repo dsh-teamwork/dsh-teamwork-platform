@@ -388,7 +388,7 @@ export function HomePage(props: HomeProps) {
 
   // Signed out, the way in is creating a team: sign-in returns to /teams, where that happens.
   const start = signedIn ? { href: '/teams', label: messages.docs.console } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
-  const faqs = ['privacy', 'send', 'install', 'pricing', 'selfHost', 'security'] as const;
+  const faqs = ['install', 'pricing', 'selfHost', 'security'] as const;
   const comparison = messages.home.pricing.comparison;
   const pricingHeading = (Icon: typeof Bot | typeof LoopsIcon, label: ReactNode) => (
     <th scope="row" className="sticky left-0 bg-background px-4 py-3 text-start align-top font-semibold lg:static lg:bg-transparent">
@@ -479,7 +479,7 @@ export function HomePage(props: HomeProps) {
         <Zone id="everywhere">
           <Depth depth={t('everywhere.depth')} label={t('everywhere.label')} />
           <Question title={t('everywhere.title')} />
-          <Devices locale={locale} />
+          <Devices locale={locale} teamHref={start.href} />
         </Zone>
 
         <Zone id="govern">
@@ -572,7 +572,7 @@ export function HomePage(props: HomeProps) {
                     </tr>
                   ))}
                 </tbody>
-                <tfoot>
+                <tfoot className="[&_td]:align-top">
                   <tr className="border-t">
                     <td />
                     <td className="px-4 py-4">
@@ -586,8 +586,8 @@ export function HomePage(props: HomeProps) {
                       </div>
                     </td>
                     <td className="px-4 py-4">
-                      {workspace && <Button asChild size="sm"><a href={start.href}>{start.label}</a></Button>}
-                      <div className="mt-2">
+                      <div className="flex flex-wrap gap-2">
+                        {workspace && <Button asChild size="sm"><a href={start.href}>{start.label}</a></Button>}
                         <Button asChild size="sm" variant="outline">
                           <a href={workspace?.cloudLink?.href ?? 'https://www.dshteamwork.com/cloud'}>{workspace?.cloudLink?.label ?? t('pricing.hostedTitle')}</a>
                         </Button>
@@ -602,17 +602,6 @@ export function HomePage(props: HomeProps) {
                 </tfoot>
               </table>
             </div>
-            <div className="min-w-0 space-y-4 pt-8">
-              <h3 className="text-xl font-bold">{t('assets.connect')}</h3>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                {pluginLinks}
-                <a href="/docs/install" target="_blank" rel="noopener" className={`${installLink} gap-1`}>
-                  {t('install.more')}
-                  <ExternalLink aria-hidden="true" className="size-3.5" />
-                </a>
-              </div>
-              {compatibility}
-            </div>
           </Zone>
 
           <Zone id="faq">
@@ -620,7 +609,7 @@ export function HomePage(props: HomeProps) {
             <h2 className={zoneTitle}>{t('faq.title')}</h2>
             <div className="mt-10 max-w-3xl">
               {faqs.map((key) => (
-                <details key={key} open={key === 'privacy'} className="group border-t border-border py-5 last:border-b">
+                <details key={key} open={key === faqs[0]} className="group border-t border-border py-5 last:border-b">
                   <summary className="flex list-none items-center justify-between gap-4 text-lg font-bold [&::-webkit-details-marker]:hidden">
                     {t(`faq.${key}.question`)}
                     <span aria-hidden="true" className="font-mono text-xl font-normal text-muted-foreground group-open:rotate-45 transition-transform">

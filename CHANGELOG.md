@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Bring web and mobile together on the homepage
+
+- **What:** Show side-by-side mobile and web workspace previews with independent playback, group Web, iOS and Android links, clarify local DSH setup and shorten the FAQ and deployment section.
+- **Why:** Make it easier to choose where to continue working.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/devices.tsx`
+
 ## 2026-12-29 — Show scheduled write scope and confirm resume
 
 - **What:** Display named task destinations and keep sensitive operations behind confirmation.
