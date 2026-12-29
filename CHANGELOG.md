@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Show how people and agents share work
+
+- **What:** Compare workflows, explore four collaboration examples and distinguish local agents from hosted trials on the bilingual homepage.
+- **Why:** Show how to reuse team resources and choose a deployment before comparing features.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/design.md`, `apps/web/src/public/home.tsx`
+
 ## 2026-12-29 — Lead homepage chapters with customer questions
 
 - **What:** Six bilingual questions introduce workspace value, collaboration, devices, governance, open source and getting started.

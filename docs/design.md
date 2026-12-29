@@ -495,34 +495,17 @@ name everywhere the action appears.
   (clients, cloud and community editions on the left, core feature guides on the right),
   Docs, Plans and pricing (the editions table), and the hosted service's page where available, then
   the language, the theme switch and *Create a team*. The dive link at
-  the lower right scrolls to the team overview at −5 m. The overview introduces handoff, followed by
-  collaboration, devices, governance and the DSH ecosystem. On phones, links to these chapters replace the diagram. The plugin install
-  controls sit beside the deployment choices.
-  In the first chapter, the team diagram reads
-  left to right (`apps/web/src/public/topology.tsx`): the team's people,
-  each with an icon for where they work (DSH Desktop, a terminal, the phone,
-  the admin's web console), curved arrows into DSH Teamwork in the middle, and
-  on the right the mainstream upstream providers, each by its own logo
-  (`PROVIDER_MARKS`, the same marks the console draws, each on its plate),
-  as well as a custom provider. Cloud DSH sits below them as a separate
-  workspace in limited trial on the hosted edition. The phone's icon carries `public/logo.svg` on its
-  screen, since the app is ours. The hub lists the page's sections, each with
-  one line of what it gives a team, said as value rather than as a feature. The lines carry no words: an amber pulse plays the story
-  on a loop (the admin publishes, every member's card ticks, a call goes out
-  to a model), and hovering a feature dims what it does not involve (and
-  lights each device's icon for *Everywhere*), keeping the plain pointer; motion
-  stops under reduced motion. It is drawn from tokens, so it follows the
-  theme, and its words are the page's language.
+  the lower right scrolls to the team overview at −5 m. The diagram (`apps/web/src/public/topology.tsx`)
+  contrasts individual agents with a shared workspace. Phones stack both
+  views and add chapter links. Respect reduced motion on the shared links.
 - **Real screens live in the sections below, never in the first screen.**
-  *Everywhere* presents desktop and terminal, browser, and phone as equal
-  columns that stack on narrow screens. Each pairs a short scenario with a
-  screenshot. An edition can provide copy for its own workspace.
-  *Collaborate* pairs each step with a linked capture of the weekly report guide, report or review from `apps/web/public/home/` and `apps/web/public/docs-media/`. The hosted page shows the community workspace alongside
-  its own cloud workspace. *Govern* pairs the usage page with three
-  questions managers ask about budgets, security, and access. Each screen sits in a plain window or phone frame
-  drawn from tokens. They are captures of the real interfaces with a demo team,
-  in `apps/web/public/home/`, one per language, captured again when those
-  screens change, never drawn.
+  Collaboration pairs four example requests with product captures from
+  `apps/web/public/home/`. A radio group switches the large preview on desktop;
+  smaller screens show all examples in order. Distinguish where agents run
+  (local or cloud) from how people reach them (web and mobile). Mark cloud
+  trials explicitly. Show budget settings beside permissions and model controls.
+  Link the ecosystem to guides, then show hosted and self-hosted paths before
+  plugin installation and the expandable comparison.
 - **Pricing compares deployment choices by capability.** The comparison table
   scrolls horizontally on narrow screens and ends with a payment-model row.
   Community self-hosting has no license fee. Hosted models on Teamwork Cloud
