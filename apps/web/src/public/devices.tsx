@@ -68,7 +68,7 @@ export function StoreLinks({ label, iconsOnly, web }: StoreLinksProps) {
               <rect x="6" y="13" width="76" height="62" rx="9" fill="#eef2ff" stroke="#23366e" strokeWidth="3" />
               <path d="M7 29h74M30 29v45" stroke="#23366e" strokeWidth="3" />
               <path d="M15 21h1m6 0h1m6 0h1M15 39h7m-7 8h7m-7 8h7" stroke="#5269aa" strokeWidth="3" strokeLinecap="round" />
-              <image href="/icon.png" x="41" y="37" width="29" height="29" style={{ clipPath: 'inset(0 round 6px)' }} />
+              <path d="M41 41h29M41 51h29M41 61h18" stroke="#5269aa" strokeWidth="4" strokeLinecap="round" />
             </svg>
           </span>
           <span className="inline-flex items-center gap-1 sm:gap-1.5">{web.label}<ArrowUpRight aria-hidden className="hidden size-4 sm:block" /></span>
