@@ -496,8 +496,9 @@ name everywhere the action appears.
   Docs, Plans and pricing (the editions table), and the hosted service's page where available, then
   the language, the theme switch and *Create a team*. The dive link at
   the lower right scrolls to the team overview at −5 m. The diagram (`apps/web/src/public/topology.tsx`)
-  contrasts individual agents with a shared workspace. Phones stack both
-  views and add chapter links. Respect reduced motion on the shared links.
+  connects people and devices through a shared workspace to model and hosting choices.
+  The hub links to four chapters. Pair each problem with its remedy even on phones.
+  Respect reduced motion on the shared links.
 - **Real screens live in the sections below, never in the first screen.**
   Collaboration pairs four example requests with product captures from
   `apps/web/public/home/`. A radio group switches the large preview on desktop;

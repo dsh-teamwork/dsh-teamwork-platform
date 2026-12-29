@@ -17,7 +17,7 @@ import paths from './sidebar-paths.json';
 import { SITE_ORIGIN } from './site';
 import { UsagePreview } from './usage-preview';
 import { Devices, StoreLinks } from './devices';
-import { Topology, workspaceSections } from './topology';
+import { Topology } from './topology';
 import { SeaBed, SeaSurface, WhalePassage, WhalePod } from './sea';
 
 /*
@@ -429,17 +429,7 @@ export function HomePage(props: HomeProps) {
           <Depth depth={t('shift.depth')} label={t('shift.label')} />
           <Question title={t('shift.title')} />
           <p className={zoneLede}>{t('shift.lede')}</p>
-          <div className="mt-10 space-y-8">
-            <Topology locale={locale} />
-            <nav aria-label={t('nav.features')} className="divide-y border-y sm:hidden">
-              {workspaceSections.map((id) => (
-                <a key={id} href={`#${id}`} className="flex items-center justify-between gap-3 py-4 text-sm">
-                  <span className="font-semibold">{t(`nav.${id}`)}</span>
-                  <span aria-hidden="true">↓</span>
-                </a>
-              ))}
-            </nav>
-          </div>
+          <Topology locale={locale} />
         </Zone>
 
         <Zone id="collaborate">
