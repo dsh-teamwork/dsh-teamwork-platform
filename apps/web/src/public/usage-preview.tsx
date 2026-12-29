@@ -1,3 +1,4 @@
+import { ProviderMark } from '@/components/provider-mark';
 import type { Locale } from '@/lib/locale';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
@@ -6,14 +7,14 @@ export function UsagePreview({ locale }: { locale: Locale }) {
   const copy = (locale === 'zh-CN' ? zhCN : en).home.govern.preview;
   const format = new Intl.NumberFormat(locale).format;
   const members = [
-    { name: copy.lin, chat: 16_800, reasoner: 12_000 },
-    { name: copy.chen, chat: 14_400, reasoner: 7_200 },
-    { name: copy.wang, chat: 8_400, reasoner: 4_200 },
+    { name: copy.lin, pro: 16_800, flash: 12_000 },
+    { name: copy.chen, pro: 14_400, flash: 7_200 },
+    { name: copy.wang, pro: 8_400, flash: 4_200 },
   ];
   const budget = 90_000;
-  const used = members.reduce((sum, m) => sum + m.chat + m.reasoner, 0);
+  const used = members.reduce((sum, m) => sum + m.pro + m.flash, 0);
   const share = Math.round(100 * used / budget);
-  const models = [['chat', 'bg-brand'], ['reasoner', 'bg-sky-500']] as const;
+  const models = [['pro', 'bg-brand'], ['flash', 'bg-sky-500']] as const;
   return (
     <figure className="@container min-w-0 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4 @md:px-7">
@@ -44,13 +45,17 @@ export function UsagePreview({ locale }: { locale: Locale }) {
                 <span key={key} className={color} style={{ width: `${100 * member[key] / used}%` }} />
               ))}
             </div>
-            <span className="font-mono">{format(member.chat + member.reasoner)}</span>
+            <span className="font-mono">{format(member.pro + member.flash)}</span>
           </div>
         ))}
         <dl className="flex flex-wrap gap-x-8 gap-y-3 border-t pt-4">
           {models.map(([key, color]) => (
             <div key={key}>
-              <dt className="flex items-center gap-2 text-muted-foreground"><span className={`size-2.5 rounded-full ${color}`} />{copy[key]}</dt>
+              <dt className="flex items-center gap-2 text-muted-foreground">
+                <span className={`size-2.5 rounded-full ${color}`} />
+                <ProviderMark hints={[copy[key]]} name={copy[key]} />
+                {copy[key]}
+              </dt>
               <dd className="ms-4.5 font-mono text-lg font-semibold">{format(members.reduce((sum, m) => sum + m[key], 0))}</dd>
             </div>
           ))}

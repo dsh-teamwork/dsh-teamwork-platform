@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Identify the models in the homepage usage preview
+
+- **What:** Show DeepSeek V4 Pro and Flash model IDs with the console's provider marks.
+- **Why:** Match the models shown in the product guide.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/scripts/docs-shots/seed.mjs`
+
 ## 2026-12-29 — Loop full-frame collaboration demos in a compact layout
 
 - **What:** Replace zooming GIFs with silent, pausable full-screen captures in one responsive scene selector.

@@ -286,8 +286,8 @@
       "preview": {
         "title": "Team model usage",
         "sample": "Example · June",
-        "chat": "DeepSeek Chat",
-        "reasoner": "DeepSeek Reasoner",
+        "pro": "deepseek-v4-pro",
+        "flash": "deepseek-v4-flash",
         "used": "Used / monthly budget (points)",
         "remaining": "Points left",
         "members": "Points by member and model",

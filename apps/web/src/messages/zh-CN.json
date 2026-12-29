@@ -286,8 +286,8 @@
       "preview": {
         "title": "团队模型用量",
         "sample": "示例 · 6 月",
-        "chat": "DeepSeek Chat",
-        "reasoner": "DeepSeek Reasoner",
+        "pro": "deepseek-v4-pro",
+        "flash": "deepseek-v4-flash",
         "used": "本月已用 / 预算（积分）",
         "remaining": "剩余积分",
         "members": "成员用量 · 按模型拆分（积分）",
