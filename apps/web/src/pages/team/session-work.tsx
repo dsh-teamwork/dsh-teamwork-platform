@@ -318,8 +318,7 @@ export function SessionSteps({ row, active = false, openFile, expanded, onExpand
 }) {
   const t = useTranslations('team.dsh');
   const [local, setLocal] = useState<boolean>();
-  const problem = row.entries.find(entry => entry.status !== 'done' && entry.status !== 'running');
-  const open = !disabled && (expanded ?? local ?? !!problem);
+  const open = !disabled && (expanded ?? local ?? row.entries.some(entry => entry.status !== 'done' && entry.status !== 'running'));
   const steps = (
     <ul className="flex min-w-0 flex-col text-sm text-muted-foreground">
       {row.entries.map((entry) => <StepRow passive={passive} key={entry.id} entry={entry} openFile={openFile} />)}
@@ -335,7 +334,6 @@ export function SessionSteps({ row, active = false, openFile, expanded, onExpand
         <Icon aria-hidden className={cn('size-4 shrink-0 group-hover:hidden group-focus-visible:hidden', open && 'hidden')} />
         <ChevronDown aria-hidden className={cn('size-4 shrink-0', open ? 'rotate-180' : 'hidden group-hover:block group-focus-visible:block')} />
         <span className={cn('min-w-0', active && !disabled && 'session-shimmer')}>{title}</span>
-        {problem && <StepStatus status={problem.status} />}
       </button>
       {open && <div className="ms-2 border-s ps-4">{steps}</div>}
     </>

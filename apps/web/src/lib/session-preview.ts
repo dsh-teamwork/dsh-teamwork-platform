@@ -9,7 +9,7 @@ export type DirectScope = readonly [account: string, team: string, route: 'direc
 type Scope = PreviewScope | DirectScope;
 export type DirectPreviewRow =
   | { kind: 'user' | 'text'; seq: number; text: string; createdAt?: string; attachmentCount?: number }
-  | { kind: 'execution'; seq: number; count: number; failures?: number; interrupted?: boolean }
+  | { kind: 'execution'; seq: number; count: number; interrupted?: boolean }
   | { kind: 'reset'; seq: number };
 export type PreviewRow = Pick<SessionSummary, 'id' | 'title' | 'directory' | 'updatedAt' | 'marks'>;
 export type PreviewMessage = Exclude<Row, { kind: 'failed' }> & { readingOffset?: number };

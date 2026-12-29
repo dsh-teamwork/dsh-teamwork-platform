@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-29 — Keep tool errors in the step details
+
+- **What:** Web session activity titles no longer repeat a single step's failure.
+- **Why:** A command can fail while the agent continues working.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `SessionSteps`
+
 ## 2026-12-29 — Explain the shared workspace through a weekly handoff
 
 - **What:** Lead with hosting choices and show collaboration, devices and governance in that order. Replace the small-screen diagram with chapter links.
