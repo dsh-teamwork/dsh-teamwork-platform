@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-29 — Bring web and mobile together on the homepage
 
-- **What:** Show the same task in the mobile app and web workspace beside Web, iOS and Android links, clarify local DSH setup and shorten the FAQ and deployment section.
+- **What:** Show how the mobile app and web workspace connect to desktop and cloud DSH, group Web, iOS and Android links, clarify local DSH setup and shorten the FAQ and deployment section.
 - **Why:** Make it easier to choose where to continue working.
 - **Breaking:** None
 - **Upgrade:** Nothing

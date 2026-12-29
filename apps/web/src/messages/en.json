@@ -223,7 +223,7 @@
         "platformsLabel": "Supported platforms"
       },
       "pairing": "Keep your computer online for remote access to local DSH. Sessions between paired devices are end-to-end encrypted.",
-      "previewAlt": "The phone and web workspace show progress on the same export test."
+      "previewAlt": "The mobile app and web workspace can connect to desktop or cloud DSH to follow the same task."
     },
     "collaborate": {
       "depth": "−10 m",

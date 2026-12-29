@@ -50,7 +50,7 @@ type StoreLinksProps = { label: string } & (
 export function StoreLinks({ label, iconsOnly, web }: StoreLinksProps) {
   const link = `inline-flex items-center justify-center rounded-md font-medium ${iconsOnly ? 'relative z-10 text-muted-foreground hover:text-foreground focus-visible:text-foreground size-10 lg:size-8 [&_svg]:size-5' : 'group flex-col gap-2.5 hover:text-indigo-700 hover:underline'}`;
   return (
-    <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : 'grid grid-cols-3 items-center gap-3 self-stretch px-4 py-5 text-xs sm:gap-5 sm:px-8 sm:text-sm lg:px-6 xl:px-10'}>
+    <div role="group" aria-label={label} className={iconsOnly ? 'mr-2 flex items-center gap-1' : 'grid grid-cols-3 items-center gap-3 self-stretch px-4 py-5 text-xs sm:gap-5 sm:px-8 sm:text-sm lg:px-6 lg:text-xs xl:px-10 xl:text-sm'}>
       {web && (
         <a href={web.href} className={link}>
           <span className="grid aspect-square w-full max-w-28 place-items-center rounded-xl bg-white ring-1 ring-slate-200 transition-colors group-hover:ring-indigo-400">
