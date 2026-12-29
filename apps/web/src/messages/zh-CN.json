@@ -147,12 +147,12 @@
       "dive": "随鲸下潜",
       "return": "回到水面"
     },
-    "title": "从一个人的 DSH，到整个团队的 AI 工作空间。",
+    "title": "从一个人的 DSH，\n到整个团队的 AI\u00a0工作空间。",
     "searchTitle": "DeepSeek Harness 团队协作与 AI 智能体平台",
     "tagline": "DSH Teamwork 基于 DeepSeek Harness 开源生态，让团队共享知识和成果，统一管理模型、权限与预算，在桌面、终端、网页和手机上使用 Agent。支持自建与托管。",
     "shareDescription": "让 DeepSeek Harness 成为全团队共享的 AI 工作空间。",
     "imageAlt": "DSH Teamwork 团队工作台，展示待办事项、最近用量和电脑连接状态",
-    "brandTagline": "团队协作空间",
+    "brandTagline": "团队 AI 工作空间",
     "lede": "既要商业 AI 产品的完整体验，也要开源生态的自由与掌控。",
     "createTeam": "创建团队",
     "install": {
@@ -166,7 +166,7 @@
       "everywhere": "多端协同",
       "collaborate": "团队协作",
       "govern": "安全治理",
-      "assets": "团队资产",
+      "assets": "开源自建",
       "products": "产品概览",
       "clients": "使用 Teamwork",
       "features": "核心功能",
@@ -198,12 +198,12 @@
     "shift": {
       "depth": "−5 m",
       "label": "浅水 · 团队总览",
-      "title": "模型自己选，数据自己管，成果留给团队。",
-      "lede": "DSH Teamwork 基于 DeepSeek Harness（DSH）开源生态构建。在桌面或终端开始工作，用网页或手机跟进进度，把报告分享给同事审阅。团队可以自主选择模型，统一管理权限和预算，也可以在自己的服务器上部署开源社区版。"
+      "title": "换个人接手，\n还要从头讲起吗？",
+      "lede": "DSH 在你的电脑上运行 Agent。Teamwork 让同事能看到你分享的报告、查到引用的资料，也能用自己的 Agent 核对结论。不必转发整段会话。"
     },
     "everywhere": {
-      "depth": "−10 m",
-      "label": "多端",
+      "depth": "−200 m",
+      "label": "多端协同",
       "title": "电脑上开始，手机上继续。",
       "desktop": {
         "title": "桌面与终端 · 开始工作",
@@ -220,62 +220,48 @@
         "platformsLabel": "支持的平台",
         "alt": "移动端 APP 的会话列表，一个会话在等你批准",
         "description": "在手机上连到自己的电脑，查看进度、发消息和处理审批。"
-      }
+      },
+      "pairing": "配对后，用浏览器或手机接续同一个 DSH 会话，回答问题、审批操作或发起新任务。远程通信端到端加密，运行 DSH 的电脑需保持在线。"
     },
     "collaborate": {
-      "depth": "−50 m",
-      "label": "协同 · 共享工作流",
-      "title": "把好做法变成团队工作流",
-      "shareTitle": "成员分享技能",
-      "shareBody": "把在 DSH 里验证过的「市场调研」技能分享给团队，在 DSH 的 Teamwork 面板或网页上发布。",
-      "recommendTitle": "管理员推荐给全队",
-      "recommendBody": "选定一个版本，进入每位成员的 DSH。作者再发新版，管理员看过改动后才更新推荐。",
-      "addTitle": "成员按需添加",
-      "addBody": "其他人一键添加，自动跟随最新版本，也可以固定某个版本，并选择装到哪几台 DSH。"
+      "depth": "−10 m",
+      "label": "团队协作",
+      "title": "一份周报，团队一起完成",
+      "steps": {
+        "guide": {
+          "title": "查阅团队知识",
+          "body": "让 Agent 查阅项目文档，引用原文写出周报。发现资料过时，可以提交修改建议，由同事审阅。",
+          "alt": "团队知识库中的周报编写指南"
+        },
+        "artifact": {
+          "title": "发布共享页面",
+          "body": "让 Agent 把报告、演示稿或看板发布为共享页面。你决定分享给谁，更新后仍能查看历史版本。",
+          "alt": "共享页面示例：周报指标与下周安排"
+        },
+        "review": {
+          "title": "请同事审阅并交接",
+          "body": "发起协作事项，请同事核对结论。按反馈更新报告，把定稿链接和下一步写进团队知识库。",
+          "alt": "同事在协作事项中核对周报工单数、确认值班交接"
+        }
+      }
     },
     "govern": {
-      "depth": "−200 m",
+      "depth": "−50 m",
       "label": "治理 · 预算、安全与权限",
       "title": "模型自己选，数据自己管",
       "usageTitle": "预算花在哪，下一步怎么分配？",
       "usageBody": "按成员和模型查看用量，对照预算判断哪里该增加投入、哪里需要收紧。团队、成员和模型提供商都可以分别设预算。",
       "securityTitle": "Agent 怎么用才放心？",
-      "securityBody": "管理员选定团队可用的模型和默认资产。API 密钥加密保存在服务端，成员使用团队模型时无需共享密钥。",
+      "securityBody": "团队通过统一网关调用选定的模型。供应商密钥加密保存在服务端，无需分发给成员。",
       "accessTitle": "谁能用，谁能管？",
-      "accessBody": "成员可以上传和安装资产，管理员负责团队默认、配置和成员管理。移除成员后，其下一次团队模型调用会被拒绝。",
+      "accessBody": "管理员邀请成员、分配角色、管理团队资源。移除成员后，下一次团队模型调用就会被拒绝。",
       "alt": "使用量：按成员和模型列出每次调用的 Token 与积分"
     },
     "assets": {
       "depth": "−1000 m",
-      "label": "深海 · 团队留下什么",
-      "title": "把会话里的成果交给同事接着做",
-      "lede": "让 Agent 查阅团队知识文档、注明来源，把报告发布为保留历史版本的共享页面。分享给同事后，发起协作事项请对方审阅。再把做法保存成技能，下次谁接手都能用。",
-      "caption": "团队资产发布历史示例。",
-      "skill": "技能",
-      "plugin": "插件",
-      "approval": "由{reviewer}发布",
-      "workflows": {
-        "marketResearch": {
-          "name": "市场调研",
-          "reviewer": "李明"
-        },
-        "surveyExport": {
-          "name": "问卷数据导出",
-          "reviewer": "许然"
-        },
-        "operationsBrief": {
-          "name": "运营周报",
-          "reviewer": "李明"
-        },
-        "interviewNotes": {
-          "name": "访谈纪要",
-          "reviewer": "周宁"
-        },
-        "spreadsheetCleanup": {
-          "name": "表格数据清理",
-          "reviewer": "许然"
-        }
-      }
+      "label": "深海 · 开源生态",
+      "title": "用熟悉的 DSH，选自己的部署方式",
+      "lede": "通过开源插件接入团队，共享技能和插件。可以直接使用托管服务，也可以把开源社区版部署在自己的服务器上。即使自建，调用外部模型时，请求仍会发给所选供应商。"
     },
     "pricing": {
       "depth": "−2000 m",
@@ -370,7 +356,7 @@
       "title": "从超级个体，到超级团队。"
     },
     "topology": {
-      "label": "成员从桌面、终端和手机接入，管理员在网页上管理团队。DSH Teamwork 同步团队分享的工作流、管理预算和权限，并保留团队资源的版本。右侧分别展示模型提供商和云端 DSH。云端 DSH 目前向 Cloud 版的部分团队开放试用。",
+      "label": "成员用电脑和手机共享知识、审阅成果。管理员管理模型、预算和权限。云端 DSH 仅向部分托管团队开放试用。",
       "people": {
         "desktop": {
           "who": "林晓 · 成员",
@@ -382,11 +368,11 @@
         },
         "phone": {
           "who": "王芳 · 成员",
-          "where": "在手机上远程控制"
+          "where": "在手机上跟进任务"
         },
         "admin": {
           "who": "李明 · 管理员",
-          "where": "在网页上推荐、管团队"
+          "where": "在网页上管理团队"
         }
       },
       "providers": {
@@ -405,11 +391,18 @@
       },
       "features": {
         "everywhere": "桌面、网页、手机接入",
-        "collaborate": "分享、推荐、全队同步",
+        "collaborate": "共享知识、审阅成果",
         "govern": "管理预算、安全和权限",
-        "assets": "版本和经验留在团队"
+        "assets": "自建社区版"
       }
-    }
+    },
+    "promise": {
+      "models": "模型自己选，",
+      "data": "数据自己管，",
+      "work": "成果留给团队。"
+    },
+    "intro": "基于 DeepSeek Harness 开源生态。在电脑上让 Agent 查阅团队知识、起草报告，用手机跟进，再分享给同事审阅。",
+    "selfHost": "开源自建"
   },
   "account": {
     "title": "账号设置",

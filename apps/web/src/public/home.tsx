@@ -20,18 +20,18 @@ import { SeaBed, SeaSurface, WhalePassage, WhalePod } from './sea';
 
 /*
  * The home page every instance has: what DSH Teamwork is, as an open-source
- * project and as a service, and the one way in: the title, one sentence and
- * the plugin to copy above the tide (the header carries *Create a team*),
+ * project and as a service. Start a team or self-host above the tide;
+ * the ecosystem chapter keeps installation next to the deployment choices.
  * a diagram of the team at work below (./topology.tsx), and the
  * product's real screens in the sections below (docs/design.md, "The landing page's first screen"). The story is the brand's
  * (docs/design.md, "The mark"): one person's work surfaces, and what the team
  * does settles underneath as its own assets. So the page goes down: from the
- * surface where people work (every platform), through collaboration and
- * governance, to the team's assets and the closing call on the deep floor. Each section is labelled with its depth. A capability
+ * surface through collaboration, governance and devices to deployment
+ * and the closing call on the deep floor. Each section is labelled with its depth. A capability
  * that is planned, or offered only by the hosted service, says so where it
  * appears (ADR 0007: a claim here holds for any instance). A deployment's
  * legal pages are linked when it has them, and an edition's community
- * (`EditionCommunity`) on the first screen and in the footer.
+ * (`EditionCommunity`) in the installation guide and footer.
  *
  * Prerendered when the console is built (scripts/prerender.mjs), once per
  * locale and sign-in state; the Go server picks one per request
@@ -61,16 +61,7 @@ function Zone({ id, children }: { id?: string; children: ReactNode }) {
 // auto-phrase keeps a CJK title from breaking inside a word where the browser supports it.
 const zoneTitle = 'max-w-3xl text-balance [word-break:auto-phrase] text-3xl font-black tracking-tight sm:text-5xl sm:leading-tight';
 const zoneLede = 'mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg';
-const introLink = 'inline-flex items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline';
-
-/** The deep floor's layers, newest on top: an example of what a team keeps, drawn darker as it settles. */
-const STRATA = [
-  { workflow: 'marketResearch', version: 'v5', kind: 'skill', approvedAt: '2026-11-17T14:20:00Z', shade: 'bg-foreground/[0.03]' },
-  { workflow: 'surveyExport', version: '1.4.0', kind: 'plugin', approvedAt: '2026-11-16T16:45:00Z', shade: 'bg-foreground/[0.06]' },
-  { workflow: 'operationsBrief', version: 'v3', kind: 'skill', approvedAt: '2026-11-16T09:30:00Z', shade: 'bg-foreground/[0.09]' },
-  { workflow: 'interviewNotes', version: 'v2', kind: 'skill', approvedAt: '2026-11-13T15:10:00Z', shade: 'bg-foreground/[0.12]' },
-  { workflow: 'spreadsheetCleanup', version: '2.1.0', kind: 'plugin', approvedAt: '2026-11-12T11:05:00Z', shade: 'bg-foreground/[0.15]' },
-] as const;
+const installLink = 'inline-flex items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline';
 
 /** The plugin's npm name: what DSH installs to join a team (the plugin's own README, "Install"). */
 const PLUGIN = '@dsh-teamwork/dsh-teamwork';
@@ -96,7 +87,7 @@ function DshPluginsIcon() {
 /** The package to copy, with its button (wired by client.ts, since this page runs no React). */
 function Copyable({ text, label }: { text: string; label: string }) {
   return (
-    <span className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-foreground/10 bg-muted/60 p-1.5 pr-3 font-mono text-[13px] sm:pr-4 sm:text-sm">
+    <span className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-foreground/10 bg-foreground/10 p-1.5 pr-3 font-mono text-[13px] sm:pr-4 sm:text-sm">
       <button type="button" data-copy={text} className="h-9 min-w-14 shrink-0 rounded-md bg-primary px-3 font-sans text-sm font-medium text-primary-foreground hover:bg-primary/90">
         {label}
       </button>
@@ -332,8 +323,8 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
     </details>
   );
   return (
-    <header className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-1 px-3 sm:gap-4 sm:px-6 xl:gap-8">
-      <a href="/" className="flex shrink-0 items-center gap-1 text-sm font-bold tracking-tight min-[22.5rem]:gap-1.5 min-[22.5rem]:text-base sm:gap-2.5 sm:text-lg">
+    <header className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-1 px-3 max-[22.5rem]:px-2 sm:gap-4 sm:px-6 xl:gap-8">
+      <a href="/" className="flex shrink-0 items-center gap-1 text-sm max-[22.5rem]:text-xs font-bold tracking-tight min-[22.5rem]:gap-1.5 min-[22.5rem]:text-base sm:gap-2.5 sm:text-lg">
         <img src="/logo.svg" alt="" width={30} height={30} className="max-[22.5rem]:size-7" />
         {tc('appName')}
         {brandTagline && <span className="hidden whitespace-nowrap text-[0.85em] font-medium text-muted-foreground sm:inline">{brandTagline}</span>}
@@ -409,9 +400,6 @@ export function HomePage(props: HomeProps) {
   const messages = locale === 'zh-CN' ? zhCN : en;
   const t = createTranslator({ locale, messages, namespace: 'home' });
   const tc = createTranslator({ locale, messages, namespace: 'common' });
-  const approvalDate = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: 'UTC',
-  });
   const tag = locale === 'zh-CN' ? 'zh' : 'en';
 
   const origin = SITE_ORIGIN;
@@ -457,33 +445,14 @@ export function HomePage(props: HomeProps) {
           <SeaSurface />
           <div className="tide-intro-copy mx-auto w-full max-w-7xl px-6">
             <div className="flex w-full min-w-0 max-w-xl flex-col gap-5">
-              <h1 className="tide-title text-balance [word-break:auto-phrase]">{t('title')}</h1>
-              <p className="tide-intro-lede text-pretty text-lg font-medium text-muted-foreground">{t('lede')}</p>
-              <div className="mt-2 flex flex-col items-start gap-2.5">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <Copyable text={PLUGIN} label={t('install.copy')} />
-                  {/* An edition with a community offers it here instead, where a newcomer is stuck installing; the guide stays in the navigation. */}
-                  {workspace?.community ? (
-                    <Community community={workspace.community} className={`${introLink} gap-1.5`} />
-                  ) : (
-                    <a href="/docs/install" target="_blank" rel="noopener" className={`${introLink} gap-1`}>
-                      {t('install.more')}
-                      <ExternalLink aria-hidden="true" className="size-3.5" />
-                    </a>
-                  )}
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-success align-middle" />
-                  {t.rich('install.hint', {
-                    version: DSH_VERSION,
-                    menu: (chunks) => (
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap align-bottom text-foreground">
-                        <DshPluginsIcon />
-                        {chunks}
-                      </span>
-                    ),
-                  })}
-                </p>
+              <h1 className="tide-title text-balance whitespace-pre-line [word-break:keep-all]">{t('title')}</h1>
+              <p className="flex flex-wrap text-balance text-lg font-semibold text-brand sm:text-xl xl:text-2xl [&:lang(en)]:gap-x-1.5">
+                {(['models', 'data', 'work'] as const).map((key) => <span key={key}>{t(`promise.${key}`)}</span>)}
+              </p>
+              <p className="tide-intro-lede max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground">{t('intro')}</p>
+              <div className="flex flex-wrap gap-3">
+                <Button asChild size="lg"><a href={start.href}>{start.label}</a></Button>
+                <Button asChild size="lg" variant="outline"><a href="/docs/self-hosting">{t('selfHost')}</a></Button>
               </div>
             </div>
           </div>
@@ -501,6 +470,49 @@ export function HomePage(props: HomeProps) {
           </div>
         </Zone>
 
+        <Zone id="collaborate">
+          <Depth depth={t('collaborate.depth')} label={t('collaborate.label')} />
+          <h2 className={zoneTitle}>{t('collaborate.title')}</h2>
+          <ol className="mt-10 grid gap-10 lg:grid-cols-3 lg:gap-6">
+            {([
+              ['guide', 'origin-[52%_12%] scale-[2.8]'],
+              ['artifact', 'origin-[70%_14%] scale-[1.75]'],
+              ['review', 'origin-[38%_9%] scale-[2.96]'],
+            ] as const).map(([screen, crop], index) => {
+              const step = messages.home.collaborate.steps[screen];
+              const src = screen === 'artifact' ? `/docs-media/${locale}/artifact.webp` : `/home/weekly-${screen}-${tag}.webp`;
+              return (
+                <li key={screen} className="grid min-w-0 gap-4 lg:row-span-3 lg:grid-rows-subgrid">
+                  <h3 className="flex items-center gap-3 text-lg font-bold">
+                    <span className="font-mono text-sm text-muted-foreground">0{index + 1}</span>{step.title}
+                  </h3>
+                  <p className="text-pretty leading-relaxed text-muted-foreground">{step.body}</p>
+                  <a href={src} className="block cursor-zoom-in rounded-xl">
+                    <div className="aspect-square overflow-hidden rounded-xl border shadow-xl">
+                      <img src={src} alt={step.alt} width={1600} height={1000} loading="lazy" className={`w-full ${crop}`} />
+                    </div>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </Zone>
+
+        <Zone id="govern">
+          <Depth depth={t('govern.depth')} label={t('govern.label')} />
+          <h2 className={zoneTitle}>{t('govern.title')}</h2>
+          <div className="mt-12 grid items-center gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+            <Shot src={`/home/usage-${tag}.webp`} alt={t('govern.alt')} width={1100} height={599} />
+            <ul className="flex flex-col">
+              {(['usage', 'security', 'access'] as const).map((item) => (
+                <li key={item} className="flex flex-col gap-1 border-t border-border py-5 last:border-b">
+                  <h3 className="text-base font-bold">{t(`govern.${item}Title`)}</h3>
+                  <p className="text-sm text-muted-foreground">{t(`govern.${item}Body`)}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Zone>
         <Zone id="everywhere">
           <Depth depth={t('everywhere.depth')} label={t('everywhere.label')} />
           <h2 className={zoneTitle}>{t('everywhere.title')}</h2>
@@ -531,19 +543,7 @@ export function HomePage(props: HomeProps) {
               />
             </div>
           </div>
-        </Zone>
-
-        <Zone id="collaborate">
-          <Depth depth={t('collaborate.depth')} label={t('collaborate.label')} />
-          <h2 className={zoneTitle}>{t('collaborate.title')}</h2>
-          <ol className="mt-6 grid list-decimal gap-6 pl-6 marker:font-mono marker:text-sm marker:text-muted-foreground lg:grid-cols-3">
-            {(['share', 'recommend', 'add'] as const).map((step) => (
-              <li key={step} className="pl-1">
-                <h3 className="text-base font-bold">{t(`collaborate.${step}Title`)}</h3>
-                <p className="mt-0.5 text-sm text-muted-foreground">{t(`collaborate.${step}Body`)}</p>
-              </li>
-            ))}
-          </ol>
+          <p className={zoneLede}>{t('everywhere.pairing')}</p>
           {workspace && (
             <div className="mt-10 border-t border-border pt-5">
               <h3 className="flex items-center gap-2 text-base font-bold">
@@ -555,51 +555,40 @@ export function HomePage(props: HomeProps) {
           )}
         </Zone>
 
-        <Zone id="govern">
-          <Depth depth={t('govern.depth')} label={t('govern.label')} />
-          <h2 className={zoneTitle}>{t('govern.title')}</h2>
-          <div className="mt-12 grid items-center gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-            <Shot src={`/home/usage-${tag}.webp`} alt={t('govern.alt')} width={1100} height={599} />
-            <ul className="flex flex-col">
-              {(['usage', 'security', 'access'] as const).map((item) => (
-                <li key={item} className="flex flex-col gap-1 border-t border-border py-5 last:border-b">
-                  <h3 className="text-base font-bold">{t(`govern.${item}Title`)}</h3>
-                  <p className="text-sm text-muted-foreground">{t(`govern.${item}Body`)}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Zone>
-
         <div className="tide-deep">
           <Zone id="assets">
             <Depth depth={t('assets.depth')} label={t('assets.label')} />
             <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div>
                 <h2 className={zoneTitle}>{t('assets.title')}</h2>
+                <p className={zoneLede}>{t('lede')}</p>
                 <p className={zoneLede}>{t('assets.lede')}</p>
               </div>
-              <figure className="min-w-0">
-                {/* Layers settling: newest on top, each a shade darker as it goes down. */}
-                <ol className="overflow-hidden rounded-xl ring-1 ring-border">
-                  {STRATA.map((layer) => (
-                    <li key={layer.workflow} className={`border-t border-border px-4 py-3 first:border-t-0 sm:px-5 ${layer.shade}`}>
-                      <div className="flex items-baseline gap-3">
-                        <span className="w-12 shrink-0 text-xs text-muted-foreground">{t(`assets.${layer.kind}`)}</span>
-                        <span className="min-w-0 flex-1 text-sm font-semibold">{t(`assets.workflows.${layer.workflow}.name`)}</span>
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground">{layer.version}</span>
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                        <span>{t('assets.approval', { reviewer: t(`assets.workflows.${layer.workflow}.reviewer`) })}</span>
-                        <time className="ml-auto whitespace-nowrap font-mono" dateTime={layer.approvedAt}>
-                          {approvalDate.format(new Date(layer.approvedAt))}
-                        </time>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-                <figcaption className="mt-3 text-sm text-muted-foreground">{t('assets.caption')}</figcaption>
-              </figure>
+              <div className="min-w-0 space-y-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <Copyable text={PLUGIN} label={t('install.copy')} />
+                  {workspace?.community ? (
+                    <Community community={workspace.community} className={`${installLink} gap-1.5`} />
+                  ) : (
+                    <a href="/docs/install" target="_blank" rel="noopener" className={`${installLink} gap-1`}>
+                      {t('install.more')}
+                      <ExternalLink aria-hidden="true" className="size-3.5" />
+                    </a>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-success align-middle" />
+                  {t.rich('install.hint', {
+                    version: DSH_VERSION,
+                    menu: (chunks) => (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap align-bottom text-foreground">
+                        <DshPluginsIcon />
+                        {chunks}
+                      </span>
+                    ),
+                  })}
+                </p>
+              </div>
             </div>
           </Zone>
 

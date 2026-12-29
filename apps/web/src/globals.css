@@ -189,7 +189,7 @@ body:has(.tide-story) {
 }
 :lang(en) .tide-intro-copy > div { gap: 1rem; }
 @media (min-width: 46.01rem) {
-  .tide-intro-copy > div { max-width: min(36rem, 49vw); }
+  .tide-intro-copy > div { max-width: min(41rem, 50vw); }
 }
 .tide-title, .tide-story h2 {
   font-family: Georgia, 'Noto Serif CJK SC', 'Songti SC', 'STSong', serif;
@@ -199,10 +199,11 @@ body:has(.tide-story) {
 }
 .tide-title { font-size: clamp(2.6rem, 5.6vw, 5.8rem); }
 :lang(en) .tide-title {
-  font-size: clamp(2rem, 4vw, 3.35rem);
+  font-size: clamp(2rem, 3.9vw, 3.5rem);
+  max-width: 11em;
   line-height: 1.12;
 }
-:lang(zh-CN) .tide-title { font-size: clamp(1.9rem, 4.5vw, 3.5rem); max-width: 10em; }
+:lang(zh-CN) .tide-title { font-size: clamp(1.75rem, 3.8vw, 3.25rem); }
 .tide-intro > .tide-link {
   position: absolute;
   z-index: 2;
@@ -406,12 +407,12 @@ body:has(.tide-story) {
     --intro-copy-space: 23rem;
     --intro-scene-height: calc(var(--intro-art-space) + var(--intro-copy-space));
     align-items: start;
-    padding-block: 2rem var(--intro-art-space);
+    padding-block: clamp(2rem, 9svh, 6rem) var(--intro-art-space);
   }
   :lang(en) .tide-intro {
-    padding-block: 1.75rem clamp(9rem, 24svh, 13rem);
+    padding-block: 1.75rem var(--intro-art-space);
   }
-  :lang(en) .tide-intro-lede { font-size: 1rem; line-height: 1.5; }
+  .tide-intro-lede { font-size: 1rem; line-height: 1.5; }
   .tide-clouds { top: auto; bottom: 25%; right: 3%; width: 62%; }
   .tide-surface { --waterline: calc(100% - clamp(4.5rem, 13svh, 8rem)); }
   .tide-story { --fluke-size: clamp(10rem, 48vw, 17rem); }

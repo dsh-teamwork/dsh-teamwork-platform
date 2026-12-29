@@ -124,7 +124,7 @@ export function Topology({ locale }: { locale: Locale }) {
     { y: 228, to: 244, icon: 'phone', key: 'phone' },
     { y: 316, to: 288, icon: 'console', key: 'admin', admin: true },
   ] as const;
-  const features = ['everywhere', 'collaborate', 'govern', 'assets'] as const;
+  const features = ['collaborate', 'govern', 'everywhere', 'assets'] as const;
   const hubRight = HUB.x + HUB.width;
   const hubCentre = HUB.x + HUB.width / 2;
   const edge = (p: (typeof people)[number]) => curve(LEFT + 194, p.y + 32, HUB.x - 2, p.to);

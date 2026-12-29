@@ -15,7 +15,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-28 — Present DSH Teamwork as the team's AI workspace
 
-- **What:** Aligned English and Chinese home, sign-in, README and product guide copy.
+- **What:** Show the workspace promise, self-hosting path and real collaboration screens on the home page. Aligned English and Chinese sign-in, README and product guide copy.
 - **Why:** Explain collaboration, governance and cross-device access together.
 - **Breaking:** None
 - **Upgrade:** Rebuild the web app.

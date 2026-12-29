@@ -166,7 +166,7 @@
       "everywhere": "Across devices",
       "collaborate": "Team collaboration",
       "govern": "Security and governance",
-      "assets": "Team assets",
+      "assets": "Self-hosting",
       "products": "Product",
       "clients": "Use Teamwork",
       "features": "Core features",
@@ -198,12 +198,12 @@
     "shift": {
       "depth": "−5 m",
       "label": "Shallows · team overview",
-      "title": "Choose your models. Control your data. Keep the work with your team.",
-      "lede": "DSH Teamwork builds on the DeepSeek Harness (DSH) ecosystem. Start on your desktop or in the terminal, follow up from a browser or phone, and share a report with teammates for review. Your team chooses the models, manages access and budgets, and can run the open-source community server on its own infrastructure."
+      "title": "Can a teammate pick up where you left off?",
+      "lede": "DSH runs the agent on your computer. With Teamwork, a colleague can open the report you share, check its sources and use their own agent to verify the findings. No need to forward a chat history."
     },
     "everywhere": {
-      "depth": "−10 m",
-      "label": "Access",
+      "depth": "−200 m",
+      "label": "Across devices",
       "title": "Start at your desk. Continue on your phone.",
       "desktop": {
         "title": "Desktop and terminal",
@@ -220,62 +220,48 @@
         "platformsLabel": "Supported platforms",
         "alt": "The phone app's session list, one session waiting for an approval",
         "description": "Connect to your computer to check progress, send messages, and handle approvals."
-      }
+      },
+      "pairing": "Pair a browser or phone to resume a DSH session, answer questions, approve actions or start a task. The remote connection is end-to-end encrypted. Keep the computer running DSH online."
     },
     "collaborate": {
-      "depth": "−50 m",
-      "label": "Collaborate · shared workflows",
-      "title": "Turn good practices into team workflows",
-      "shareTitle": "A member shares a skill",
-      "shareBody": "Publish a market research skill you have tested in DSH, from its Teamwork panel or the console.",
-      "recommendTitle": "An admin recommends it",
-      "recommendBody": "Pick the version every member’s DSH gets. A later update waits until the admin moves the recommendation.",
-      "addTitle": "Members add what they use",
-      "addBody": "Anyone adds it in one click and follows its latest version, or keeps one version, on the DSHs they choose."
+      "depth": "−10 m",
+      "label": "Team collaboration",
+      "title": "From a first draft to a team handoff",
+      "steps": {
+        "guide": {
+          "title": "Start with team knowledge",
+          "body": "Ask your agent to cite project documents in a weekly report. If a source is out of date, propose a change for review.",
+          "alt": "Weekly report guide in team knowledge"
+        },
+        "artifact": {
+          "title": "Publish a shared page",
+          "body": "Have your agent publish a report, slide deck or dashboard as an Artifact. Choose who can see it and revisit earlier versions.",
+          "alt": "A weekly report with metrics and next steps"
+        },
+        "review": {
+          "title": "Review and hand off",
+          "body": "Open a Loop to ask a teammate to check the findings. Revise the page, then save its link and next steps in team knowledge for the next person.",
+          "alt": "A teammate verifies the weekly ticket count and on-call handoff in a Loop"
+        }
+      }
     },
     "govern": {
-      "depth": "−200 m",
+      "depth": "−50 m",
       "label": "Governance · budgets, security, and access",
       "title": "Choose your models and control your costs",
       "usageTitle": "Where is the budget going, and what should we adjust?",
       "usageBody": "See usage by member and model. Compare it against budgets to decide where to invest more or rein in usage. Set separate budgets for the team, individual members, or model providers.",
       "securityTitle": "How can we use agents safely?",
-      "securityBody": "Admins choose the team’s models and default assets. API keys are encrypted on the server, so members can use team models without sharing keys.",
+      "securityBody": "Route requests through one gateway to the models your team chooses. Provider keys stay encrypted on the server, not on members’ devices.",
       "accessTitle": "Who can use resources, and who can manage them?",
-      "accessBody": "Members publish and install assets. Admins manage team defaults, settings and membership. Removing a member blocks their next team model call.",
+      "accessBody": "Admins invite members, assign roles and manage team resources. Once removed, a member cannot make another team model request.",
       "alt": "Usage: every call by member and model, with tokens and points"
     },
     "assets": {
       "depth": "−1000 m",
-      "label": "Deep · what the team keeps",
-      "title": "Give teammates a report they can build on",
-      "lede": "Ask your agent to cite project documents and publish a report as a versioned Artifact. Share it and open a Loop for review. Save the method as a skill so a teammate can use it next time.",
-      "caption": "Example team asset publication history.",
-      "skill": "Skill",
-      "plugin": "Plugin",
-      "approval": "Published by {reviewer}",
-      "workflows": {
-        "marketResearch": {
-          "name": "Market research",
-          "reviewer": "Alex"
-        },
-        "surveyExport": {
-          "name": "Survey data export",
-          "reviewer": "Riley"
-        },
-        "operationsBrief": {
-          "name": "Weekly operations report",
-          "reviewer": "Alex"
-        },
-        "interviewNotes": {
-          "name": "Interview notes",
-          "reviewer": "Jordan"
-        },
-        "spreadsheetCleanup": {
-          "name": "Spreadsheet cleanup",
-          "reviewer": "Riley"
-        }
-      }
+      "label": "Deep water · Open source",
+      "title": "Keep DSH. Choose where Teamwork runs.",
+      "lede": "Use the open-source plugin to share skills and plugins. Choose the hosted service or run the open-source community edition on your infrastructure. External model providers still receive requests when you self-host."
     },
     "pricing": {
       "depth": "−2000 m",
@@ -370,7 +356,7 @@
       "title": "From individual excellence to a stronger team."
     },
     "topology": {
-      "label": "Members connect from the desktop, terminal, and phone, and the admin manages the team in the browser. DSH Teamwork syncs the workflows the team shares, manages budgets and access, and keeps resource versions. On the right are model providers and a separate workspace, Cloud DSH, in trial for selected teams on the hosted edition.",
+      "label": "Members share knowledge and review work across devices. Admins manage providers, budgets and access. Cloud DSH is in limited trial for selected hosted teams.",
       "people": {
         "desktop": {
           "who": "Maya · member",
@@ -382,7 +368,7 @@
         },
         "phone": {
           "who": "Priya · member",
-          "where": "DSH from a phone"
+          "where": "Checks progress"
         },
         "admin": {
           "who": "Sam · admin",
@@ -405,11 +391,18 @@
       },
       "features": {
         "everywhere": "Desktop, web, and phone",
-        "collaborate": "Share, recommend, and sync",
+        "collaborate": "Share and review work",
         "govern": "Budgets, safety & access",
-        "assets": "Keep team know-how"
+        "assets": "Host it yourself"
       }
-    }
+    },
+    "promise": {
+      "models": "Choose your models.",
+      "data": "Control your data.",
+      "work": "Keep the work with your team."
+    },
+    "intro": "Built on open-source DeepSeek Harness. Draft a report with your agent using team knowledge, follow up on your phone and share it for review.",
+    "selfHost": "Self-host"
   },
   "account": {
     "title": "Account settings",
