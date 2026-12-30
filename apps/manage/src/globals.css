@@ -118,6 +118,9 @@
   thead th {
     @apply px-4 text-left font-medium;
   }
+  thead th button {
+    text-transform: inherit;
+  }
   /*
    * Whatever a click acts on shows the hand, as a link does (docs/design.md,
    * "Component rules"; the same rule as the web app's base layer): Tailwind 4
