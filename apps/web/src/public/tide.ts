@@ -81,48 +81,90 @@ function addSwimStroke(whale: SVGSVGElement) {
   }
 }
 
-// Back to front. Each animal has its own surfacing period and depth plane.
-const pod = [
-  { start: .82, size: .31, level: .33, period: 22, phase: .18 },
-  { start: .66, size: .55, level: .39, period: 27, phase: -.41 },
-  { start: -.18, size: .48, level: .41, period: 24, phase: .19 },
-  { start: .21, size: 1, level: .48, period: 31, phase: .04 },
-];
+// The shoulder dives before the dorsal fin. As the spine turns away, the
+// flukes rotate into view, then sink through the same foreground swell.
+function ease(t: number) {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+}
+
+const flukes = new Path2D('M-5 2 C-31 -18 -79 -7 -124 -34 C-112 -4 -90 13 -56 20 Q-14 27 -6 64 L-2 106 L44 106 C27 72 17 41 36 26 C65 9 99 14 120 -45 C94 -20 39 -22 6 -2 L1 7Z');
+const ridges = new Path2D('M-116 -28 Q-91 3 -49 11 Q-6 21 1 57 M-99 -18 Q-87 -4 -46 7 Q-8 15 0 40 M-87 -16 Q-32 -8 -8 11 M111 -35 C87 -1 36 -7 14 22 M98 -24 Q88 -13 55 -6 Q29 0 17 11 M21 36 Q30 14 58 9 Q88 3 102 -18 M5 22 Q4 46 19 81 M11 27 Q10 48 24 75');
+
+function paintWhale(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, width: number, horizon: number, time: number) {
+  const t = (time + 2) % 17;
+  const length = Math.min(1320, Math.max(width * .92, Math.min(840, width * 1.55)));
+  const turn = ease((t - 4) / 5);
+  const x = width * .31 - length * (.65 - .28 * turn) + (t - 2) * Math.min(12, width * .013);
+  const scale = ctx.getTransform().a;
+  const pixels = Math.round(length * scale);
+  const end = Math.min(pixels, Math.ceil((width - x) * scale));
+  // A wave of flex travels from the head (u = 1) towards the tail.
+  const spine = (u: number) => {
+    const arch = (u - .64 + (t - 4) * .067) / .18;
+    const dive = ease((t - 8.9 + u * 6) / 3.3);
+    return horizon + length * (-.09 + .12 * dive + .1 * (1 - ease(t / 2))
+      - .048 * Math.exp(-arch * arch) * turn + .004 * Math.sin(t * 1.3 + u * 6));
+  };
+  ctx.save();
+  ctx.globalAlpha = .88 * ease(t / 2) * (1 - ease((t - 8) / 2));
+  for (let left = Math.max(0, Math.floor(-x * scale)); left < end; left += 12) {
+    const strip = Math.min(12, end - left);
+    const y = spine(left / pixels);
+    const slope = (spine((left + strip) / pixels) - y) * scale / strip;
+    ctx.setTransform(1, slope, 0, 1, Math.round(scale * x) + left, scale * y);
+    ctx.drawImage(whale, left / pixels * whale.width, 0, strip / pixels * whale.width, whale.height, 0, 0, strip, pixels * .325);
+  }
+  ctx.restore();
+
+  const rise = ease((t - 6.2) / 3.8);
+  const sink = ease((t - 10) / 5.5);
+  const span = Math.min(1.22, width / 730, horizon / 110);
+  const tail = width * .33 + (t - 9) * 9;
+  ctx.save();
+  ctx.globalAlpha = .9 * ease(rise * 2) * (1 - sink ** 3);
+  ctx.translate(tail, horizon + span * (70 - 112 * rise + 123 * sink));
+  const angle = -.53 + .7 * rise - .33 * sink;
+  ctx.rotate(angle);
+  ctx.scale(span * (.48 + .52 * rise - .16 * sink), span);
+  const ink = ctx.createLinearGradient(0, -38, 0, 60);
+  ink.addColorStop(0, '#668cac');
+  ink.addColorStop(.6, '#28466b');
+  ink.addColorStop(1, '#537494');
+  ctx.fillStyle = ink;
+  ctx.fill(flukes);
+  // Water sheds from the trailing edges, vertically even as the flukes roll.
+  ctx.save();
+  ctx.globalAlpha *= .55 * (1 - ease((t - 9.5) / 2));
+  ctx.strokeStyle = '#83abc9';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let j = 0; j < 18; j++) {
+    const u = 33 + (j * 17) % 58;
+    const fall = (time * 66 + j * 13) % 36;
+    const edge = (j % 2 ? 26 : 30) - .004 * u * u;
+    const x0 = (j % 2 ? u : -u) + fall * Math.sin(angle);
+    ctx.moveTo(x0, edge + fall);
+    ctx.lineTo(x0 + 8 * Math.sin(angle), edge + fall + 8);
+  }
+  ctx.stroke();
+  ctx.restore();
+  ctx.clip(flukes);
+  ctx.strokeStyle = '#cce2edbb';
+  ctx.lineWidth = 1.6;
+  ctx.stroke(ridges);
+  ctx.restore();
+  return { center: x + length * .57, length, tail, rise, sink, visibility: ease(t / 2) * (1 - ease((t - 6) / 3)) };
+}
 
 function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, width: number, height: number, time: number) {
   ctx.clearRect(0, 0, width, height);
-  const span = Math.min(540, width * (width < 640 ? .64 : .39));
-  for (const { start, size, level, period, phase } of pod) {
-    if (width < 640 && size < .5) continue;
+  for (const [size, level] of [[.31, .33], [.55, .39], [1, .48]]) {
     const near = size === 1;
-    const length = near ? Math.min(1320, Math.max(width * .92, Math.min(840, width * 1.55))) : span * size;
-    const speed = Math.min(11, width / 105) * (.55 + .45 * size);
-    const distance = width + length;
-    const x = (distance + start * width + length / 2 + time * speed) % distance - length;
-    const depth = (1 - Math.cos((time / period + phase) * Math.PI * 2)) / 2;
     const horizon = height * level;
     const crest = (u: number) => horizon + size * (5 * Math.sin(u / 78 - time * .46)
       + 2.4 * Math.sin(u / 32 + time * .6) + 1.2 * Math.sin(u / 14 - time * .77));
-    // Shear strips around the spine. The flukes travel farther than the head.
-    const top = crest(x + length * .65) + length * (near ? depth * .049 - .089 : depth * .103 - .102);
-    const lift = (aft: number) => aft * aft * Math.sin(.71 * time - aft * 3.5 + period) * Math.min(length, 540) * .058;
-    ctx.save();
-    ctx.globalAlpha = (.32 + .57 * size) * (1 - depth * .45);
-    const scale = ctx.getTransform().a;
-    // Adjacent strips share a device-pixel edge to avoid alpha seams.
-    const pixels = Math.round(length * scale);
-    const end = Math.min(pixels, Math.ceil((width - x) * scale));
-    for (let left = Math.max(0, Math.floor(-x * scale)); left < end; left += 12) {
-      const strip = Math.min(12, end - left);
-      const aft = 1 - left / pixels;
-      const y = lift(aft);
-      const slope = (lift(aft - strip / pixels) - y) * scale / strip;
-      ctx.setTransform(1, slope, 0, 1, Math.round(scale * x) + left, scale * (top + y));
-      ctx.drawImage(whale, left / pixels * whale.width, 0, strip / pixels * whale.width, whale.height, 0, 0, strip, pixels * .325);
-    }
-    ctx.restore();
-
-    // A translucent swell crosses each swimmer. The ink fades with depth.
+    const wake = near && paintWhale(ctx, whale, width, horizon, time);
     const sea = ctx.createLinearGradient(0, horizon, 0, height);
     sea.addColorStop(0, near ? '#82b4da80' : '#a6cbe54a');
     if (near) sea.addColorStop(.22, '#92bfe0df');
@@ -138,18 +180,22 @@ function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, w
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Short, broken glints spread behind the shoulder while the back is up.
-    ctx.globalAlpha = Math.max(0, 1 - depth * 3);
-    ctx.strokeStyle = 'white';
-    ctx.beginPath();
-    for (let j = 0; j < 32; j++) {
-      const u = x + length * (.3 + .61 * ((j * .618) % 1)) - (time * 4 + j * 19) % 24;
-      const y = crest(u) + size * (j % 7);
-      ctx.moveTo(u, y);
-      ctx.lineTo(u + length * (.012 + (j % 4) * .012), y + Math.sin(j));
+    if (wake) {
+      // Contract the trail around the last visible part of the tail.
+      const { center, length, tail, rise, sink, visibility } = wake;
+      const spread = length * .6 * visibility + 190 * rise;
+      ctx.globalAlpha = Math.max(visibility, rise * (1 - sink));
+      ctx.strokeStyle = 'white';
+      ctx.beginPath();
+      for (let j = 0; j < 32; j++) {
+        const u = center + (tail - center) * rise + spread * ((j * .618) % 1 - .5);
+        const y = crest(u) + j % 7;
+        ctx.moveTo(u, y);
+        ctx.lineTo(u + 4 + (j % 4) * 7, y + Math.sin(j));
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
-    ctx.stroke();
-    ctx.globalAlpha = 1;
     const lines = size === 1 ? 36 : 7;
     for (let j = 0; j < lines; j++) {
       ctx.beginPath();

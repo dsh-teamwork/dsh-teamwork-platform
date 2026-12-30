@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Follow one mobile session through a report update
+
+- **What:** Keep one phone thread in view as the agent checks the team's sales rules and updates the chart. Show a single whale turning and diving flukes last.
+- **Why:** Connect each execution step to its result and keep the ocean quiet behind the work.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/public/tide.ts`
+
 ## 2026-12-30 — Shorten the home page tour
 
 - **What:** Show shared reports, knowledge, usage and mobile DSH sessions in twelve seconds with console icons and a larger surfacing whale.

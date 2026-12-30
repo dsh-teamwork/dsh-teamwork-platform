@@ -1,40 +1,43 @@
 import {
-  ArrowLeft, ArrowUp, BatteryFull, ChartColumn, Check, ChevronLeft, ChevronRight, ChevronsUpDown,
-  Folder, House, Laptop, LibraryBig, LockKeyhole, LogOut, Monitor, Pause, Play, Plus, Search,
-  Settings, Shapes, Signal, SquarePen, Terminal, User, Users, Wifi,
+  ArrowLeft, BatteryFull, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, FolderOpen,
+  House, Laptop, LibraryBig, LoaderCircle, LockKeyhole, PanelLeftClose, Pause, Play, Plus,
+  Shapes, Signal, Sparkles, SquarePen, Users, Wifi,
 } from 'lucide-react';
 import { LoopsIcon } from '@/components/concept-icon';
 import { TeamIcon } from '@/components/team-icon';
 import type en from '@/messages/en.json';
 
 type Copy = typeof en.home.demo;
-type Messages = Pick<typeof en, 'home' | 'team' | 'common' | 'account'>;
+type Messages = Pick<typeof en, 'home' | 'team' | 'common'>;
 
 // Keep both views on the same report. Use a scalable drawing rather than shrinking
 // a full console screenshot, so the axes, figures and device type stay sharp.
 function Chart({ copy }: { copy: Copy }) {
-  const total = 'M4 79 C18 77 23 67 34 69 S53 75 66 63 S84 50 97 53 S112 63 130 49 S152 38 167 42 S183 50 201 37 S222 28 240 32 S262 42 277 29 S298 14 312 19 S330 20 348 6';
+  const series = (values: number[], color: string, className?: string) => (
+    <g className={className} fill={color}>
+      <polyline points={values.map((v, i) => `${44 + i * 136},${128 - v}`).join(' ')} stroke={color} strokeWidth="3" fill="none" />
+      {values.map((value, i) => (
+        <g key={value} transform={`translate(${44 + i * 136} ${128 - value})`}>
+          <circle r="4.5" stroke={color} strokeWidth="2.5" fill="white" />
+          <text x="9" y={i === 2 ? 4 : -8} fontSize="14" fontWeight="600">{value}</text>
+        </g>
+      ))}
+    </g>
+  );
   return (
-    <svg viewBox="0 0 358 120" width="358" height="120" fill="none" className="h-auto w-full">
-      <defs>
-        <linearGradient id="quarter-fill" x2="0" y2="1">
-          <stop stopColor="#3266df" stopOpacity=".26" />
-          <stop offset="1" stopColor="#6699ed" stopOpacity=".015" />
-        </linearGradient>
-      </defs>
-      <path d="M4 10H348 M4 38H348 M4 66H348 M4 94H348" stroke="#dae2ee" strokeDasharray="3 3" />
-      <path d={`${total} V94 H4Z`} fill="url(#quarter-fill)" />
-      <path d={total} stroke="#3364d1" strokeWidth="2.8" strokeLinecap="round" />
-      <circle cx="348" cy="6" r="6" fill="#3364d1" fillOpacity=".16" />
-      <circle cx="348" cy="6" r="3.5" fill="#3364d1" stroke="white" />
-      <path className="report-region" d="M4 90 C32 85 40 91 66 84 S96 83 116 80 S148 71 168 76 S200 70 224 71 S252 63 280 67 S320 56 348 59" stroke="#059689" strokeWidth="2.5" strokeLinecap="round" />
-      {copy.months.map((month, i) => <text key={month} x={4 + i * 172} y="113" textAnchor={(['start', 'middle', 'end'] as const)[i]} fontSize="11" fill="#64748b">{month}</text>)}
+    <svg viewBox="0 0 358 152" preserveAspectRatio="none" className="h-[9.7em] w-full" fill="#64748b">
+      {[0, 40, 80, 120].map(value => <g key={value} transform={`translate(0 ${128 - value})`}>
+        <text x="24" y="5" fontSize="13" textAnchor="end">{value}</text><path d="M32 0H357" stroke="#dce5ef" />
+      </g>)}
+      {series([82, 93, 111], '#2563cc')}
+      {series([31, 38, 45], '#00877c', 'report-region')}
+      {copy.months.map((month, i) => <text key={month} x={44 + i * 136} y="149" fontSize="13" textAnchor="middle">{month}</text>)}
     </svg>
   );
 }
 
 function Workspace({ messages }: { messages: Messages }) {
-  const { home: { demo: copy }, team: { nav, myUsage: usage }, common, account } = messages;
+  const { home: { demo: copy }, team: { nav }, common } = messages;
   return (
     <div className="review-browser">
       <div className="review-chrome">
@@ -43,67 +46,49 @@ function Workspace({ messages }: { messages: Messages }) {
       </div>
       <div className="relative flex grow">
         <div className="review-nav">
-          <strong><TeamIcon team={{ id: 'studio', name: copy.team, icon: null }} className="size-[1.85em]" />{copy.team}<ChevronsUpDown /></strong>
+          <strong><TeamIcon team={{ id: 'studio', name: copy.team, icon: null }} className="size-[1.85em]" />{copy.team}<PanelLeftClose /></strong>
           <span><House />{nav.home}</span>
           <span><LoopsIcon />{nav.loops}</span>
-          <span className="review-selected tour-selection"><Shapes />{nav.artifacts}</span>
-          <span><LibraryBig />{nav.knowledge}</span>
+          <span className="review-selected"><Shapes />{nav.artifacts}</span>
+          <span><LibraryBig />{nav.knowledge}<ChevronRight className="ml-auto" /></span>
           <small>{common.computers}</small>
           <span><Laptop />{copy.computer}<i /></span>
           <span className="mt-auto"><b>{copy.name[0]}</b>{copy.name}</span>
         </div>
-        <div className="relative min-w-0 grow">
-          <div className="flex items-center gap-[.6em] border-b border-slate-100 px-[1.6em] py-[.85em] text-slate-600">
-            <Shapes />{nav.artifacts}<ChevronRight /><span className="text-slate-900">{copy.title}</span>
-            <Users className="ml-auto" />{copy.share}
+        <div className="relative min-w-0 grow bg-[#f5f8fc]">
+          <div className="flex items-center gap-[.6em] whitespace-nowrap border-b border-slate-100 bg-white px-[1.2em] py-[.62em] text-slate-600">
+            <ArrowLeft />{nav.artifacts}<strong className="border-l border-slate-200 pl-[.8em] text-slate-900">{copy.title}</strong>
+            <Sparkles className="ml-auto" />{copy.ask}
+            <span className="flex items-center gap-[.4em] rounded-[.4em] border border-slate-200 px-[.6em] py-[.2em]"><Users />{copy.share}<ChevronDown /></span><Ellipsis />
           </div>
           <div className="review-paper">
             <strong className="text-[1.93em] tracking-tight">{copy.title}</strong>
-            <span className="mt-[.6em] flex items-center gap-[.45em] text-[.96em] text-slate-500"><LibraryBig />{copy.source}</span>
-            <div className="review-metrics my-[1.6em] grid grid-cols-3 divide-x divide-slate-200">
+            <span className="mt-[.6em] flex items-center gap-[.45em] text-[.96em] text-slate-500">{copy.source}</span>
+            <div className="review-metrics my-[1em] grid grid-cols-3 gap-[.55em]">
               {[copy.revenue, '1,280', '113%'].map((value, i) => (
-                <div key={value} className="pl-[1.3em] first:pl-0">
-                  <div className="text-slate-500">{copy.metrics[i]}</div>
-                  <strong className="text-[1.82em] font-semibold tracking-tight tabular-nums">{value}</strong>
+                <div key={value} className="rounded-[.65em] border border-slate-200 bg-white p-[.6em] first:border-[#174e9e] first:bg-[#174e9e] first:text-white">
+                  <div className="text-[.9em] opacity-85">{copy.metrics[i]}</div>
+                  <strong className="text-[1.65em] font-semibold tracking-tight tabular-nums">{value}</strong>
                 </div>
               ))}
             </div>
-            <div className="mb-[.9em] flex items-center gap-[1em]">
-              <strong className="mr-auto text-[1.12em]">{copy.trend}</strong>
-              <span className="report-region text-teal-700">● {copy.region}</span>
-              <span className="report-total text-blue-700">● {copy.total}</span>
+            <div className="rounded-[.8em] border border-slate-200 bg-white p-[.8em]">
+              <div className="mb-[.65em] flex items-center gap-[.7em]">
+                <strong className="mr-auto text-[1.12em]">{copy.trend}</strong>
+                <span className="report-region text-teal-700">● {copy.region}</span>
+                <span className="report-total text-blue-700">● {copy.total}</span>
+              </div>
+              <Chart copy={copy} />
             </div>
-            <Chart copy={copy} />
           </div>
           <div className="tour-doc absolute inset-0 bg-white">
-            <div className="flex items-center gap-[.6em] border-b border-slate-100 px-[1.6em] py-[.85em] text-slate-600"><LibraryBig />{nav.knowledge}<ChevronRight />{copy.goals}</div>
+            <div className="flex items-center gap-[.6em] whitespace-nowrap border-b border-slate-100 bg-white px-[1.2em] py-[.62em] text-slate-600"><LibraryBig />{nav.knowledge}<ChevronRight />{copy.goals}</div>
             <div className="review-paper">
               <strong className="text-[1.93em]">{copy.goals}</strong>
-              <div className="my-[1.4em] border-l-[.25em] border-blue-400 bg-blue-50 p-[1em] text-[1.1em] leading-relaxed">{copy.rule}</div>
-              {copy.targets.map(target => <div key={target} className="flex items-center gap-[.7em] border-b border-slate-100 py-[.9em] text-[1.15em]"><Check className="rounded-full bg-teal-50 text-teal-700" />{target}</div>)}
-            </div>
-          </div>
-        </div>
-        <div className="tour-usage absolute inset-0 flex bg-white">
-          <div className="review-nav">
-            <strong><b>{copy.name[0]}</b>{copy.name}</strong>
-            <span><User />{account.pages.profile}</span>
-            <span className="review-selected"><ChartColumn />{nav.myUsage}</span>
-            <span className="mt-auto"><Settings />{account.title}</span>
-            <span><LogOut />{common.signOut}</span>
-          </div>
-          <div className="grow">
-            <div className="review-paper">
-              <strong className="text-[1.93em]">{usage.title}</strong>
-              <div className="mt-[1.25em] text-slate-500">{usage.thisMonth}</div>
-              <div className="review-metrics my-[1.6em] grid grid-cols-3 divide-x divide-slate-200">
-                {[usage.calls, usage.points, usage.input].map((label, i) => <div key={label} className="pl-[1em] first:pl-0"><div className="text-slate-500">{label}</div><strong className="text-[1.7em]">{['326', '1,840', '2.4M'][i]}</strong></div>)}
+              <div className="mt-[1.4em] text-[1.12em] leading-relaxed">
+                <strong>{copy.income}</strong><p className="mt-[.4em] mb-[1.1em] bg-amber-50">{copy.rule}</p>
+                <strong>{copy.area}</strong><p className="mt-[.4em]">{copy.criteria}</p>
               </div>
-              <strong>{usage.daily}</strong>
-              <div className="mt-[1em] flex h-[8em] items-end gap-[.48em] border-b border-slate-200">
-                {[24, 36, 30, 52, 45, 59, 28, 38, 72, 60, 85, 55, 68, 96].map(h => <i key={h} className="grow rounded-t-[.25em] bg-blue-300 last:bg-blue-600" style={{ height: `${h}%` }} />)}
-              </div>
-              <div className="mt-[.5em] flex justify-between text-slate-500"><span>09/01</span><span>09/07</span><span>09/14</span></div>
             </div>
           </div>
         </div>
@@ -113,48 +98,40 @@ function Workspace({ messages }: { messages: Messages }) {
 }
 
 function Session({ messages }: { messages: Messages }) {
-  const { home: { demo: copy }, team: { dsh } } = messages;
-  const command = 'python check.py';
+  const copy = messages.home.demo;
+  const step = (name: string, command: string) => (
+    <div className={`review-step ${name}`}>
+      <span className="step-running"><LoaderCircle />{copy.working}</span>
+      <span className="step-done"><Check />{copy.done}</span>
+      <span className="truncate text-slate-500">· {command}</span><ChevronRight />
+    </div>
+  );
   return (
     <div className="review-phone">
       <div className="flex items-center gap-[.35em] px-[.65em] text-[.76em] font-semibold">
         9:41<span className="mx-auto h-[1.4em] w-[5.5em] translate-x-[.7em] rounded-full bg-black" /><Signal /><Wifi /><BatteryFull />
       </div>
-      <div className="my-[1.1em] flex items-center gap-[.6em]">
-        <ArrowLeft /><div className="mr-auto"><strong>{copy.title}</strong><div className="text-[.84em] text-slate-500">{copy.computer}</div></div><SquarePen />
+      <div className="my-[.95em] flex items-center justify-between">
+        <ArrowLeft />
+        <div className="text-center"><strong>{copy.title}</strong>
+          <div className="text-[.77em] text-slate-500">● <span className="session-state"><span>{copy.running}</span><span>{messages.team.dsh.completed}</span></span> · {copy.computer}</div>
+        </div>
+        <FolderOpen /><SquarePen />
       </div>
-      <p>{copy.prompt}</p>
-      <div className="my-[.9em]">
-        {copy.ready}
-        <div className="mt-[.55em] flex items-center gap-[.5em] rounded-[.75em] border border-slate-200 p-[.6em] font-medium">
-          <Shapes className="rounded-[.35em] bg-blue-50 p-[.28em] text-blue-700" />{copy.title}<ChevronRight className="ml-auto text-slate-400" />
+      <div className="review-thread min-h-0 grow overflow-hidden">
+        <div className="review-log">
+          <p>{copy.prompt}</p>
+          <div>{copy.plan}</div>
+          {step('step-read', copy.read)}
+          <div className="review-rule">{copy.applyRule}</div>
+          {step('step-check', 'python q3.py')}
+          <div className="review-check">{copy.checked}</div>
+          {step('step-publish', 'node page.js')}
+          <div className="review-answer">{copy.answer}</div>
+          <strong className="review-answer flex items-center gap-[.4em] text-blue-800"><Shapes />{copy.title}<ChevronRight /></strong>
         </div>
       </div>
-      <p className="report-ask">{copy.ask}</p>
-      <div className="report-answer mt-[.85em]"><Check className="mr-[.35em] inline text-teal-600" />{copy.answer}</div>
-      <div className="mt-auto flex items-center gap-[.5em] rounded-[.9em] border border-slate-200 p-[.67em] text-slate-500"><Plus />{copy.input}</div>
-      <div className="tour-list">
-        <strong className="my-[1.2em] flex items-center gap-[.5em]"><Monitor />{copy.computer}<Settings className="ml-auto" /></strong>
-        <div className="flex items-center gap-[.5em] rounded-[.7em] bg-slate-100 p-[.6em] text-slate-500"><Search />{dsh.search}</div>
-        <strong className="my-[1.2em] flex items-center gap-[.55em]"><Folder />{dsh.ungrouped}</strong>
-        {[copy.title, copy.audit, copy.brief].map((title, i) => (
-          <div key={title} className={`flex items-center justify-between rounded-[.6em] px-[.4em] py-[1em] ${i === 1 ? 'bg-blue-50 text-blue-800' : ''}`}>
-            <span>{title}</span><small className="text-slate-500">{['9:41', '9:32', '9:18'][i]}</small>
-          </div>
-        ))}
-        <strong className="mt-auto flex items-center justify-center gap-[.5em] rounded-full bg-slate-100 p-[.7em]"><Plus />{dsh.newSession}</strong>
-      </div>
-      <div className="tour-shell">
-        <div className="my-[1.1em] flex items-center gap-[.6em]"><ArrowLeft /><div className="mr-auto"><strong>{copy.audit}</strong><div className="text-[.84em] text-slate-500">{copy.computer}</div></div><SquarePen /></div>
-        {copy.loaded}
-        <p className="tour-send my-[1em]">{copy.run}<code className="block">{command}</code></p>
-        <div className="tour-send flex items-center gap-[.4em] rounded-[.6em] bg-slate-100 p-[.65em]"><Terminal /><code>{command}</code></div>
-        <div className="tour-result mt-[1em]"><Check className="mr-[.35em] inline text-teal-600" />{copy.verified}</div>
-        <div className="relative mt-auto rounded-[.9em] border border-slate-200 p-[.67em] text-slate-500">
-          <Plus className="mr-[.5em] inline" />{copy.input}
-          <div className="tour-draft absolute inset-[.3em] flex items-center justify-between bg-white text-slate-900"><code>{command}</code><ArrowUp className="rounded-full bg-blue-600 text-white" /></div>
-        </div>
-      </div>
+      <div className="mt-[.55em] flex items-center gap-[.5em] rounded-[.9em] border border-slate-200 p-[.67em] text-slate-500"><Plus />{copy.input}</div>
     </div>
   );
 }
