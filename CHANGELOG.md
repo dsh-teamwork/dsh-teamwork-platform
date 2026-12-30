@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Quiet the home page dive
+
+- **What:** Draw the back, tail stock and flukes as one low-contrast silhouette and slow the dive.
+- **Why:** Keep the whale connected and solid without drawing attention away from the demo.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`, `apps/web/src/public/sea.tsx`
+
 ## 2026-12-30 — Follow one mobile session through a report update
 
 - **What:** Keep one phone thread in view as the agent checks the team's sales rules and updates the chart. Show a single whale turning and diving flukes last.
