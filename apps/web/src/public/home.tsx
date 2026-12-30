@@ -433,7 +433,6 @@ export function HomePage(props: HomeProps) {
                   </div>
                 </details>
                 <a href={docPath('self-hosting')} className={`${installLink} gap-1.5 sm:hidden`}><Server aria-hidden className="size-4" />{t('deploy')}</a>
-                <a href={COMMUNITY_REPO} className={`${installLink} gap-1.5`}><Github aria-hidden className="size-4" />GitHub</a>
                 {workspace?.community && <Community community={workspace.community} className={`${installLink} gap-1.5`} />}
               </div>
             </div>

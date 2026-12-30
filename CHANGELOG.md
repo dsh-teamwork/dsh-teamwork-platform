@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-30 — Show the team workspace in the home page hero
 
-- **What:** Introduce the team AI workspace, shared knowledge and centralized controls alongside a weekly report, phone preview and actions to create a team, self-host or download the app.
+- **What:** Introduce the team AI workspace, shared knowledge and centralized controls alongside a weekly report, phone preview and actions to create a team, self-host or download the app. Show the edition's community link next to plugin installation instead of GitHub.
 - **Why:** Show what teams can do before asking visitors to install a plugin.
 - **Breaking:** None
 - **Upgrade:** Nothing
