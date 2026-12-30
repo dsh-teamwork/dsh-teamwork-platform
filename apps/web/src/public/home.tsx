@@ -436,10 +436,40 @@ export function HomePage(props: HomeProps) {
                 {workspace?.community && <Community community={workspace.community} className={`${installLink} gap-1.5`} />}
               </div>
             </div>
-            <div className="relative mx-auto w-full max-w-2xl pb-[4%] pl-[7%]">
-              <img src={`/home/weekly-artifact-${tag}.webp`} width={1280} height={825} alt={t('collaborate.steps.artifact.alt')} className="w-full rounded-xl shadow-xl ring-1 ring-foreground/10" />
-              <img src={`/home/session-${tag}-phone.webp`} width={388} height={474} alt={t('everywhere.phone.title')} className="absolute bottom-0 left-0 w-[26%] rounded-b-xl drop-shadow-lg" />
-            </div>
+            <figure className="report-demo relative mx-auto w-full max-w-2xl text-slate-900">
+              <div className="ml-[15%] overflow-hidden rounded-[2cqw] bg-white shadow-xl ring-1 ring-slate-300/80">
+                <div className="relative grid h-[5cqw] place-items-center border-b border-slate-200 bg-slate-100 text-[1.7cqw] text-slate-600">
+                  <span aria-hidden className="absolute left-[3%] size-[1.1cqw] rounded-full bg-slate-400 shadow-[1.8cqw_0_#94a3b8,3.6cqw_0_#94a3b8]" />
+                  <span className="rounded-full bg-white px-[10cqw]">dshteamwork.com</span>
+                </div>
+                <div className="relative overflow-hidden">
+                  <img src={`/home/weekly-artifact-${tag}.webp`} width={1280} height={825} alt={t('collaborate.steps.artifact.alt')} className="w-full" />
+                  <div className="demo-focus absolute top-[19.8%] right-[3.3%] h-[16.2%] w-[24%] rounded-[1.4cqw] ring-2 ring-blue-500" />
+                  <div className="demo-sent absolute right-[3%] bottom-[4%] flex items-center gap-[1cqw] rounded-[1.4cqw] border bg-white px-[2cqw] py-[1.5cqw] text-[2.1cqw] font-medium shadow-lg">
+                    <MessagesSquare aria-hidden className="size-[2.6cqw] text-blue-800" />{t('demo.received')}
+                  </div>
+                </div>
+              </div>
+              <div className="demo-phone absolute bottom-0 left-0 flex h-[52cqw] w-[30cqw] flex-col gap-[2cqw] rounded-[4cqw] border-[.85cqw] border-slate-900 bg-white px-[1.6cqw] pt-[1.2cqw] pb-[3cqw] text-[2.2cqw] leading-snug shadow-xl">
+                <span className="mx-auto h-[1cqw] w-[7cqw] rounded-full bg-slate-900" />
+                <strong className="text-center text-[2.3cqw]">{t('demo.title')}</strong>
+                <p className="ml-[2cqw] rounded-[1.8cqw] bg-blue-50 p-[1.5cqw]">{t('demo.ask')}</p>
+                <div className="demo-draft">
+                  <strong className="mb-[1cqw] flex items-center gap-[1cqw] text-blue-900"><img src="/logo.svg" alt="" className="size-[3cqw]" />{t('demo.draft')}</strong>
+                  <p className="text-balance">{t('demo.reply')}</p>
+                </div>
+                <div className="demo-draft relative mt-auto grid text-center font-medium text-white">
+                  <span className="col-start-1 row-start-1 rounded-[1cqw] bg-blue-800 py-[1cqw]">{t('demo.confirm')}</span>
+                  <span className="demo-tap absolute top-1/4 right-[9%] size-[3cqw] rounded-full border border-white bg-white/50" />
+                  <span className="demo-sent col-start-1 row-start-1 rounded-[1cqw] bg-teal-700 py-[1cqw]">✓ {t('demo.sent')}</span>
+                </div>
+              </div>
+              <label className="absolute right-0 bottom-0 flex cursor-pointer items-center gap-1 text-xs text-muted-foreground motion-reduce:hidden">
+                <input type="checkbox" className="peer sr-only" />
+                <span className="peer-checked:hidden peer-focus-visible:outline">Ⅱ {t('collaborate.pause')}</span>
+                <span className="hidden peer-checked:inline peer-focus-visible:outline">▷ {t('collaborate.play')}</span>
+              </label>
+            </figure>
           </div>
           <a href="#shift" className="tide-link">{t('woodcut.dive')} <span aria-hidden="true">↓</span></a>
         </section>

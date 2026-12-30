@@ -12,7 +12,7 @@ function WhaleHatching({ id, transform }: { id: string; transform: string }) {
   );
 }
 
-const surfacePod = ['scout', 'follower', 'leader'] as const;
+const surfacePod = ['scout', 'follower', 'leader', 'calf'] as const;
 
 export function SeaSurface() {
   return (
@@ -34,31 +34,19 @@ export function SeaSurface() {
           </filter>
         </defs>
       </svg>
-      {surfacePod.map(name => (
-        <div key={name} className={`breach-lane breach-${name}`}>
-          <WhaleShadow className={`surface-${name}`} engraved breaching />
-        </div>
-      ))}
+      <div className="surface-pod">
+        {surfacePod.map(name => <WhaleShadow key={name} className={`surface-${name}`} engraved surfacing />)}
+      </div>
       <div className="tide-water">
         <img src="/home/tide-water.webp" alt="" width="1080" height="1065" />
         <canvas hidden />
       </div>
-      {surfacePod.map(name => (
-        <div key={name} className={`breach-lane breach-${name}`}>
-          <svg className="breach-wake" viewBox="-160 -30 320 60" fill="none" stroke="currentColor">
-            <path d="M-142 0Q-107 12 -30 11M-12 12Q90 14 143 1M-99 -2Q-132 8 -24 7M14 7Q81 8 109 -1" />
-            <g className="breach-spray" strokeLinecap="round" strokeWidth="2">
-              <path d="M-49 -12l-2 -4m23 -3l-1 -5m27 2v-5m21 10l2 -5m25 8l3 -4" />
-            </g>
-          </svg>
-        </div>
-      ))}
     </div>
   );
 }
 
 /** A submerged humpback seen obliquely, with the tail stock and long pectoral fin in shadow. */
-function WhaleShadow({ className, engraved = false, breaching = false }: { className: string; engraved?: boolean; breaching?: boolean }) {
+function WhaleShadow({ className, engraved = false, surfacing = false }: { className: string; engraved?: boolean; surfacing?: boolean }) {
   const hatch = `${className}-hatch`;
   const outline = `${className}-outline`;
   return (
@@ -72,7 +60,7 @@ function WhaleShadow({ className, engraved = false, breaching = false }: { class
         </clipPath>
       </defs>
       <rect x="-60" y="-160" width="720" height="540" clipPath={`url(#${outline})`} fill={engraved ? `url(#${hatch})` : 'currentColor'} />
-      {breaching && (
+      {surfacing && (
         <g clipPath={`url(#${outline})`} fill="none" stroke="var(--whale-grain)" strokeWidth="1.8">
           <path d="M472 93Q532 100 582 69M459 104Q525 114 574 85M448 115Q513 125 565 96M440 126Q506 132 546 111" />
           <ellipse cx="485" cy="86" rx="3.1" ry="2.4" fill="var(--whale-grain)" />

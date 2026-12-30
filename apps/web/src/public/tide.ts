@@ -3,8 +3,6 @@
  * travel through the engraved water independently of the reader's scroll.
  */
 
-import { surfaceBreaches } from './breach';
-
 export function followTide(story: HTMLElement) {
   const surface = story.querySelector<HTMLElement>('.tide-surface')!;
   const swimZone = story.querySelector<HTMLElement>('.tide-swim-zone')!;
@@ -34,8 +32,7 @@ export function followTide(story: HTMLElement) {
       traveller.pauseAnimations();
     }
     swimZone.classList.toggle('whale-in-deep', y > assetStart + innerHeight * .5);
-    if (reduced.matches) return;
-    const dive = unit(y / surfaceHeight);
+    const dive = reduced.matches ? 0 : unit(y / surfaceHeight);
     surface.style.setProperty('--wave-lift', -dive * 22 + '%');
   }
   function schedule() {
@@ -86,8 +83,10 @@ function addSwimStroke(whale: SVGSVGElement) {
 
 function animateWater(surface: HTMLElement, reduced: MediaQueryList) {
   const water = surface.querySelector<HTMLElement>('.tide-water')!;
-  const drawPod = surfaceBreaches(surface);
-  drawPod(0);
+  const pod = [...surface.querySelectorAll<SVGSVGElement>('.surface-pod svg')].map(whale => {
+    whale.pauseAnimations();
+    return { whale, start: Number(getComputedStyle(whale).getPropertyValue('--start')) };
+  });
   const image = water.querySelector('img')!;
   const canvas = water.querySelector('canvas')!;
   const brush = canvas.getContext('2d');
@@ -104,7 +103,6 @@ function animateWater(surface: HTMLElement, reduced: MediaQueryList) {
   const draw = (now: number) => {
     if (previous) time += (now - previous) / 1000;
     previous = now;
-    drawPod(time);
     const length = Math.min(410, width * .8);
     const amplitude = Math.min(10, length * .024);
     // Different wavelengths and speeds make each crest grow, travel and
@@ -114,6 +112,12 @@ function animateWater(surface: HTMLElement, reduced: MediaQueryList) {
       return amplitude * (Math.sin(phase - time * .86) + .38 * Math.sin(phase * 1.87 - time * 1.16));
     }
 
+    // Keep the pod in formation. Wrap each swimmer only when fully offscreen.
+    pod.forEach(({ whale, start }, i) => {
+      const x = ((start + .25 + time / 65) % 1.5 - .25) * width;
+      const phase = time * .72 + i * 2;
+      whale.style.transform = `translateX(${x}px) translate(-50%, ${-48 + 5 * Math.sin(phase)}%) translateY(${swell(x)}px) rotate(${3 * Math.cos(phase)}deg)`;
+    });
     brush.resetTransform();
     brush.clearRect(0, 0, canvas.width, canvas.height);
     const sourceScale = image.naturalWidth / width;
@@ -135,11 +139,19 @@ function animateWater(surface: HTMLElement, reduced: MediaQueryList) {
 
   function sync() {
     const running = visible && !document.hidden && !reduced.matches && width > 0 && height > 0 && image.complete && image.naturalWidth > 0;
+    for (const { whale } of pod) {
+      if (running) {
+        if (!whale.querySelector('animate')) addSwimStroke(whale);
+        whale.unpauseAnimations();
+      } else {
+        whale.pauseAnimations();
+        if (reduced.matches) whale.style.removeProperty('transform');
+      }
+    }
     if (!running) {
       cancelAnimationFrame(frame);
       frame = 0;
       previous = 0;
-      if (reduced.matches) drawPod(0);
       canvas.hidden = true;
       image.hidden = false;
       return;

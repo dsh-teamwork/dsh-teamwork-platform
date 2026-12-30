@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Connect the browser and phone in the hero
+
+- **What:** Show a pausable weekly report review across devices and let the whales swim along the waves instead of jumping.
+- **Why:** Demonstrate a single team workflow while keeping the surface scene calm.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`, `apps/web/src/public/tide.ts`
+
 ## 2026-12-30 — Show the team workspace in the home page hero
 
 - **What:** Introduce the team AI workspace, shared knowledge and centralized controls alongside a weekly report, phone preview and actions to create a team, self-host or download the app. Show the edition's community link next to plugin installation instead of GitHub.

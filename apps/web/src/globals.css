@@ -178,7 +178,7 @@ body:has(.tide-story) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  padding-block: clamp(3rem, 7vw, 6rem) clamp(14rem, 22vw, 20rem);
+  padding-block: clamp(3rem, 5vw, 5rem) clamp(12rem, 19vw, 17rem);
   background: var(--sky);
 }
 .tide-title, .tide-story h2 {
@@ -193,6 +193,21 @@ body:has(.tide-story) {
   max-width: 11em;
   line-height: 1.12;
 }
+.report-demo { container-type: inline-size; aspect-ratio: 100 / 70; }
+.report-demo:lang(zh-CN) .demo-phone { font-size: 2.45cqw; }
+.demo-tap { opacity: 0; }
+.demo-sent { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .demo-focus { animation: report-focus 10s infinite; }
+  .demo-draft { animation: report-draft 10s infinite; }
+  .demo-sent { animation: report-sent 10s infinite; }
+  .demo-tap { animation: report-tap 10s infinite; }
+  .report-demo:has(input:checked) * { animation-play-state: paused; }
+}
+@keyframes report-focus { 0%, 65%, 100% { opacity: 1; } 72%, 94% { opacity: 0; } }
+@keyframes report-draft { 0%, 16%, 100% { opacity: 0; translate: 0 1cqw; } 22%, 94% { opacity: 1; translate: none; } }
+@keyframes report-sent { 0%, 60%, 100% { opacity: 0; } 64%, 97% { opacity: 1; } }
+@keyframes report-tap { 0%, 54%, 64%, 100% { opacity: 0; scale: 1.6; } 59% { opacity: 1; scale: 1; } }
 .tide-intro > .tide-link {
   position: absolute;
   z-index: 2;
@@ -212,7 +227,7 @@ body:has(.tide-story) {
 }
 .tide-link:hover { color: var(--muted-foreground); }
 .tide-surface {
-  --fluke-size: min(17vw, 15rem);
+  --fluke-size: min(32vw, 29rem);
   overflow: hidden;
   pointer-events: none;
   position: absolute;
@@ -244,36 +259,25 @@ body:has(.tide-story) {
   height: min(14%, calc((100% - var(--waterline)) * .85));
   background: linear-gradient(transparent, var(--shallows));
 }
-.breach-lane {
+.surface-scout { --size: .48; --start: .125; opacity: .52; }
+.surface-follower { --size: .69; --start: .41; opacity: .78; }
+.surface-leader { --size: 1; --start: .725; }
+.surface-calf { --size: .62; --start: -.21; opacity: .65; }
+.surface-pod svg {
   position: absolute;
-  top: var(--waterline);
-  left: var(--start);
-  width: var(--travel);
-  height: 0;
-  color: var(--whale-grain);
-}
-.breach-scout { --start: 79%; --travel: 13%; --size: .34; opacity: .49; }
-.breach-follower { --start: 43.5%; --travel: 14%; --size: .58; opacity: .76; }
-.breach-leader { --start: 60%; --travel: 23%; --size: 1; }
-.breach-lane svg {
-  position: absolute;
-  width: calc(var(--fluke-size) * .84 * var(--size));
+  transform: translateX(calc(var(--start) * 100vw)) translate(-50%, -48%);
+  width: calc(var(--fluke-size) * var(--size));
   height: auto;
   overflow: visible;
-  left: 50%;
-  transform: translate(-50%, -145%) rotate(-6deg);
 }
-.breach-lane .breach-wake {
-  width: calc(var(--fluke-size) * .46 * var(--size));
-  top: .75rem;
-  opacity: 0;
-}
-.tide-water {
+.surface-pod, .tide-water {
   position: absolute;
   top: var(--waterline);
   width: 100%;
   height: 75%;
   translate: 0 var(--wave-lift, 0%);
+}
+.tide-water {
   filter: url(#ocean-ink);
 }
 .dark .tide-water { filter: url(#ocean-ink) brightness(.58); }
@@ -399,13 +403,10 @@ body:has(.tide-story) {
   .tide-title { font-size: clamp(2.125rem, 10.5vw, 3rem); }
   .tide-clouds { top: auto; bottom: 25%; right: 3%; width: 62%; }
   .tide-surface {
-    --fluke-size: min(25vw, 9rem);
+    --fluke-size: 36vw;
     --waterline: calc(100% - 5rem);
   }
   .tide-story { --fluke-size: clamp(10rem, 48vw, 17rem); }
-  .breach-scout { --start: 72%; --travel: 17%; }
-  .breach-follower { --start: 17%; --travel: 22%; }
-  .breach-leader { --start: 40%; --travel: 27%; }
   .tide-arrival { padding-bottom: clamp(7rem, 31vw, 13rem); }
   .tide-pod { right: 1%; bottom: 2.75rem; width: 96%; height: clamp(8rem, 33vw, 14rem); }
 }
