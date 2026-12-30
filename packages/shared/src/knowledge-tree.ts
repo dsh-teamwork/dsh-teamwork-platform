@@ -15,6 +15,7 @@ export interface KnowledgeFolder {
   name: string;
 }
 export interface KnowledgeDocumentSummary {
+  updatedActor?: 'agent' | 'person';
   id: string;
   /** Empty at the space's root. */
   folderId: string;

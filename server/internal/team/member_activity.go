@@ -102,7 +102,7 @@ func (s *Service) MemberActivity(ctx context.Context, viewer, teamID, actor, raw
 			q.Join(target).On(q.C(ref), target.C("id")).Where(sql.EQ(target.C("team_id"), teamID))
 			if kind == "document" {
 				scope = d.Table(knowledgespace.Table)
-				q.Join(scope).On(target.C("space_id"), scope.C("id")).Where(sql.EQ(scope.C("team_id"), teamID))
+				q.Join(scope).On(target.C("space_id"), scope.C("id")).Where(sql.IsNull(scope.C(knowledgespace.FieldNotesMembershipID))).Where(sql.EQ(scope.C("team_id"), teamID))
 			}
 			for _, u := range readers {
 				m := d.Table(membership.Table)

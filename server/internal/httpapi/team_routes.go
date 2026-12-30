@@ -140,10 +140,19 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 		scoped := snap.Teams[:0]
 		for _, t := range snap.Teams {
 			if (c.team == "" || t.TeamID == c.team) && (!c.scope.Listed || c.scope.Reaches(t.TeamID)) {
+				if t.ComputerMembership != c.computerMembership {
+					t.CloudNotes = false
+					t.ComputerMembership = ""
+				}
 				scoped = append(scoped, t)
 			}
 		}
 		snap.Teams = scoped
+	} else {
+		for i := range snap.Teams {
+			snap.Teams[i].CloudNotes = false
+			snap.Teams[i].ComputerMembership = ""
+		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	type entry struct {

@@ -293,6 +293,9 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, documentID string, 
 	if err != nil {
 		return Document{}, err
 	}
+	if c.notes {
+		out.FolderPath = notePath(tree.noteFolders(), d.FolderID)
+	}
 	if out.Backlinks, err = s.backlinks(ctx, tree, d.ID, d.Title); err != nil {
 		return Document{}, err
 	}
@@ -390,12 +393,19 @@ func (s *Service) write(ctx context.Context, documentID string, base int, author
 
 // Restore adds a version copying version n; an editor's.
 func (s *Service) Restore(ctx context.Context, c Caller, teamID, documentID string, n int) (Document, error) {
+	return s.restoreVersion(ctx, c, teamID, documentID, n, nil)
+}
+
+func (s *Service) restoreVersion(ctx context.Context, c Caller, teamID, documentID string, n int, base *int) (Document, error) {
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return Document{}, err
 	}
 	if err := a.editor(c); err != nil {
 		return Document{}, err
+	}
+	if base != nil && *base != d.CurrentVersion {
+		return Document{}, stale()
 	}
 	v, err := s.DB.KnowledgeVersion.Query().Where(knowledgeversion.DocumentID(d.ID), knowledgeversion.Number(n)).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -413,6 +423,9 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, documentID stri
 // Patch renames a document or moves it to another folder of its space; an
 // editor's.
 func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string, in DocumentPatch) (Document, error) {
+	return s.patch(ctx, c, teamID, documentID, in, "")
+}
+func (s *Service) patch(ctx context.Context, c Caller, teamID, documentID string, in DocumentPatch, expected string) (Document, error) {
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return Document{}, err
@@ -420,7 +433,9 @@ func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string
 	if err := a.editor(c); err != nil {
 		return Document{}, err
 	}
-	expected := agentops.ExpectedRevision(ctx)
+	if expected == "" {
+		expected = agentops.ExpectedRevision(ctx)
+	}
 	if expected != "" && expected != revision(d) {
 		return Document{}, stale()
 	}

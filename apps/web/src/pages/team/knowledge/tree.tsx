@@ -10,8 +10,9 @@
  * name the reader; any folder opens as a table of its documents' properties.
  */
 
+import { note } from './notes-api';
 import { ChevronRight, FilePlus, FileText, Folder, FolderPlus, Lock, Pencil, Plus, Search, Settings, SlidersHorizontal, TextSearch, Trash2, Users, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
@@ -51,7 +52,8 @@ type Naming =
   | { kind: 'document'; space: KnowledgeSpace; folderId: string }
   | { kind: 'renameFolder'; folder: Schemas['KnowledgeFolder'] };
 
-export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId, open, attention, deleted, deletedError }: {
+export function KnowledgeTreePanel({ privateNotes = false, team, tree, error, reload, spaceId, openId, open, attention, deleted, deletedError }: {
+  privateNotes?: boolean;
   team: Team;
   tree?: KnowledgeTree;
   error?: unknown;
@@ -82,11 +84,13 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
     setSpaceHistory({ spaceId, lastSpaceId: spaceId || spaceHistory.lastSpaceId });
   }
   const base = `teams/${encodeURIComponent(team.id)}/knowledge`;
-  const page = `/teams/${team.id}/knowledge`;
+  const page = `/teams/${team.id}/knowledge${privateNotes ? '/my-notes' : ''}`;
   const searching = query.trim() !== '';
   // What the tree already shows by its title is not listed again.
-  const hits = useKnowledgeSearch(base, open === 'deleted' ? '' : query.trim());
-  const found = hits?.filter((f) => !f.titleMatch);
+  const sharedHits = useKnowledgeSearch(base, privateNotes || open === 'deleted' ? '' : query.trim());
+  const privateHits = useTextSearch(base, privateNotes, !privateNotes || open === 'deleted' ? '' : query);
+  const hits = privateNotes ? privateHits ?? undefined : sharedHits;
+  const found = hits?.filter(f => !f.titleMatch);
 
   const toggle = (id: string) => setFolded((was) => {
     const next = new Set(was);
@@ -97,7 +101,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   async function deleteFolder(folder: Schemas['KnowledgeFolder']) {
     if (!(await confirmAction(t('folderDeleteConfirm', { name: folder.name }), { destructive: true }))) return;
     try {
-      await api(`${base}/folders/${encodeURIComponent(folder.id)}`, { method: 'DELETE' });
+      if (privateNotes) await note(base, { action: 'delete_folder', folderId: folder.id });
+      else await api(`${base}/folders/${encodeURIComponent(folder.id)}`, { method: 'DELETE' });
       toast.success(t('folderDeleted', { name: folder.name }));
     } catch (error) {
       toast.error(word(error));
@@ -169,16 +174,16 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
       <div className="flex items-start gap-1 px-1">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="truncate text-lg font-semibold tracking-tight">
-            {current ? <Link to={`${page}/spaces/${current.id}`}>{current.name}</Link> : <Link to={page}>{t('title')}</Link>}
+            {current ? <Link to={privateNotes ? page : `${page}/spaces/${current.id}`}>{current.name}</Link> : <Link to={page}>{t('title')}</Link>}
           </h1>
           {current && (
             <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
               {current.reading === 'members' ? <Lock className="size-3 shrink-0" aria-hidden /> : <Users className="size-3 shrink-0" aria-hidden />}
-              <span className="truncate">{t(current.reading === 'members' ? 'overview.readMembers' : 'overview.readTeam')}</span>
+              <span className="truncate">{t(privateNotes ? 'notes.private' : current.reading === 'members' ? 'overview.readMembers' : 'overview.readTeam')}</span>
             </p>
           )}
         </div>
-        {current?.canManage && (
+        {(current && (privateNotes || current.canManage)) && (
           <button type="button" aria-label={t('spaceSettings')} title={t('spaceSettings')} onClick={() => void navigate(`${page}/spaces/${current.id}/settings`)} className={columnButton(false)}>
             <Settings className="size-4" aria-hidden />
           </button>
@@ -220,7 +225,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
               className={deletedView ? 'w-auto gap-1 bg-brand/10 px-2 text-tool-selected' : undefined}
               icon={<><SlidersHorizontal className="size-4" aria-hidden />{deletedView && <span className="text-xs">1</span>}</>}
               items={[
-                { label: t('documents'), heading: t('filterBy'), icon: <FileText className="size-4" aria-hidden />, checked: !deletedView, onSelect: () => void navigate(current ? `${page}/spaces/${current.id}` : page) },
+                { label: t('documents'), heading: t('filterBy'), icon: <FileText className="size-4" aria-hidden />, checked: !deletedView, onSelect: () => void navigate(current && !privateNotes ? `${page}/spaces/${current.id}` : page) },
                 ...((tree?.spaces.some((s) => s.canEdit) ?? false) ? [{ label: t('deleted.title'), icon: <Trash2 className="size-4" aria-hidden />, checked: deletedView, onSelect: () => void navigate(`${page}/deleted`) }] : []),
                 ...(current?.canEdit ? [{ label: t('newFolder'), heading: t('spaceActions', { name: current.name }), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: current, parentId: '' }) }] : []),
               ]}
@@ -323,7 +328,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
           action={t('create')}
           onClose={() => setNaming(null)}
           submit={async (name) => {
-            await api(`${base}/folders`, { body: { spaceId: naming.space.id, parentId: naming.parentId, name } });
+            if (privateNotes) await note(base, { action: 'new_folder', folderId: naming.parentId, title: name });
+            else await api(`${base}/folders`, { body: { spaceId: naming.space.id, parentId: naming.parentId, name } });
             await reload();
           }}
         />
@@ -337,19 +343,20 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
           action={t('rename')}
           onClose={() => setNaming(null)}
           submit={async (name) => {
-            await api(`${base}/folders/${encodeURIComponent(naming.folder.id)}`, { method: 'PATCH', body: { name } });
+            if (privateNotes) await note(base, { action: 'rename_folder', folderId: naming.folder.id, title: name });
+            else await api(`${base}/folders/${encodeURIComponent(naming.folder.id)}`, { method: 'PATCH', body: { name } });
             await reload();
           }}
         />
       )}
       {naming?.kind === 'document' && (
-        <NewDocumentDialog
+        <NewDocumentDialog privateNotes={privateNotes}
           spaces={tree?.spaces ?? []}
           space={naming.space}
           onClose={() => setNaming(null)}
           submit={async (title, template) => {
             const text = template ? fillTemplate((await api<Schemas['KnowledgeDocument']>(`${base}/documents/${encodeURIComponent(template)}`)).text, title, new Date()) : `# ${title}\n`;
-            const created = await api<Schemas['KnowledgeDocument']>(`${base}/documents`, {
+            const created = privateNotes ? await note<Schemas['KnowledgeDocument']>(base, { action: 'create', folderId: naming.folderId, title, text }) : await api<Schemas['KnowledgeDocument']>(`${base}/documents`, {
               body: { spaceId: naming.space.id, folderId: naming.folderId, title, text },
             });
             await reload();
@@ -367,7 +374,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
  * folder, which of its documents to start from: the new space's own first,
  * then the others', by space.
  */
-export function NewDocumentDialog({ spaces, space, submit, onClose }: {
+export function NewDocumentDialog({ spaces, space, submit, onClose, privateNotes = false }: {
+  privateNotes?: boolean;
   spaces: KnowledgeSpace[];
   space: KnowledgeSpace;
   submit: (title: string, template: string) => Promise<unknown>;
@@ -375,13 +383,13 @@ export function NewDocumentDialog({ spaces, space, submit, onClose }: {
 }) {
   const t = useTranslations('team.knowledge');
   const [template, setTemplate] = useState('');
-  const templates = [space, ...spaces.filter((s) => s.id !== space.id)]
+  const templates = privateNotes ? [] : [space, ...spaces.filter((s) => s.id !== space.id)]
     .filter((s) => s.templatesFolderId)
     .flatMap((s) => s.documents.filter((d) => d.folderId === s.templatesFolderId).map((d) => ({ value: d.id, label: s.id === space.id ? d.title : `${s.name} / ${d.title}` })));
   return (
     <NameDialog
       title={t('newDocumentTitle', { space: space.name })}
-      description={t('newDocumentNote')}
+      description={t(privateNotes ? 'newPrivateNote' : 'newDocumentNote')}
       label={t('documentTitle')}
       max={120}
       action={t('create')}
@@ -395,4 +403,30 @@ export function NewDocumentDialog({ spaces, space, submit, onClose }: {
       )}
     </NameDialog>
   );
+}
+
+/**
+ * The documents whose text holds the query, asked a moment after typing
+ * stops, or null while there is no answer for the query as it is.
+ */
+function useTextSearch(base: string, privateNotes: boolean, query: string): Schemas['KnowledgeFound'][] | null {
+  const q = query.trim();
+  const [found, setFound] = useState<{ q: string; results: Schemas['KnowledgeFound'][] } | null>(null);
+  useEffect(() => {
+    if (!q) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      (privateNotes
+        ? note<Schemas['KnowledgeFound'][]>(base, { action: 'search', query: q }).then(results => ({ results }))
+        : api<{ results: Schemas['KnowledgeFound'][] }>(`${base}/search?q=${encodeURIComponent(q)}`)).then(
+        (r) => live && setFound({ q, results: r.results }),
+        () => live && setFound({ q, results: [] }),
+      );
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [base, privateNotes, q]);
+  return found && found.q === q ? found.results : null;
 }

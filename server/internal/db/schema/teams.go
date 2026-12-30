@@ -47,6 +47,7 @@ func (Membership) Fields() []ent.Field {
 		field.String("user_id").MaxLen(32),
 		field.String("team_id").MaxLen(32),
 		field.Enum("role").Values("admin", "member"),
+		field.Bool("cloud_notes").Default(false),
 	}
 }
 func (Membership) Edges() []ent.Edge {

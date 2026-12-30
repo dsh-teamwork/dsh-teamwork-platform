@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -878,4 +879,194 @@ func TestADeletedDocumentCanBeRestored(t *testing.T) {
 			t.Fatalf("recently deleted after collecting %v", got)
 		}
 	})
+}
+
+func TestWorkNotesMemberBoundary(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		team, admin, a, b, _, _ := knowledgeTeam(t, e)
+		base := "/api/teams/" + team + "/knowledge"
+		url := base + "/my-notes"
+		create := map[string]any{"action": "create", "title": "Plan", "text": "Private milestone", "note": "decision"}
+		doc := must(t, a.post(url, create), 200)
+		id := doc["id"].(string)
+		read := map[string]any{"action": "read", "documentId": id}
+		update := map[string]any{"action": "update", "documentId": id, "baseVersion": 1, "text": "Revised", "note": "correction"}
+		for _, p := range []*browser{admin, a, b} {
+			if len(spaceIDs(t, p.get(base))) != 0 {
+				t.Fatal("notes in ordinary tree")
+			}
+			refused(t, "ordinary access", p.get(base+"/documents/"+id), 404, "knowledge_not_found")
+			if p != a {
+				refused(t, "other reader", p.post(url, read), 404, "knowledge_not_found")
+				refused(t, "other editor", p.post(url, update), 404, "knowledge_not_found")
+			}
+		}
+		agent := e.pluginFor(a)
+		for _, res := range []response{agent.get("/api/knowledge"), a.get(base + "/search?q=Private"), admin.get(base + "/search?q=Private")} {
+			if res.status != 200 || bytes.Contains(res.body, []byte(id)) || bytes.Contains(res.body, []byte("Private milestone")) {
+				t.Fatalf("unexpected knowledge response: %s", res.body)
+			}
+		}
+		found := agent.post(url, map[string]string{"action": "search", "query": "milestone"})
+		if found.status != 200 || !bytes.Contains(found.body, []byte(id)) {
+			t.Fatalf("note not found: %s", found.body)
+		}
+		refused(t, "agent archive", agent.post(url, map[string]string{"action": "archive", "documentId": id}), 403, "knowledge_not_editor")
+		other := must(t, b.post(url, create), 200)
+		if other["spaceId"] == doc["spaceId"] {
+			t.Fatal("shared notebook")
+		}
+		space := must(t, admin.post(base+"/spaces", map[string]string{"name": "Shared"}), 201)["id"]
+		shared := must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "title": "Public", "text": "hello"}), 201)
+		refused(t, "ordinary document through notes", admin.post(url, map[string]any{"action": "read", "documentId": shared["id"]}), 404, "knowledge_not_found")
+		must(t, a.post(url, update), 200)
+		refused(t, "stale overwrite", a.post(url, update), 409, "knowledge_stale")
+		if must(t, a.post(url, read), 200)["text"] != "Revised" {
+			t.Fatal("latest missing")
+		}
+		read["version"] = 1
+		if must(t, a.post(url, read), 200)["text"] != "Private milestone" {
+			t.Fatal("history lost")
+		}
+		must(t, a.post(url, map[string]any{"action": "archive", "documentId": id}), 200)
+		refused(t, "archived", a.post(url, read), 404, "knowledge_not_found")
+		archive := must(t, a.post(url, map[string]string{"action": "archived"}), 200)
+		if len(archive["documents"].([]any)) != 1 {
+			t.Fatal("missing archived note")
+		}
+		restore := map[string]string{"action": "unarchive", "documentId": id}
+		refused(t, "other member restoring", admin.post(url, restore), 404, "knowledge_not_found")
+		must(t, a.post(url, restore), 200)
+		must(t, a.post(url, read), 200)
+	})
+}
+
+func TestWorkNotesAcrossInstallations(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		owner := e.admin("notes@x.io")
+		first := "/api/teams/" + newTeam(t, owner, "First") + "/knowledge/my-notes"
+		second := "/api/teams/" + newTeam(t, owner, "Second") + "/knowledge/my-notes"
+		office := e.pluginFor(owner).as(map[string]string{"Teamwork-Actor": "agent", "Teamwork-Session": "office-1"})
+		home := e.pluginFor(owner)
+		doc := must(t, office.post(first, map[string]string{"action": "create", "title": "Currency", "text": "USD", "note": "Confirmed"}), 200)
+		read := map[string]any{"action": "read", "documentId": doc["id"]}
+		latest := must(t, home.post(first, read), 200)
+		v := latest["versions"].([]any)[0].(map[string]any)
+		if latest["text"] != "USD" || v["actor"] != "agent" || v["sessionId"] != "office-1" {
+			t.Fatalf("missing version or origin: %v", latest)
+		}
+		refused(t, "same user, different team", home.post(second, read), 404, "knowledge_not_found")
+		must(t, owner.post(first, map[string]any{"action": "update", "documentId": doc["id"], "baseVersion": 1, "text": "JPY", "note": "Correction"}), 200)
+		if must(t, office.post(first, read), 200)["text"] != "JPY" {
+			t.Fatal("stale response after manual correction")
+		}
+	})
+}
+
+func TestWorkNotesTreeAndApp(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		team, admin, a, b, _, _ := knowledgeTeam(t, e)
+		base := "/api/teams/" + team + "/knowledge"
+		url := base + "/my-notes"
+		phone := e.appFor(a)
+		tree := map[string]string{"action": "tree"}
+		if len(spaceIDs(t, phone.post(url, tree))) != 0 {
+			t.Fatal("unexpected private space")
+		}
+		must(t, phone.post(url, map[string]any{"action": "cloud_set", "enabled": true}), 200)
+		if must(t, a.post(url, map[string]string{"action": "cloud_status"}), 200)["enabled"] != true {
+			t.Fatal("grant missing")
+		}
+		folder := must(t, phone.post(url, map[string]string{"action": "new_folder", "title": "First"}), 200)["id"].(string)
+		id := must(t, a.post(url, map[string]string{"action": "create", "title": "A", "folderId": folder, "text": "one"}), 200)["id"].(string)
+		if len(spaceIDs(t, phone.post(url, tree))) != 1 || len(spaceIDs(t, phone.get(base))) != 0 {
+			t.Fatal("tree boundary")
+		}
+		for _, body := range []map[string]any{
+			{"action": "move", "documentId": id, "folderId": folder},
+			{"action": "rename", "documentId": id, "title": "Other"},
+			{"action": "restore", "documentId": id, "version": 1, "baseVersion": 1},
+			{"action": "rename_folder", "folderId": folder, "title": "Other"},
+			{"action": "delete_folder", "folderId": folder},
+		} {
+			action := body["action"].(string)
+			refused(t, action, b.post(url, body), 404, "knowledge_not_found")
+			refused(t, action, admin.post(url, body), 404, "knowledge_not_found")
+			refused(t, action, e.pluginFor(a).as(map[string]string{"Teamwork-Actor": "person"}).post(url, body), 404, "knowledge_not_found")
+		}
+		foreign := must(t, b.post(url, map[string]string{"action": "new_folder", "title": "Other"}), 200)["id"].(string)
+		refused(t, "foreign folder", phone.post(url, map[string]string{"action": "move", "folderId": foreign, "documentId": id}), 404, "knowledge_not_found")
+		refused(t, "foreign parent", a.post(url, map[string]string{"action": "new_folder", "folderId": foreign, "title": "Nested"}), 404, "knowledge_not_found")
+		refused(t, "nonempty folder", a.post(url, map[string]string{"action": "delete_folder", "folderId": folder}), 409, "knowledge_folder_not_empty")
+		must(t, phone.post(url, map[string]string{"action": "rename_folder", "folderId": folder, "title": "Renamed"}), 200)
+		must(t, phone.post(url, map[string]string{"action": "move", "documentId": id, "folderId": ""}), 200)
+		must(t, a.post(url, map[string]string{"action": "delete_folder", "folderId": folder}), 200)
+		must(t, a.post(url, map[string]string{"action": "rename", "documentId": id, "title": "B"}), 200)
+		must(t, phone.post(url, map[string]any{"action": "update", "documentId": id, "baseVersion": 1, "text": "two"}), 200)
+		refused(t, "stale restore", phone.post(url, map[string]any{"action": "restore", "documentId": id, "version": 1, "baseVersion": 1}), 409, "knowledge_stale")
+		restored := must(t, a.post(url, map[string]any{"action": "restore", "documentId": id, "version": 1, "baseVersion": 2}), 200)
+		if restored["text"] != "one" || restored["title"] != "B" {
+			t.Fatal("restore failed")
+		}
+		must(t, phone.post(url, map[string]string{"action": "archive", "documentId": id}), 200)
+		refused(t, "unarchive into foreign folder", a.post(url, map[string]string{"action": "unarchive", "documentId": id, "destination": foreign}), 400, "invalid_request")
+		must(t, a.post(url, map[string]string{"action": "unarchive", "documentId": id, "destination": ""}), 200)
+	})
+}
+
+func TestWorkNotesInputContract(t *testing.T) {
+	doc, err := loadSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema := doc.Components.Schemas["WorkNotesInput"].Value
+	values := map[string]any{"enabled": false, "query": "q", "documentId": "d", "folderId": "", "title": "A", "text": "text", "note": "note", "version": 1, "baseVersion": 1, "destination": "", "revision": "rev"}
+	check := func(body map[string]any, valid bool) {
+		t.Helper()
+		raw, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var decoded any
+		if err := json.Unmarshal(raw, &decoded); err != nil {
+			t.Fatal(err)
+		}
+		if err := schema.VisitJSON(decoded); (err == nil) != valid {
+			t.Fatalf("OpenAPI mismatch for %s: %v", raw, err)
+		}
+		var input knowledge.NotesInput
+		if err := json.Unmarshal(raw, &input); (err == nil) != valid {
+			t.Fatalf("server mismatch for %s: %v", raw, err)
+		}
+	}
+	for _, ref := range schema.OneOf {
+		branch := ref.Value
+		for _, action := range branch.Properties["action"].Value.Enum {
+			body := map[string]any{"action": action}
+			for _, key := range branch.Required {
+				if key != "action" {
+					body[key] = values[key]
+				}
+			}
+			check(body, true)
+			for _, key := range branch.Required {
+				old := body[key]
+				delete(body, key)
+				check(body, false)
+				body[key] = old
+			}
+			for key := range branch.Properties {
+				if key != "action" {
+					body[key] = values[key]
+				}
+			}
+			check(body, true)
+			body["spaceId"] = "other"
+			check(body, false)
+		}
+	}
+	check(map[string]any{"action": "update", "documentId": "d", "folderId": "other", "text": "x", "baseVersion": 1}, false)
 }

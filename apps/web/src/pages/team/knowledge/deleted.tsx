@@ -6,6 +6,7 @@
  * activity, which the home's feed and its notice to a space's owner share.
  */
 
+import { note } from './notes-api';
 import { RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -63,7 +64,8 @@ export function activityLink(page: string, a: Activity, gone: (id: string) => bo
   return null;
 }
 
-export function DeletedView({ team, tree, data, error, onChanged }: {
+export function DeletedView({ privateNotes = false, team, tree, data, error, onChanged }: {
+  privateNotes?: boolean;
   team: Team;
   tree: KnowledgeTree;
   data?: { documents: Schemas['KnowledgeDeleted'][] };
@@ -84,7 +86,8 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
     if (purge && !(await confirmAction(t('purgeConfirm', { title: d.title }), { destructive: true, action: t('purge') }))) return;
     setBusy(d.id);
     try {
-      if (purge) await api(`${base}/${encodeURIComponent(d.id)}?revision=${encodeURIComponent(d.revision)}`, { method: 'DELETE' });
+      if (privateNotes) await note(`teams/${encodeURIComponent(team.id)}/knowledge`, { action: 'unarchive', documentId: d.id, destination: destinations[d.id] });
+      else if (purge) await api(`${base}/${encodeURIComponent(d.id)}?revision=${encodeURIComponent(d.revision)}`, { method: 'DELETE' });
       else await api(`${base}/${encodeURIComponent(d.id)}/restore`, { method: 'POST', body: destinations[d.id] === undefined ? undefined : {folderId: destinations[d.id]} });
       toast.success(t(purge ? 'purged' : 'restored', { title: d.title }));
       await onChanged();
@@ -130,7 +133,7 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
                     <option value="">{spaces.get(d.spaceId)?.name}</option>
                     {spaces.get(d.spaceId)?.folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
                   </select>
-                  <p id={`restore-access-${d.id}`} className="text-xs text-muted-foreground">{t(spaces.get(d.spaceId)?.reading === 'team' ? 'teamAccess' : 'memberAccess')}</p>
+                  <p id={`restore-access-${d.id}`} className="text-xs text-muted-foreground">{privateNotes ? spaces.get(d.spaceId)?.name : t(spaces.get(d.spaceId)?.reading === 'team' ? 'teamAccess' : 'memberAccess')}</p>
                 </div>
               )}
             />

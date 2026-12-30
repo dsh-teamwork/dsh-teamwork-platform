@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"testing"
@@ -94,5 +95,112 @@ func TestComputerTokenReachesOneTeamsConfigsModelsAndMembersOnly(t *testing.T) {
 		if r := call(computer, modelA, false); r.status != http.StatusForbidden {
 			t.Fatalf("a removed member's computer still calls: %d", r.status)
 		}
+	})
+}
+
+func TestCloudAssistantWorkNotes(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		team, _, a, b, aid, bid := knowledgeTeam(t, e)
+		base := "/api/teams/" + team + "/knowledge/my-notes"
+		ctx := t.Context()
+		assistant := func(uid string) *plugin {
+			token, _, err := e.server.MintComputerToken(ctx, uid, team, "cloud-1", time.Hour)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return (&plugin{e: e, token: token}).as(map[string]string{"Teamwork-Session": "session-1"})
+		}
+		cloud, other := assistant(aid), assistant(bid)
+		on := map[string]any{"action": "cloud_set", "enabled": true}
+		create := map[string]string{"action": "create", "title": "Units", "text": "Metric"}
+		refused(t, "default off", cloud.post(base, create), 404, "knowledge_not_found")
+		refused(t, "member agent cannot grant", e.pluginFor(a).post(base, on), 404, "knowledge_not_found")
+		for _, p := range []*browser{a, b} {
+			must(t, p.post(base, on), 200)
+		}
+		if d.Client.KnowledgeSpace.Query().CountX(ctx) != 0 {
+			t.Fatal("permission created a notebook")
+		}
+		config := must(t, cloud.get("/api/configs"), 200)["teams"].([]any)[0].(map[string]any)
+		if config["cloudNotes"] != true || config["computerMembership"] == nil {
+			t.Fatal(config)
+		}
+		tree := map[string]string{"action": "tree"}
+		if len(spaceIDs(t, cloud.post(base, tree))) != 0 {
+			t.Fatal("unexpected tree")
+		}
+		top := must(t, cloud.post(base, map[string]string{"action": "new_folder", "title": "Projects"}), 200)["id"].(string)
+		sub := must(t, e.pluginFor(a).post(base, map[string]string{"action": "new_folder", "title": "Specs", "folderId": top}), 200)["id"].(string)
+		if len(spaceIDs(t, cloud.post(base, tree))) != 1 || len(spaceIDs(t, other.post(base, tree))) != 0 {
+			t.Fatal("wrong tree scope")
+		}
+		refused(t, "foreign parent", other.post(base, map[string]string{"action": "new_folder", "title": "Other", "folderId": top}), 404, "knowledge_not_found")
+		refused(t, "delete folder", cloud.post(base, map[string]string{"action": "delete_folder", "folderId": sub}), 404, "knowledge_not_found")
+		create["folderId"] = sub
+		doc := must(t, cloud.post(base, create), 200)
+		treeResult := must(t, a.post(base, tree), 200)["spaces"].([]any)[0].(map[string]any)
+		row := treeResult["documents"].([]any)[0].(map[string]any)
+		if row["updatedActor"] != "agent" || row["id"] != doc["id"] {
+			t.Fatal("missing private version provenance", row)
+		}
+		delete(create, "folderId")
+		path := doc["folderPath"].([]any)
+		if len(path) != 2 || path[0] != "Projects" || path[1] != "Specs" {
+			t.Fatal(path)
+		}
+		id := doc["id"]
+		read := map[string]any{"action": "read", "documentId": id}
+		office, home := e.pluginFor(a), e.pluginFor(a)
+		if must(t, office.post(base, read), 200)["text"] != "Metric" {
+			t.Fatal("wrong notebook")
+		}
+		update := map[string]any{"action": "update", "documentId": id, "baseVersion": 1, "text": "SI"}
+		must(t, home.post(base, update), 200)
+		if must(t, cloud.post(base, read), 200)["text"] != "SI" {
+			t.Fatal("stale cloud view")
+		}
+		found := cloud.post(base, map[string]string{"action": "search", "query": "Units"})
+		if found.status != 200 || !bytes.Contains(found.body, []byte(id.(string))) {
+			t.Fatal("cloud search missed note")
+		}
+		update["baseVersion"], update["text"] = 2, "SI units"
+		must(t, cloud.post(base, update), 200)
+		if must(t, office.post(base, read), 200)["text"] != "SI units" {
+			t.Fatal("desktop missed cloud update")
+		}
+		if !bytes.Contains(found.body, []byte(`"folderPath":["Projects","Specs"]`)) {
+			t.Fatal("missing search path")
+		}
+		mover := office.as(map[string]string{"Teamwork-Session": "office"})
+		move := map[string]any{"action": "move", "folderId": "", "documentId": id}
+		refused(t, "agent move without revision", cloud.post(base, move), 404, "knowledge_not_found")
+		move["revision"] = doc["revision"]
+		refused(t, "stale move", mover.post(base, move), 409, "knowledge_stale")
+		current := must(t, cloud.post(base, read), 200)
+		if current["folderId"] != sub {
+			t.Fatal("update moved note")
+		}
+		move["revision"] = current["revision"]
+		root := must(t, cloud.post(base, move), 200)
+		if len(root["folderPath"].([]any)) != 0 {
+			t.Fatal("not at root")
+		}
+		move["folderId"], move["revision"] = top, root["revision"]
+		must(t, mover.post(base, move), 200)
+		refused(t, "other cloud", other.post(base, read), 404, "knowledge_not_found")
+		refused(t, "other cloud write", other.post(base, update), 404, "knowledge_not_found")
+		refused(t, "cloud settings", cloud.post(base, on), 404, "knowledge_not_found")
+		refused(t, "cloud impersonation", cloud.as(map[string]string{"Teamwork-Actor": "person"}).post(base, read), 404, "knowledge_not_found")
+		refused(t, "cloud archive", cloud.post(base, map[string]any{"action": "archive", "documentId": id}), 404, "knowledge_not_found")
+		team2 := newTeam(t, a, "Second")
+		refused(t, "another team", cloud.post("/api/teams/"+team2+"/knowledge/my-notes", read), 404, "team_not_found")
+		must(t, a.post(base, map[string]any{"action": "cloud_set", "enabled": false}), 200)
+		refused(t, "revoked before config refresh", cloud.post(base, read), 404, "knowledge_not_found")
+		must(t, office.post(base, read), 200)
+		d.Client.Membership.Delete().Where(membership.TeamID(team), membership.UserID(aid)).ExecX(ctx)
+		d.Client.Membership.Create().SetTeamID(team).SetUserID(aid).SetRole(membership.RoleMember).SetCloudNotes(true).SaveX(ctx)
+		refused(t, "old token after rejoin", cloud.post(base, create), 404, "knowledge_not_found")
+		must(t, assistant(aid).post(base, create), 200)
 	})
 }

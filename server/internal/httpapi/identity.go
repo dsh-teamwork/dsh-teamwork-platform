@@ -20,9 +20,10 @@ import (
 
 // caller is who a request is from.
 type caller struct {
-	user   *ent.User
-	via    string
-	bearer bool // the plugin's or the app's token, rather than the browser's cookie
+	computerMembership string
+	user               *ent.User
+	via                string
+	bearer             bool // the plugin's or the app's token, rather than the browser's cookie
 	// app is a Bearer issued to the phone app (ADR 0084), which acts for its
 	// person; any other Bearer is the plugin's, whose caller is an agent.
 	app bool
@@ -206,7 +207,7 @@ func (s *Server) requirePlugin(r *http.Request) (*caller, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &caller{user: user, via: claims.Via, bearer: true, team: claims.Team, host: claims.Host}, nil
+	return &caller{user: user, via: claims.Via, bearer: true, team: claims.Team, host: claims.Host, computerMembership: claims.Membership}, nil
 }
 
 // requirePluginTeam is requirePlugin for a route under /api/teams/{teamId}:
@@ -230,14 +231,14 @@ func (s *Server) MintComputerToken(ctx context.Context, userID, teamID, host str
 	if userID == "" || teamID == "" || host == "" || len(host) > 64 || ttl <= 0 || ttl > auth.ComputerTTL {
 		return "", time.Time{}, errors.New("invalid computer token request")
 	}
-	in, err := s.Auth.DB.Membership.Query().Where(membership.UserID(userID), membership.TeamID(teamID)).Exist(ctx)
-	if err != nil {
+	mid, err := s.Auth.DB.Membership.Query().Where(membership.UserID(userID), membership.TeamID(teamID)).OnlyID(ctx)
+	if err != nil && !ent.IsNotFound(err) {
 		return "", time.Time{}, err
 	}
-	if !in {
+	if ent.IsNotFound(err) {
 		return "", time.Time{}, errors.New("a computer token for a team its member is not in")
 	}
-	return s.Auth.Sealer.Seal(auth.ComputerBearer, auth.Claims{Sub: userID, Via: "computer", Team: teamID, Host: host}, ttl)
+	return s.Auth.Sealer.Seal(auth.ComputerBearer, auth.Claims{Sub: userID, Via: "computer", Team: teamID, Host: host, Membership: mid}, ttl)
 }
 
 // sameOrigin guards a write a browser could be tricked into sending: one the

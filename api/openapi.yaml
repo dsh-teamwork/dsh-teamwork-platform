@@ -1751,6 +1751,51 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/KnowledgeTree' }
         default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/knowledge/my-notes:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Access only the signed-in member's private work notes in this team
+      operationId: workNotes
+      description: |
+        Web, app, DSH and the managed assistant use the same member-scoped endpoint.
+        No member or space selector is accepted. Empty folderId denotes the root.
+        tree returns KnowledgeTree (empty spaces before the first write). Folders use
+        parentId and documents use folderId. list returns summaries. search returns
+        matches and read returns a document. Each private result includes folderId
+        and folderPath (root-first names, [] at root). new_folder takes the parent
+        folderId and title and returns KnowledgeFolder. create takes the destination
+        folderId. update preserves location. move requires an explicit destination.
+        Agent tools expose tree, search, read, create_folder (wire new_folder),
+        create, update and move. For teamwork_task prefix each with notes_.
+        Tools send Markdown content as text. Agent moves require a foreground
+        confirmation and the current document revision, checked for staleness.
+        Cloud calls additionally require a session and current membership consent.
+        Only the console and app manage grants, rename, delete folders or restore versions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkNotesInput' }
+      responses:
+        '200':
+          description: Private tree, folder, document, summaries, search results or archive acknowledgement
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - { $ref: '#/components/schemas/KnowledgeTree' }
+                  - { $ref: '#/components/schemas/KnowledgeFolder' }
+                  - { type: object, required: [enabled], properties: { enabled: { type: boolean } }, additionalProperties: false }
+                  - { $ref: '#/components/schemas/KnowledgeDocument' }
+                  - { type: array, items: { $ref: '#/components/schemas/KnowledgeDocumentSummary' } }
+                  - { type: array, items: { $ref: '#/components/schemas/KnowledgeFound' } }
+                  - type: object
+                    required: [documents]
+                    properties:
+                      documents: { type: array, items: { $ref: '#/components/schemas/KnowledgeDeleted' } }
+                  - { type: object, additionalProperties: false }
+        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/knowledge/spaces:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -3007,6 +3052,106 @@ components:
         name: { type: string, nullable: true }
         handle: { type: string, description: "The account's handle, unique across the instance (ADR 0083)" }
         image: { type: string, nullable: true, description: "Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085), or `pf:` and a drawn face they chose (ADR 0089)" }
+    WorkNotesInput:
+      oneOf:
+        - type: object
+          required: [action]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [list, tree, archived, cloud_status] }
+        - type: object
+          required: [action, enabled]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [cloud_set] }
+            enabled: { type: boolean }
+        - type: object
+          required: [action, query]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [search] }
+            query: { type: string, minLength: 1, maxLength: 100 }
+        - type: object
+          required: [action, documentId]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [read] }
+            documentId: { type: string, minLength: 1 }
+            version: { type: integer, minimum: 0 }
+        - type: object
+          required: [action, title]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [new_folder] }
+            title: { type: string, minLength: 1, maxLength: 80 }
+            folderId: { type: string }
+        - type: object
+          required: [action, title, folderId]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [rename_folder] }
+            title: { type: string, minLength: 1, maxLength: 80 }
+            folderId: { type: string }
+        - type: object
+          required: [action, folderId]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [delete_folder] }
+            folderId: { type: string }
+        - type: object
+          required: [action, title, text]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [create] }
+            title: { type: string, minLength: 1, maxLength: 120 }
+            text: { type: string }
+            folderId: { type: string }
+            note: { type: string, maxLength: 200 }
+        - type: object
+          required: [action, documentId, baseVersion, text]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [update] }
+            documentId: { type: string, minLength: 1 }
+            baseVersion: { type: integer, minimum: 1 }
+            text: { type: string }
+            note: { type: string, maxLength: 200 }
+        - type: object
+          required: [action, documentId, folderId]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [move] }
+            documentId: { type: string, minLength: 1 }
+            folderId: { type: string }
+            revision: { type: string, minLength: 1 }
+        - type: object
+          required: [action, documentId, title]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [rename] }
+            documentId: { type: string, minLength: 1 }
+            title: { type: string, minLength: 1, maxLength: 120 }
+        - type: object
+          required: [action, documentId, version, baseVersion]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [restore] }
+            documentId: { type: string, minLength: 1 }
+            version: { type: integer, minimum: 1 }
+            baseVersion: { type: integer, minimum: 1 }
+        - type: object
+          required: [action, documentId]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [archive] }
+            documentId: { type: string, minLength: 1 }
+        - type: object
+          required: [action, documentId]
+          additionalProperties: false
+          properties:
+            action: { type: string, enum: [unarchive] }
+            documentId: { type: string, minLength: 1 }
+            destination: { type: string }
     KnowledgeFolder:
       type: object
       required: [id, parentId, name]
@@ -3020,6 +3165,8 @@ components:
       required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy]
       additionalProperties: false
       properties:
+        updatedActor: { type: string, enum: [agent, person], description: Actor of the current version in the private notes tree }
+        folderPath: { type: array, items: { type: string }, description: Private folder names from root to parent }
         id: { type: string }
         folderId: { type: string, description: Empty at the space's root }
         title: { type: string }
@@ -3094,6 +3241,7 @@ components:
       properties:
         revision: { type: string, description: Snapshot used to confirm permanent deletion }
         archived: { type: boolean, description: "Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102)" }
+        folderPath: { type: array, items: { type: string }, description: Private folder names from root to parent }
         id: { type: string }
         folderId: { type: string }
         title: { type: string }
@@ -3114,6 +3262,8 @@ components:
       required: [id, title, spaceId, version, titleMatch, heading, snippet, updatedAt]
       additionalProperties: false
       properties:
+        folderId: { type: string }
+        folderPath: { type: array, items: { type: string }, description: Private folder names from root to parent }
         id: { type: string }
         title: { type: string }
         spaceId: { type: string }
@@ -3932,6 +4082,8 @@ components:
               capabilities: { $ref: '#/components/schemas/TeamCapabilities' }
               teamId: { type: string }
               teamName: { type: string }
+              computerMembership: { type: string, description: The live membership bound to this computer token }
+              cloudNotes: { type: boolean, description: The member has enabled private notes for their cloud assistant }
               role: { type: string, enum: [admin, member] }
               configs: { type: array, items: { $ref: '#/components/schemas/Config' } }
     TeamCapabilities:

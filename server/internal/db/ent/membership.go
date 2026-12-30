@@ -27,6 +27,8 @@ type Membership struct {
 	TeamID string `json:"team_id,omitempty"`
 	// Role holds the value of the "role" field.
 	Role membership.Role `json:"role,omitempty"`
+	// CloudNotes holds the value of the "cloud_notes" field.
+	CloudNotes bool `json:"cloud_notes,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MembershipQuery when eager-loading is set.
 	Edges        MembershipEdges `json:"edges"`
@@ -71,6 +73,8 @@ func (*Membership) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case membership.FieldCloudNotes:
+			values[i] = new(sql.NullBool)
 		case membership.FieldID, membership.FieldUserID, membership.FieldTeamID, membership.FieldRole:
 			values[i] = new(sql.NullString)
 		case membership.FieldCreatedAt:
@@ -119,6 +123,12 @@ func (_m *Membership) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field role", values[i])
 			} else if value.Valid {
 				_m.Role = membership.Role(value.String)
+			}
+		case membership.FieldCloudNotes:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field cloud_notes", values[i])
+			} else if value.Valid {
+				_m.CloudNotes = value.Bool
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -177,6 +187,9 @@ func (_m *Membership) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("role=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Role))
+	builder.WriteString(", ")
+	builder.WriteString("cloud_notes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CloudNotes))
 	builder.WriteByte(')')
 	return builder.String()
 }

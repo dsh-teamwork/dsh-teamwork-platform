@@ -22,16 +22,18 @@ import (
 // Found is a document a search, or a mention, finds: where it is, and the
 // line it was found on with the heading above that line.
 type Found struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	SpaceID     string `json:"spaceId"`
-	Version     int    `json:"version"`
-	TitleMatch  bool   `json:"titleMatch"`
-	Heading     string `json:"heading"`
-	Snippet     string `json:"snippet"`
-	UpdatedAt   string `json:"updatedAt"`
-	MentionedAt string `json:"mentionedAt,omitempty"`
-	MentionSeen bool   `json:"mentionSeen,omitempty"`
+	FolderID    *string   `json:"folderId,omitempty"`
+	FolderPath  *[]string `json:"folderPath,omitempty"`
+	ID          string    `json:"id"`
+	Title       string    `json:"title"`
+	SpaceID     string    `json:"spaceId"`
+	Version     int       `json:"version"`
+	TitleMatch  bool      `json:"titleMatch"`
+	Heading     string    `json:"heading"`
+	Snippet     string    `json:"snippet"`
+	UpdatedAt   string    `json:"updatedAt"`
+	MentionedAt string    `json:"mentionedAt,omitempty"`
+	MentionSeen bool      `json:"mentionSeen,omitempty"`
 }
 
 // maxFound is the most documents on one page of search results.
@@ -80,6 +82,14 @@ func (s *Service) Search(ctx context.Context, c Caller, teamID, q, before string
 	ids, docs := treeDocuments(tree)
 	out := []Found{}
 	if len(ids) == 0 {
+		if c.notes {
+			byID := tree.noteFolders()
+			for i := range out {
+				id := docs[out[i].ID].summary.FolderID
+				out[i].FolderID = &id
+				out[i].FolderPath = notePath(byID, id)
+			}
+		}
 		return searchPage(out, before)
 	}
 	rows, err := s.DB.KnowledgeVersion.Query().Where(currentIn(ids), knowledgeversion.TextContainsFold(q)).
@@ -116,6 +126,14 @@ func (s *Service) Search(ctx context.Context, c Caller, teamID, q, before string
 		}
 		return a.Title < b.Title
 	})
+	if c.notes {
+		byID := tree.noteFolders()
+		for i := range out {
+			id := docs[out[i].ID].summary.FolderID
+			out[i].FolderID = &id
+			out[i].FolderPath = notePath(byID, id)
+		}
+	}
 	return searchPage(out, before)
 }
 
@@ -390,7 +408,7 @@ func (s *Service) Rows(ctx context.Context, c Caller, teamID, spaceID, folderID 
 	for _, r := range rows {
 		texts[r.DocumentID] = r.Text
 	}
-	summaries, err := s.summaries(ctx, spaceID, docs)
+	summaries, err := s.summaries(ctx, spaceID, docs, c.notes)
 	if err != nil {
 		return nil, err
 	}

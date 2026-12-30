@@ -198,6 +198,9 @@ func (_u *KnowledgeSpaceUpdate) sqlSave(ctx context.Context) (_node int, err err
 			}
 		}
 	}
+	if _u.mutation.NotesMembershipIDCleared() {
+		_spec.ClearField(knowledgespace.FieldNotesMembershipID, field.TypeString)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(knowledgespace.FieldName, field.TypeString, value)
 	}
@@ -440,6 +443,9 @@ func (_u *KnowledgeSpaceUpdateOne) sqlSave(ctx context.Context) (_node *Knowledg
 				ps[i](selector)
 			}
 		}
+	}
+	if _u.mutation.NotesMembershipIDCleared() {
+		_spec.ClearField(knowledgespace.FieldNotesMembershipID, field.TypeString)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(knowledgespace.FieldName, field.TypeString, value)

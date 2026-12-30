@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"slices"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -108,13 +109,14 @@ func (s *Service) Manifest(ctx context.Context, c Caller) (Manifest, error) {
 // leave, ends the walk.
 func folders(byID map[string]FolderView, id string) []string {
 	out := []string{}
-	for seen := 0; id != "" && seen < 64; seen++ {
+	for seen := 0; id != "" && seen < len(byID); seen++ {
 		f, ok := byID[id]
 		if !ok {
 			break
 		}
-		out = append([]string{f.Name}, out...)
+		out = append(out, f.Name)
 		id = f.ParentID
 	}
+	slices.Reverse(out)
 	return out
 }

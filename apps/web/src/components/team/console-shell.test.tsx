@@ -127,6 +127,22 @@ it('keeps other-team actions and local updates visible on the collapsed icon rai
   for (const section of ['loops', 'artifacts']) {
     expect(rail.querySelector(`a[href="/teams/t1/${section}"] .absolute.flex > [role="img"]`)).not.toBeNull();
   }
+  });
+it('keeps private notes above the spaces for members even with no spaces', async () => {
+  const nav = { teamId: 't1', canCreateSpace: false, current: '', spaces: [] };
+  publishKnowledgeNav(nav);
+  await render('knowledge', 'member');
+  const notes = container.querySelector<HTMLAnchorElement>('a[href="/teams/t1/knowledge/my-notes"]')!;
+  expect(notes.textContent).toBe('My work notes');
+  await act(async () => publishKnowledgeNav({ ...nav, current: 's', spaces: [{ id: 's', name: 'Research', reading: 'team' }] }));
+  const space = container.querySelector<HTMLAnchorElement>('a[href="/teams/t1/knowledge/spaces/s"]')!;
+  expect(notes.compareDocumentPosition(space) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await click(notes);
+  expect(notes.getAttribute('aria-current')).toBe('page');
+  expect(space.hasAttribute('aria-current')).toBe(false);
+  await click(space);
+  expect(notes.hasAttribute('aria-current')).toBe(false);
+  expect(space.getAttribute('aria-current')).toBe('page');
 });
 
 it('opens the new-space dialog globally without navigating away from management', async () => {

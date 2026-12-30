@@ -43,7 +43,7 @@ function Reading({ space }: { space: KnowledgeSpace }) {
   );
 }
 
-function RecentDocuments({ page, rows, attention }: {
+export function RecentDocuments({ page, rows, attention }: {
   page: string;
   rows: (KnowledgeSpace['documents'][number] & { location?: string })[];
   attention: DocumentDots;
@@ -55,7 +55,7 @@ function RecentDocuments({ page, rows, attention }: {
         <TeamRow key={d.id} to={`${page}/${d.id}`} person={d.updatedBy} at={d.updatedAt}
           icon={<PageIcon small icon={d.icon} fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} />}
           title={<span className="flex min-w-0 items-center gap-2"><span className="truncate">{d.title}</span><DocumentSignal level={attention.get(d.id)} /></span>}
-          meta={[d.location, t('knowledge.home.version', { n: d.currentVersion })].filter(Boolean).join(' · ')} />
+          meta={[('updatedActor' in d && d.updatedActor === 'agent') ? t(d.currentVersion === 1 ? 'knowledge.notes.created' : 'knowledge.notes.updated') : undefined, d.location, t('knowledge.home.version', { n: d.currentVersion })].filter(Boolean).join(' · ')} />
       ))}
     </TeamTable>
   );

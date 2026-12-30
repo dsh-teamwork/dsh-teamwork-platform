@@ -23,7 +23,7 @@ export function useResourceRefresh(reload: () => void, enabled = true) {
  * sees). While a reload runs the last answer stays on screen; an answer for a
  * path the page has since left, or older than another read, is dropped.
  */
-export function useApi<T>(path: string | null) {
+export function useApi<T>(path: string | null, load: (key: string) => Promise<T> = api) {
   const [state, setState] = useState<{ path: string | null; data?: T; error?: unknown }>({ path: null });
   // Each read is numbered; only the newest one's answer is kept, so an older
   // read for the same path that answers late cannot undo a newer one.
@@ -32,12 +32,12 @@ export function useApi<T>(path: string | null) {
     const read = ++latest.current;
     if (path === null) return;
     try {
-      const data = await api<T>(path);
+      const data = await load(path);
       if (latest.current === read) setState({ path, data });
     } catch (error) {
       if (latest.current === read) setState((s) => ({ path, data: s.path === path && !(error instanceof ApiError && [401, 403, 404].includes(error.status)) ? s.data : undefined, error }));
     }
-  }, [path]);
+  }, [path, load]);
   useEffect(() => {
     void reload();
   }, [reload]);

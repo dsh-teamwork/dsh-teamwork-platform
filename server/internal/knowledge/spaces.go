@@ -30,9 +30,11 @@ type FolderView struct {
 
 // DocumentSummary is a document as the tree shows it.
 type DocumentSummary struct {
-	ID       string `json:"id"`
-	FolderID string `json:"folderId"`
-	Title    string `json:"title"`
+	UpdatedActor string    `json:"updatedActor,omitempty"`
+	FolderPath   *[]string `json:"folderPath,omitempty"`
+	ID           string    `json:"id"`
+	FolderID     string    `json:"folderId"`
+	Title        string    `json:"title"`
 	// Icon is its front matter's `icon`, or empty.
 	Icon           string `json:"icon"`
 	CurrentVersion int    `json:"currentVersion"`
@@ -74,13 +76,19 @@ func (s *Service) Tree(ctx context.Context, c Caller, teamID string) (Tree, erro
 	if err != nil {
 		return Tree{}, err
 	}
-	spaces, err := s.DB.KnowledgeSpace.Query().Where(knowledgespace.TeamID(teamID)).Order(ent.Asc(knowledgespace.FieldName)).All(ctx)
+	q := s.DB.KnowledgeSpace.Query().Where(knowledgespace.TeamID(teamID))
+	if c.notes {
+		q.Where(knowledgespace.NotesMembershipID(m.ID))
+	} else {
+		q.Where(knowledgespace.NotesMembershipIDIsNil())
+	}
+	spaces, err := q.Order(ent.Asc(knowledgespace.FieldName)).All(ctx)
 	if err != nil {
 		return Tree{}, err
 	}
 	out := Tree{CanCreateSpace: m.Role == membership.RoleAdmin, Spaces: []SpaceView{}}
 	for _, sp := range spaces {
-		a, err := s.standing(ctx, m, sp)
+		a, err := s.scopedStanding(ctx, c, m, sp)
 		if err != nil {
 			return Tree{}, err
 		}
@@ -111,7 +119,7 @@ func (s *Service) spaceView(ctx context.Context, a access, c Caller) (SpaceView,
 	if err != nil {
 		return v, err
 	}
-	v.Documents, err = s.summaries(ctx, a.space.ID, docs)
+	v.Documents, err = s.summaries(ctx, a.space.ID, docs, c.notes)
 	return v, err
 }
 
@@ -121,20 +129,24 @@ func summary(d *ent.KnowledgeDocument, by Person) DocumentSummary {
 
 // summaries is docs, all of spaceID, as the tree shows them: each with the
 // author of its current version, read in one query.
-func (s *Service) summaries(ctx context.Context, spaceID string, docs []*ent.KnowledgeDocument) ([]DocumentSummary, error) {
+func (s *Service) summaries(ctx context.Context, spaceID string, docs []*ent.KnowledgeDocument, notes bool) ([]DocumentSummary, error) {
 	out := make([]DocumentSummary, 0, len(docs))
 	if len(docs) == 0 {
 		return out, nil
 	}
 	rows, err := s.DB.KnowledgeVersion.Query().Where(currentIn([]any{spaceID}), knowledgeversion.DocumentIDIn(ids(docs)...)).
-		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldAuthorID).All(ctx)
+		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldAuthorID, knowledgeversion.FieldActor).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	authorOf := map[string]string{}
+	actorOf := map[string]string{}
 	wanted := map[string]bool{}
 	for _, r := range rows {
 		authorOf[r.DocumentID] = r.AuthorID
+		if notes {
+			actorOf[r.DocumentID] = string(r.Actor)
+		}
 		wanted[r.AuthorID] = true
 	}
 	people, err := s.people(ctx, wanted)
@@ -142,7 +154,9 @@ func (s *Service) summaries(ctx context.Context, spaceID string, docs []*ent.Kno
 		return nil, err
 	}
 	for _, d := range docs {
-		out = append(out, summary(d, people[authorOf[d.ID]]))
+		row := summary(d, people[authorOf[d.ID]])
+		row.UpdatedActor = actorOf[d.ID]
+		out = append(out, row)
 	}
 	return out, nil
 }

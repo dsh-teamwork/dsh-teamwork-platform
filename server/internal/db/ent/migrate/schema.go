@@ -694,6 +694,7 @@ var (
 	KnowledgeSpacesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "notes_membership_id", Type: field.TypeString, Nullable: true, Size: 32},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 		{Name: "name", Type: field.TypeString, Size: 320},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2147483647},
@@ -712,7 +713,12 @@ var (
 			{
 				Name:    "knowledgespace_team_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{KnowledgeSpacesColumns[2], KnowledgeSpacesColumns[3]},
+				Columns: []*schema.Column{KnowledgeSpacesColumns[3], KnowledgeSpacesColumns[4]},
+			},
+			{
+				Name:    "knowledgespace_team_id_notes_membership_id",
+				Unique:  true,
+				Columns: []*schema.Column{KnowledgeSpacesColumns[3], KnowledgeSpacesColumns[2]},
 			},
 		},
 	}
@@ -916,6 +922,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}},
+		{Name: "cloud_notes", Type: field.TypeBool, Default: false},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
 	}
@@ -927,13 +934,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "memberships_teams_memberships",
-				Columns:    []*schema.Column{MembershipsColumns[3]},
+				Columns:    []*schema.Column{MembershipsColumns[4]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "memberships_users_memberships",
-				Columns:    []*schema.Column{MembershipsColumns[4]},
+				Columns:    []*schema.Column{MembershipsColumns[5]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -942,12 +949,12 @@ var (
 			{
 				Name:    "membership_user_id_team_id",
 				Unique:  true,
-				Columns: []*schema.Column{MembershipsColumns[4], MembershipsColumns[3]},
+				Columns: []*schema.Column{MembershipsColumns[5], MembershipsColumns[4]},
 			},
 			{
 				Name:    "membership_team_id",
 				Unique:  false,
-				Columns: []*schema.Column{MembershipsColumns[3]},
+				Columns: []*schema.Column{MembershipsColumns[4]},
 			},
 		},
 	}
