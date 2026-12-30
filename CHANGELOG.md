@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Turn the foreground whale to the right
+
+- **What:** Swim right from the same starting position just below the surface.
+- **Why:** Keep the foreground whale moving in the same direction as the distant swimmers.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
 ## 2026-12-30 — Keep the foreground whale just underwater
 
 - **What:** Swim left at a shallow depth while the two distant whales continue their original surface cycles.
