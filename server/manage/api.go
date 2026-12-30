@@ -16,6 +16,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 )
 
 // Mount serves the shared instance API and the selected edition console.
@@ -309,11 +310,16 @@ type userRow struct {
 	CreatedAt string  `json:"createdAt"`
 }
 
+type listedUser struct {
+	userRow
+	DSHListMetrics `json:"dsh"`
+}
+
 type usersPage struct {
-	Users      []userRow `json:"users"`
-	Total      int       `json:"total"`
-	Page       int       `json:"page"`
-	TotalPages int       `json:"totalPages"`
+	Users      []listedUser `json:"users"`
+	Total      int          `json:"total"`
+	Page       int          `json:"page"`
+	TotalPages int          `json:"totalPages"`
 }
 
 // intParam reads a whole number in [min, max], or def when it is absent.
@@ -339,13 +345,33 @@ func listUsers(a *api, w http.ResponseWriter, r *http.Request, _ actor) error {
 	if err != nil {
 		return err
 	}
-	users, total, err := a.host.Users.List(r.Context(), strings.TrimSpace(q.Get("q")), page, size)
+	metrics, err := listMetrics(q, false)
 	if err != nil {
 		return err
 	}
-	out := usersPage{Users: make([]userRow, len(users)), Total: total, Page: page, TotalPages: max(1, (total+size-1)/size)}
+	query := a.db.User.Query()
+	if term := strings.TrimSpace(q.Get("q")); term != "" {
+		query.Where(user.Or(user.EmailContainsFold(term), user.NameContainsFold(term)))
+	}
+	total, err := query.Clone().Count(r.Context())
+	if err != nil {
+		return err
+	}
+	var users []struct {
+		ent.User
+		DSHListMetrics
+	}
+	err = query.Offset((page-1)*size).Limit(size).Select(user.FieldID, user.FieldName, user.FieldEmail, user.FieldLocale, user.FieldCreatedAt).Modify(metrics).Scan(r.Context(), &users)
+	if err != nil {
+		return err
+	}
+	out := usersPage{Users: make([]listedUser, len(users)), Total: total, Page: page, TotalPages: max(1, (total+size-1)/size)}
 	for i, u := range users {
-		out.Users[i] = userRow{ID: u.ID, Email: u.Email, Name: u.Name, Locale: u.Locale, CreatedAt: u.CreatedAt.UTC().Format("2006-01-02T15:04:05.000Z")}
+		row := userRow{ID: u.ID, Name: u.Name, Locale: u.Locale, CreatedAt: u.CreatedAt.UTC().Format("2006-01-02T15:04:05.000Z")}
+		if u.Email != nil {
+			row.Email = *u.Email
+		}
+		out.Users[i] = listedUser{row, u.DSHListMetrics}
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil

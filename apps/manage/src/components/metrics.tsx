@@ -1,11 +1,52 @@
 import type { ReactNode } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, RefreshCw } from 'lucide-react';
 import { BUTTON_SM, EmptyState, ErrorBanner, Panel, SectionHeading } from './console';
 import { t } from '../lib/copy';
-import type { ModelUsageReport, WorkspaceUsageReport } from '../lib/types';
+import type { DshListMetrics, ModelUsageReport, WorkspaceUsageReport } from '../lib/types';
+import { useQueryParams } from '../lib/use-query-params';
 import { metricBarHeight, numberValue, type Breakdown, type TrendPoint } from '../lib/metrics';
 
 export type MetricHeader = (refresh?: ReactNode) => ReactNode;
+
+const hostColumns = [
+  ['registered', 'dshRegistered'],
+  ['paired', 'dshPaired'],
+  ['activeToday', 'dshActiveToday'],
+  ['online', 'dshOnline'],
+  ['lastActiveAt', 'dshLastActive'],
+] as const;
+
+export function DshHeaders() {
+  const { params, set } = useQueryParams();
+  return hostColumns.map(([key, label]) => {
+    const selected = params.sort === key;
+    const ascending = params.direction === 'asc';
+    const Icon = !selected ? ArrowUpDown : ascending ? ArrowUp : ArrowDown;
+    return (
+      <th key={key} scope="col" className="px-2 py-2 text-right"
+        aria-sort={selected ? (ascending ? 'ascending' : 'descending') : undefined}>
+        <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap font-medium hover:underline"
+          onClick={() => set(selected && ascending
+            ? { sort: null, direction: null }
+            : { sort: key, direction: selected ? 'asc' : 'desc' })}>
+          {t(label)}<Icon aria-hidden className="size-3.5" />
+        </button>
+      </th>
+    );
+  });
+}
+
+export function DshCells({ dsh }: { dsh: DshListMetrics }) {
+  return hostColumns.map(([key]) => (
+    <td key={key} className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
+      {key !== 'lastActiveAt' ? dsh[key] : dsh.lastActiveAt ? (
+        <time dateTime={dsh.lastActiveAt} title={dsh.lastActiveAt}>
+          {new Date(dsh.lastActiveAt).toISOString().slice(0, 16).replace('T', ' ')}
+        </time>
+      ) : '—'}
+    </td>
+  ));
+}
 
 export function MetricState({ header, controls, error, loading, ready, refreshing, refresh, children }: {
   header?: MetricHeader; controls?: ReactNode; error?: Error; loading: boolean; ready: boolean; refreshing: boolean; refresh: () => void; children: ReactNode;

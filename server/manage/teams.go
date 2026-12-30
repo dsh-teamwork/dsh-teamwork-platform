@@ -27,13 +27,22 @@ func listTeams(a *api, w http.ResponseWriter, r *http.Request, _ actor) error {
 	if err != nil {
 		return err
 	}
-	rows, err := query.Order(ent.Desc(team.FieldCreatedAt), ent.Desc(team.FieldID)).Offset((page - 1) * size).Limit(size).All(r.Context())
+	metrics, err := listMetrics(q, true)
+	if err != nil {
+		return err
+	}
+	var rows []struct {
+		ent.Team
+		Members int
+		DSHListMetrics
+	}
+	err = query.Offset((page-1)*size).Limit(size).Select(team.FieldID, team.FieldName, team.FieldCreatedAt).Modify(metrics).Scan(r.Context(), &rows)
 	if err != nil {
 		return err
 	}
 	out := make([]map[string]any, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, map[string]any{"id": row.ID, "name": row.Name, "createdAt": row.CreatedAt})
+		out = append(out, map[string]any{"id": row.ID, "name": row.Name, "createdAt": row.CreatedAt, "members": row.Members, "dsh": row.DSHListMetrics})
 	}
 	writeJSON(w, 200, map[string]any{"teams": out, "total": total, "page": page, "totalPages": max(1, (total+size-1)/size)})
 	return nil

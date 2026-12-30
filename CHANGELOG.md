@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Show personal DSH activity in user and team lists
+
+- **What:** Add sortable registered, paired, active today, online and last active DSH metrics to both management lists and APIs, and member counts to teams.
+- **Why:** Operators can compare accounts and teams without opening each detail page.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** [System management](docs/tech/system-management.md)
+
 ## 2026-12-29 — Bring web and mobile together on the homepage
 
 - **What:** Show side-by-side mobile and web workspace previews with independent playback, group Web, iOS and Android links, clarify local DSH setup and shorten the FAQ and deployment section.

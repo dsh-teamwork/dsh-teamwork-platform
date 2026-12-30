@@ -17,7 +17,7 @@ import {
   PaginationBar,
   TableShell,
 } from '../components/console';
-import { MetricTrend, UsageDates } from '../components/metrics';
+import { DshCells, DshHeaders, MetricTrend, UsageDates } from '../components/metrics';
 import type { AdminUserDetail, AdminUsersPage } from '../lib/types';
 import { api } from '../lib/api-client';
 import { useTitle } from '../lib/session';
@@ -26,13 +26,10 @@ import { useQueryParams } from '../lib/use-query-params';
 
 export function UsersPage() {
   useTitle(t('users'));
-  const { params, set, href } = useQueryParams<{ q?: string; page?: string }>();
+  const { params, set, href } = useQueryParams();
   const { data, error, loading, refetch } = useApi<AdminUsersPage>(
     '/api/admin/users',
-    {
-      q: params.q,
-      page: params.page,
-    },
+    params,
   );
 
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
@@ -61,7 +58,7 @@ export function UsersPage() {
       )}
       <PageHeader
         title={t('users')}
-        description={t('everyoneWhoHasSignedInNewestFirst')}
+        description={t('userDshScope')}
       />
       <input
         className={`${CONTROL} mb-4 w-full max-w-sm`}
@@ -85,6 +82,7 @@ export function UsersPage() {
                 <tr>
                   <th className="px-4 py-2 font-medium">{t('email')}</th>
                   <th className="px-4 py-2 font-medium">{t('name')}</th>
+                  <DshHeaders />
                   <th className="px-4 py-2 font-medium">{t('language')}</th>
                   <th className="px-4 py-2 font-medium">{t('joined')}</th>
                   <th className="px-4 py-2" />
@@ -99,6 +97,7 @@ export function UsersPage() {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
+                    <DshCells dsh={user.dsh} />
                     <td className="px-4 py-2 text-muted-foreground">
                       {user.locale ?? 'auto'}
                     </td>

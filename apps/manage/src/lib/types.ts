@@ -11,7 +11,7 @@ export interface AdminUserRow {
 }
 
 export interface AdminUsersPage {
-  users: AdminUserRow[];
+  users: (AdminUserRow & { dsh: DshListMetrics })[];
   total: number;
   page: number;
   totalPages: number;
@@ -20,6 +20,11 @@ export interface AdminUsersPage {
 export type WorkspaceUsageReport = DailyReport['collaboration']['workspaceUsage'];
 export type ModelUsageReport = Pick<TokenReport, 'from' | 'to' | 'asOf' | 'totals' | 'days'>;
 export type DshCounts = { registered: number; online: number };
+export type DshListMetrics = DshCounts & {
+  paired: number;
+  activeToday: number;
+  lastActiveAt: string | null;
+};
 
 export type AdminUserDetail = {
   user: AdminUserRow;

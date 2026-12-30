@@ -38,6 +38,28 @@ func object(required []string, props schema) schema {
 	return schema{"type": "object", "properties": props, "required": required, "additionalProperties": false}
 }
 
+func listQuery(search string) schema {
+	return object([]string{}, schema{
+		"q":         schema{"type": "string", "description": search},
+		"page":      schema{"type": "integer", "minimum": 1, "default": 1},
+		"size":      schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
+		"sort":      schema{"type": "string", "enum": []string{"registered", "paired", "activeToday", "online", "lastActiveAt"}, "description": "Personal DSH metric. Omit for newest first."},
+		"direction": schema{"type": "string", "enum": []string{"asc", "desc"}, "default": "desc"},
+	})
+}
+
+func listResponse(key string, fields []string, props schema) schema {
+	count := schema{"type": "integer", "minimum": 0}
+	props["dsh"] = object([]string{"registered", "paired", "activeToday", "online", "lastActiveAt"}, schema{
+		"registered": count, "paired": count, "activeToday": count, "online": count,
+		"lastActiveAt": schema{"type": []string{"string", "null"}, "description": "Latest retained successful relay connection (UTC), or null without history."},
+	})
+	return object([]string{key, "total", "page", "totalPages"}, schema{
+		key:     schema{"type": "array", "items": object(append(fields, "dsh"), props)},
+		"total": count, "page": count, "totalPages": count,
+	})
+}
+
 var routes = []route{
 	{
 		Method: "GET", Path: "/api/admin/activity", Access: read,
@@ -73,7 +95,14 @@ var routes = []route{
 	},
 	{Method: "GET", Path: "/api/admin/ops/collaboration", Access: read, Description: "Current inventory and daily creations by category (surviving records, UTC).", Query: object([]string{}, schema{"from": schema{"type": "string", "format": "date"}, "to": schema{"type": "string", "format": "date"}}), Response: schema{"type": "object"}, handle: teamMetrics("collaboration")},
 	{Method: "GET", Path: "/api/admin/ops/resources", Access: read, Description: "Current inventory and daily creations by category (surviving records, UTC).", Query: object([]string{}, schema{"from": schema{"type": "string", "format": "date"}, "to": schema{"type": "string", "format": "date"}}), Response: schema{"type": "object"}, handle: teamMetrics("resources")},
-	{Method: "GET", Path: "/api/admin/teams", Access: read, Description: "Search teams by name, id or member email.", Response: schema{"type": "object"}, handle: listTeams},
+	{
+		Method: "GET", Path: "/api/admin/teams", Access: read,
+		Description: "Teams with current member counts and their personal DSH hosts. A host can count in multiple teams.",
+		Query:       listQuery("Team name, exact ID or member email."),
+		Response: listResponse("teams", []string{"id", "name", "createdAt", "members"}, schema{
+			"id": schema{"type": "string"}, "name": schema{"type": "string"}, "createdAt": timestamp, "members": schema{"type": "integer"},
+		}), handle: listTeams,
+	},
 	{Method: "GET", Path: "/api/admin/teams/{id}", Access: read, Description: "Team identity and paginated membership, without configuration secrets.", Response: schema{"type": "object"}, handle: getTeam},
 	{Method: "GET", Path: "/api/admin/teams/{id}/usage", Access: read, Description: "30 UTC dates of team model and workspace usage, with current member device counts; no content.", Response: schema{"type": "object"}, handle: getTeamUsage},
 	{Method: "GET", Path: "/api/admin/users/{id}", Access: read, Description: "Account, memberships, personal DSH metadata, mobile sign-in count and 30 UTC dates of model usage; no content or credentials.", Response: schema{"type": "object"}, handle: getUser},
@@ -98,18 +127,11 @@ var routes = []route{
 	},
 	{
 		Method: "GET", Path: "/api/admin/users", Access: read,
-		Description: "Users, newest first, optionally filtered by email or name.",
-		Query: object([]string{}, schema{
-			"q":    schema{"type": "string", "description": "Case-insensitive substring of email or name; empty means no filter."},
-			"page": schema{"type": "integer", "minimum": 1, "default": 1},
-			"size": schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
-		}),
-		Response: object([]string{"users", "total", "page", "totalPages"}, schema{
-			"users": schema{"type": "array", "items": object([]string{"id", "email", "name", "locale", "createdAt"}, schema{
-				"id": schema{"type": "string"}, "email": schema{"type": "string"},
-				"name": nullable("string"), "locale": nullable("string"), "createdAt": timestamp,
-			})},
-			"total": schema{"type": "integer"}, "page": schema{"type": "integer"}, "totalPages": schema{"type": "integer"},
+		Description: "Users with personal DSH host counts and latest retained activity.",
+		Query:       listQuery("Case-insensitive substring of email or name; empty means no filter."),
+		Response: listResponse("users", []string{"id", "email", "name", "locale", "createdAt"}, schema{
+			"id": schema{"type": "string"}, "email": schema{"type": "string"},
+			"name": nullable("string"), "locale": nullable("string"), "createdAt": timestamp,
 		}),
 		handle: listUsers,
 	},
