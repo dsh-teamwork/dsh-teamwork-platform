@@ -85,7 +85,7 @@ function addSwimStroke(whale: SVGSVGElement) {
 const pod = [
   { start: .82, size: .31, level: .33, period: 22, phase: .18 },
   { start: .66, size: .55, level: .39, period: 27, phase: -.41 },
-  { start: .24, size: 1, level: .48, period: 31, phase: .04 },
+  { start: .76, size: 1, level: .48, period: 31, phase: .04 },
 ];
 
 function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, width: number, height: number, time: number) {
@@ -93,16 +93,20 @@ function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, w
   const span = Math.min(540, width * (width < 640 ? .64 : .39));
   for (const { start, size, level, period, phase } of pod) {
     if (width < 640 && size < .5) continue;
+    const submerged = size === 1;
     const length = span * size;
     const speed = Math.min(11, width / 105) * (.55 + .45 * size);
     const distance = width + length;
-    const x = (distance + start * width + length / 2 + time * speed) % distance - length;
-    const depth = (1 - Math.cos((time / period + phase) * Math.PI * 2)) / 2;
+    // Measure travel from the right edge for the left-facing foreground whale.
+    const origin = submerged ? Math.min(start * width, width * .9 - length / 2) : start * width;
+    const x = (distance + origin + length / 2 + time * speed) % distance - length;
+    const depth = submerged ? .67 : (1 - Math.cos((time / period + phase) * Math.PI * 2)) / 2;
     const horizon = height * level;
     const crest = (u: number) => horizon + size * (5 * Math.sin(u / 78 - time * .46)
       + 2.4 * Math.sin(u / 32 + time * .6) + 1.2 * Math.sin(u / 14 - time * .77));
     // Shear strips around the spine. The flukes travel farther than the head.
-    const top = crest(x + length * .65) + length * (depth * .103 - .102);
+    // Keep the back below even the lowest trough, with no surfacing cycle.
+    const top = (submerged ? horizon + 10 : crest(x + length * .65)) + length * (depth * .103 - .102);
     const lift = (aft: number) => aft * aft * Math.sin(.71 * time - aft * 3.5 + period) * length * .058;
     ctx.save();
     ctx.globalAlpha = (.32 + .57 * size) * (1 - depth * .45);
@@ -114,7 +118,8 @@ function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, w
       const aft = 1 - left / pixels;
       const y = lift(aft);
       const slope = (lift(aft - strip / pixels) - y) * scale / strip;
-      ctx.setTransform(1, slope, 0, 1, Math.round(scale * x) + left, scale * (top + y));
+      const edge = Math.round(scale * x) + left;
+      ctx.setTransform(submerged ? -1 : 1, slope, 0, 1, submerged ? ctx.canvas.width - edge : edge, scale * (top + y));
       ctx.drawImage(whale, left / pixels * whale.width, 0, strip / pixels * whale.width, whale.height, 0, 0, strip, pixels * .325);
     }
     ctx.restore();
