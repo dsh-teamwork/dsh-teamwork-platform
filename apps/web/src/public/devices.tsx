@@ -1,10 +1,11 @@
-import { ArrowUpRight, Cloud, ExternalLink, Laptop, PanelsTopLeft, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Cloud, ExternalLink, Laptop, PanelsTopLeft, ShieldCheck, Smartphone } from 'lucide-react';
 
 import type { Locale } from '@/lib/locale';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { docPath } from './docs';
+import { DeviceBar } from './report-demo';
 
 export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string }) {
   const copy = (locale === 'zh-CN' ? zhCN : en).home.everywhere;
@@ -28,18 +29,23 @@ export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string
       </div>
       <div className="mt-5 grid items-center overflow-hidden rounded-2xl border bg-[#f1f5f9] text-slate-800 lg:grid-cols-[55%_45%]">
         <div className="min-w-0 self-end px-4 pt-5 sm:px-6 sm:pt-7 lg:pe-5">
-          <div role="group" aria-label={copy.previewAlt} className="relative aspect-[2.65] overflow-hidden">
-            <a href={`${preview}.gif`} className="absolute top-[16%] right-0 w-[66%] cursor-zoom-in">
-              <picture>
+          <div role="group" aria-label={copy.previewAlt} className="device-recordings relative aspect-[2.65] [clip-path:inset(-10%_-5%_0)] [container-type:inline-size]">
+            <a href={`${preview}.gif`} className="review-browser cursor-zoom-in">
+              <DeviceBar />
+              {/* Crop the original toolbar and side strokes from the recording. */}
+              <picture className="overflow-hidden">
                 <source media="(prefers-reduced-motion: reduce)" srcSet={`${preview}.webp`} />
-                <img src={`${preview}.gif`} alt={copy.console.title} width={884} height={456} loading="lazy" className="w-full" />
+                <img src={`${preview}.gif`} alt={copy.console.title} width={884} height={456} loading="lazy" className="-mt-[7.4%] -ms-[.5%] w-[101%] max-w-none" />
               </picture>
             </a>
-            <a href={`${preview}-phone.gif`} className="absolute top-0 left-0 w-[31%] cursor-zoom-in drop-shadow-md">
-              <picture>
+            <a href={`${preview}-phone.gif`} className="review-phone cursor-zoom-in">
+              <DeviceBar phone />
+              {/* Replace the corner badge and bezel baked into the phone recording. */}
+              <picture className="relative mt-[.8em] overflow-hidden">
                 <source media="(prefers-reduced-motion: reduce)" srcSet={`${preview}-phone.webp`} />
-                <img src={`${preview}-phone.gif`} alt={copy.phone.title} width={388} height={474} loading="lazy" className="w-full" />
+                <img src={`${preview}-phone.gif`} alt={copy.phone.title} width={388} height={474} loading="lazy" className="-mt-[18%] -ms-[15.5%] w-[120%] max-w-none" />
               </picture>
+              <span className="absolute top-[2.4em] left-[.85em] bg-white p-[.34em]"><ArrowLeft aria-hidden /></span>
             </a>
           </div>
         </div>

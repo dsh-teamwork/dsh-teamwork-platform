@@ -18,6 +18,7 @@ import { SITE_ORIGIN } from './site';
 import { UsagePreview } from './usage-preview';
 import { Devices, StoreLinks } from './devices';
 import { Topology } from './topology';
+import { ReportDemo } from './report-demo';
 import { SeaBed, SeaSurface, WhalePassage, WhalePod } from './sea';
 
 /*
@@ -346,14 +347,6 @@ export function HomePage(props: HomeProps) {
   const tc = createTranslator({ locale, messages, namespace: 'common' });
   const tag = locale === 'zh-CN' ? 'zh' : 'en';
 
-  const pluginLinks = (
-    <>
-      <Copyable text={PLUGIN} label={t('install.copy')} />
-      {workspace?.community && (
-        <Community community={workspace.community} className={`${installLink} gap-1.5`} />
-      )}
-    </>
-  );
   const compatibility = (
     <p className="text-sm text-muted-foreground">
       <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-success align-middle" />
@@ -410,17 +403,41 @@ export function HomePage(props: HomeProps) {
         <WhalePassage />
         <section className="tide-intro">
           <SeaSurface />
-          <div className="tide-intro-copy mx-auto w-full max-w-7xl px-6">
-            <div className="flex w-full min-w-0 max-w-xl flex-col gap-5">
-              <h1 className="tide-title text-balance whitespace-pre-line [word-break:keep-all]">{t('title')}</h1>
-              <p className="tide-intro-lede text-balance [&:lang(zh-CN)]:break-keep text-lg font-normal leading-relaxed text-foreground/80 sm:text-xl">
-                {t.rich('intro', { strong: (text) => <strong className="font-bold text-brand">{text}</strong> })}
-              </p>
-              <div className="space-y-2 [&_span:has(>code)]:bg-background/60">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{pluginLinks}</div>
-                {compatibility}
+          <div className="relative mx-auto grid w-full max-w-7xl items-center gap-6 px-6 sm:gap-8 lg:grid-cols-[42%_1fr]">
+            <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
+              <h1 className="tide-title text-balance whitespace-pre-line">{t('title')}</h1>
+              <p className="text-pretty leading-relaxed text-foreground/80 [word-break:auto-phrase] lg:text-[1.0625rem] lg:leading-relaxed [&:lang(zh-CN)]:tracking-[-.018em]">{t.rich('intro', { name: (text) => <span className="whitespace-nowrap">{text}</span> })}</p>
+              <div className="relative flex w-fit max-w-full flex-wrap items-center gap-3 sm:mt-2">
+                <Button asChild className="h-11 bg-brand px-4 text-white hover:bg-brand/90 sm:px-5 sm:text-base">
+                  <a href={start.href}>{start.label} <span aria-hidden>→</span></a>
+                </Button>
+                <Button asChild variant="outline" className="hidden h-11 px-5 text-base sm:inline-flex">
+                  <a href={docPath('self-hosting')}><Server aria-hidden />{t('deploy')}</a>
+                </Button>
+                <details data-menu="" className="sm:hidden">
+                  <summary className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                    {t('download')} <ChevronDown aria-hidden className="size-4" />
+                  </summary>
+                  <div className="absolute right-0 z-10 mt-2 rounded-lg border bg-background p-2 shadow-lg [&_span]:not-sr-only [&_a]:w-auto [&_a]:gap-2 [&_a]:px-2">
+                    <StoreLinks iconsOnly label={t('everywhere.phone.platformsLabel')} />
+                  </div>
+                </details>
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <details className="group relative hidden sm:block" data-menu="">
+                  <summary className={`${installLink} cursor-pointer gap-1.5 [&::-webkit-details-marker]:hidden`}>
+                    <Plug aria-hidden className="size-4" />{t('installPlugin')}<ChevronDown aria-hidden className="size-3.5 group-open:rotate-180" />
+                  </summary>
+                  <div className="absolute z-10 mt-2 w-108 max-w-[85vw] space-y-3 rounded-xl border bg-background p-4 shadow-lg">
+                    <Copyable text={PLUGIN} label={t('install.copy')} />
+                    {compatibility}
+                  </div>
+                </details>
+                <a href={docPath('self-hosting')} className={`${installLink} gap-1.5 sm:hidden`}><Server aria-hidden className="size-4" />{t('deploy')}</a>
+                {workspace?.community && <Community community={workspace.community} className={`${installLink} gap-1.5`} />}
               </div>
             </div>
+            <ReportDemo messages={messages} pause={t('collaborate.pause')} play={t('collaborate.play')} />
           </div>
           <a href="#shift" className="tide-link">{t('woodcut.dive')} <span aria-hidden="true">↓</span></a>
         </section>
@@ -430,8 +447,16 @@ export function HomePage(props: HomeProps) {
           <div className="grid items-center gap-8 lg:grid-cols-[36%_minmax(0,1fr)] xl:gap-12">
             <div>
               <Question title={t('shift.title')} />
-              <ol className={`${zoneLede} list-decimal space-y-3 ps-6 text-pretty leading-relaxed marker:font-bold marker:text-brand`}>
-                {t('shift.lede').split('\n').map((point) => <li key={point} className="ps-1">{point}</li>)}
+              <ol className="mt-6 space-y-5">
+                {messages.home.shift.benefits.map(({ title, body }, index) => (
+                  <li key={title} className="flex gap-3">
+                    <span aria-hidden className="font-mono text-sm leading-7 font-bold text-brand">{String(index + 1).padStart(2, '0')}</span>
+                    <div>
+                      <h3 className="text-lg leading-7 font-bold text-balance">{title}</h3>
+                      <p className="mt-1 leading-relaxed text-pretty text-muted-foreground">{body}</p>
+                    </div>
+                  </li>
+                ))}
               </ol>
             </div>
             <Topology locale={locale} />

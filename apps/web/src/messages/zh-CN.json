@@ -148,7 +148,62 @@
       "dive": "随鲸下潜",
       "return": "回到水面"
     },
-    "title": "从一个人的 DSH，\n到整个团队的 AI\u00a0工作空间。",
+    "title": "让整个团队，\n一起用好 AI。",
+    "deploy": "自主部署",
+    "download": "下载 App",
+    "installPlugin": "安装 DSH 插件",
+    "demo": {
+      "caption": "让Agent做一次Q3经营分析报告",
+      "alt": "Web 和手机分别演示在 DSH 会话中请 Agent 查询已接入的企业 CRM 系统，分析三季度营收并发布共享报告。",
+      "team": "鲸鱼工作室",
+      "computer": "工作电脑",
+      "name": "林梅",
+      "share": "全队开放",
+      "title": "Q3 经营分析报告",
+      "metrics": [
+        "营业收入",
+        "新增客户",
+        "目标完成率"
+      ],
+      "revenue": "¥286 万",
+      "trend": "月度营收（万元）",
+      "months": [
+        "7 月",
+        "8 月",
+        "9 月"
+      ],
+      "total": "全国",
+      "region": "华东区",
+      "crm": "企业 CRM · 已连接",
+      "queryOrders": "CRM 订单",
+      "source": "数据来源：企业 CRM · 7 月 1 日至 9 月 30 日",
+      "prompt": "基于我们公司的 CRM 系统做一份 Q3 经营分析报告，对比全国和华东的月营收，发到共享页面。",
+      "ask": "问 DSH",
+      "answer": "报告已发布到共享页面。",
+      "input": "给 Agent 发消息",
+      "plan": "我先从 CRM 查三季度的签约订单和退款记录。",
+      "applyRule": "按签约月汇总，剔除 17 笔全额退款。",
+      "checked": "Q3 营收 286 万，华东占 39.9%。我把月度对比做成图表。",
+      "running": "运行中",
+      "working": "正在执行第 1 步",
+      "done": "已执行 1 步",
+      "phonePrompt": "用公司 CRM 系统里的数据，对比三季度全国和华东的月营收，生成共享报告。",
+      "phonePlan": "我先查一下 CRM 里的三季度订单。",
+      "phoneChecked": "华东 7 到 9 月营收分别是 31 万、38 万、45 万。我来生成对比图。",
+      "insight": "9 月营收 111 万，比 7 月增长 35.4%。",
+      "recent": [
+        "9 月订单核对",
+        "整理华东客户名单",
+        "Q2 经营复盘"
+      ],
+      "version": "共享页面 · 版本 1",
+      "workspace": "经营分析",
+      "summary": "季度洞察",
+      "newSessionButton": "新会话",
+      "ready": "想分析什么？",
+      "period": "企业 CRM · 7 月至 9 月",
+      "space": "空格"
+    },
     "searchTitle": "DeepSeek Harness 团队协作与 AI 智能体平台",
     "tagline": "DSH Teamwork 基于 DeepSeek Harness 开源生态，让团队共享知识和成果，统一管理模型、权限与预算，在桌面、终端、网页和手机上使用 Agent。支持自建与托管。",
     "shareDescription": "让 DeepSeek Harness 成为全团队共享的 AI 工作空间。",
@@ -198,8 +253,21 @@
     "shift": {
       "depth": "−5 m",
       "label": "浅水 · 团队总览",
-      "title": "如何让全队\n一起用好 DSH？",
-      "lede": "成员在自己的 DSH 中使用团队模型、插件和技能，查阅知识库，与同事和 Agent 协作。\n管理员统一管理权限和密钥，查看模型用量与费用，设置团队预算。\n离开工位后，用手机端 Teamwork App 连接你的 DSH，可以查看进度，和 Agent 一起继续推进工作。"
+      "title": "为什么需要\n团队 AI 工作台？",
+      "benefits": [
+        {
+          "title": "让你的 AI 更懂团队的工作",
+          "body": "接入 Teamwork，让 AI 查阅团队知识库、理解业务规则、参与项目协作。不必每次都从头介绍公司背景和工作要求。"
+        },
+        {
+          "title": "让团队的 Agent 共同成长、协同工作",
+          "body": "把个人验证过的技能和工作方法分享给全队，让每个人的 Agent 都能复用。无论在电脑、浏览器还是手机上，都能与同事和 Agent 一起推进工作。"
+        },
+        {
+          "title": "让团队更好地管理 AI",
+          "body": "统一管理模型、密钥和成员权限，按需分配使用额度，随时掌握用量与费用。让团队放心使用 AI，也让成本始终可控。"
+        }
+      ]
     },
     "everywhere": {
       "depth": "−50 m",
@@ -434,7 +502,7 @@
         "assets": "自由扩展，也可私有部署"
       }
     },
-    "intro": "依托 DSH 开源生态，让 AI\u00a0Agent 升级为团队<strong>自主可控的长期生产力</strong>。"
+    "intro": "<name>DSH Teamwork</name> 是基于 DeepSeek Harness 的团队 AI 工作空间。让全队与 Agent 一起协作，共享知识与成果，统一管理模型、权限和预算。多端协同，开源可自部署。"
   },
   "account": {
     "title": "账号设置",

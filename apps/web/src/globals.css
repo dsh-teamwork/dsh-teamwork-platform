@@ -174,22 +174,12 @@ body:has(.tide-story) {
 }
 .dark .tide-story #shift .text-brand { color: #b4c6ef; }
 .tide-intro {
-  /* Both languages reserve the same scene height, including in short windows. */
-  --intro-scene-height: clamp(36rem, 44vw, 40rem);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  min-height: max(calc(100svh - 4rem), var(--intro-scene-height));
-  padding-block: clamp(2.5rem, 8vh, 6rem) clamp(11rem, 28vh, 19rem);
+  padding-block: clamp(3rem, 5vw, 5rem) clamp(12rem, 19vw, 17rem);
   background: var(--sky);
-}
-:lang(en) .tide-intro {
-  padding-block: clamp(2.5rem, 5svh, 4.5rem) clamp(10rem, 26svh, 17.5rem);
-}
-:lang(en) .tide-intro-copy > div { gap: 1rem; }
-@media (min-width: 46.01rem) {
-  .tide-intro-copy > div { max-width: min(41rem, 50vw); }
 }
 .tide-title, .tide-story h2 {
   font-family: Georgia, 'Noto Serif CJK SC', 'Songti SC', 'STSong', serif;
@@ -197,13 +187,170 @@ body:has(.tide-story) {
   letter-spacing: -.045em;
   line-height: 1.22;
 }
-.tide-title { font-size: clamp(2.6rem, 5.6vw, 5.8rem); }
+.tide-title { font-size: clamp(2.5rem, 5vw, 4.25rem); }
 :lang(en) .tide-title {
   font-size: clamp(2rem, 3.9vw, 3.5rem);
   max-width: 11em;
   line-height: 1.12;
 }
-:lang(zh-CN) .tide-title { font-size: clamp(1.75rem, 3.8vw, 3.25rem); }
+/* The two device frames share a light source. Their content scales with each
+   screen, not with the viewport or the surrounding marketing typography. */
+.report-demo {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+  aspect-ratio: 100 / 66;
+  color: #172747;
+}
+.review-browser, .review-phone {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  line-height: 1.43;
+  font-family: Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.review-browser .lucide, .review-phone .lucide { width: 1.22em; height: 1.22em; flex: none; }
+.review-browser {
+  width: 89%;
+  height: 33.8em;
+  font-size: 1.74cqw;
+  border-radius: 1.25em;
+  border: 1px solid #ffffffc9;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #26396e1a, 0 .4em .8em #23355d0b, 0 1.5em 3.2em -1em #1b35633b;
+}
+.review-chrome {
+  display: flex;
+  align-items: center;
+  gap: .51em;
+  height: 2.9em;
+  padding-inline: 1.3em;
+  background: linear-gradient(#f6f9fc, #e9edf3);
+  border-bottom: 1px solid #dce3eb;
+  color: #7c899d;
+}
+.review-chrome i { width: .75em; height: .75em; border-radius: 50%; background: #f18b82; }
+.review-chrome i:nth-child(2) { background: #efc16f; }
+.review-chrome i:nth-child(3) { background: #78c699; }
+.review-chrome span {
+  position: absolute;
+  left: 28%;
+  width: 44%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  font-size: .87em;
+  padding-block: .28em;
+  border-radius: .6em;
+  background: #ffffffc9;
+  color: #485a74;
+}
+.review-nav { isolation: isolate; display: flex; flex-direction: column; width: 23%; padding: 1em .65em; background: #f4f6fa; color: #41506b; }
+.review-nav > * { display: flex; align-items: center; gap: .6em; padding: .62em; border-radius: .55em; white-space: nowrap; }
+.review-nav strong { padding: 0 .4em 1.4em; color: #172747; }
+.review-nav strong .lucide { margin-left: auto; }
+.review-nav b { width: 1.85em; height: 1.85em; }
+.review-selected { position: relative; font-weight: 500; }
+.review-selected::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #e7ebf1; border-radius: inherit; }
+.review-selected::after { content: ''; position: absolute; inset: 18% auto 18% 0; width: .24em; border-radius: 1em; background: var(--brand); }
+.review-nav b { display: grid; place-items: center; border-radius: 50%; background: #d6e2fa; color: #344c85; }
+.review-nav small { margin-top: 1.7em; color: #667993; font-size: .9em; }
+.review-nav i { margin-left: auto; flex: none; width: .55em; height: .55em; border-radius: 50%; background: #22ae80; }
+.review-nav:lang(en) span { font-size: .91em; }
+.review-paper { padding: 1.1em 0 0 1.3em; width: 76%; }
+.review-paper:lang(en) { font-size: .94em; }
+.review-loading > div:not(.review-metrics), .review-loading .review-metrics > div {
+  background: linear-gradient(105deg, #e4ebf4 35%, #f8fbff 50%, #e4ebf4 65%) 100% 0 / 250% 100%;
+  animation: review-shimmer .9s ease-in-out both;
+}
+@keyframes review-shimmer { to { background-position: 0 0; } }
+.playing-tour .review-paper:not(.review-loading) { animation: review-loaded .2s ease-out; }
+@keyframes review-loaded { from { opacity: .45; translate: 0 .25em; } }
+.review-phone {
+  right: 0;
+  bottom: 0;
+  width: 25.6%;
+  aspect-ratio: 1 / 2.04;
+  font-size: 1.52cqw;
+  padding: .7em .92em 1.65em;
+  border-radius: 2.8em;
+  border: .38em solid #151d2a;
+  box-shadow: 0 0 0 1px #b6bfcb, 0 0 0 2px #69727f, -.4em .7em 1.3em #152e5324, 0 2em 3em -1em #162a4f52;
+  color: #172032;
+}
+.review-phone:lang(en) { font-size: 1.42cqw; }
+.review-phone .lucide-signal, .review-phone .lucide-wifi, .review-phone .lucide-battery-full { stroke-width: 2.4; }
+.review-phone::after { content: ''; position: absolute; bottom: .48em; left: 34%; width: 32%; height: .26em; background: #182031; border-radius: 1em; }
+.report-demo [hidden], .report-demo:not(.playing-tour) :is(.review-session, .review-cursor, .review-tooltip) { display: none !important; }
+.playing-tour .review-session { display: flex; flex-direction: column; position: absolute; inset: 0 24% 0 0; padding: 1.1em 0 1.1em 1.3em; }
+.review-phone .review-session { inset: 0; padding: .9em 0 0; }
+.review-phone .review-session strong { letter-spacing: -.025em; }
+.review-phone .review-session > :last-child > :first-child { text-align: center; }
+.review-screen { overflow: hidden; }
+.review-thread { container-type: size; mask-image: linear-gradient(transparent, black .55em); }
+.review-log { display: flex; flex-direction: column; gap: .8em; line-height: 1.5; padding-top: .6em; translate: 0 min(0px, 100cqh - 100%); transition: translate .24s ease-out; }
+.review-log p { align-self: end; max-width: 91%; padding: .62em .82em; background: #f1f3f7; border-radius: 1em; }
+.review-step, .review-step > span { display: flex; align-items: center; gap: .28em; white-space: nowrap; }
+.review-step { font-size: .84em; color: #415064; }
+.review-composer { margin-top: .7em; border: 1px solid #d9e0ea; box-shadow: 0 .15em .5em #12224408; border-radius: 1em; padding: .72em .85em; }
+.review-composer:has(.review-draft:not([hidden])) { border-color: #86a5dd; box-shadow: 0 0 0 .2em #487dc311; }
+.review-draft::after { content: ''; border-right: .14em solid #2457ab; margin-left: .13em; animation: review-blink .85s steps(2) infinite; }
+@keyframes review-blink { 50% { opacity: 0; } }
+.review-action { position: relative; }
+.review-action.pressed { scale: .96; filter: brightness(.92); }
+.review-phone .pressed::after { content: ''; position: absolute; left: 50%; top: 50%; border-radius: 50%; width: 3.6em; height: 3.6em; background: #3979da40; border: .15em solid #3979da85; translate: -50% -50%; animation: review-tap .28s ease-out both; }
+@keyframes review-tap { from { scale: .4; } to { scale: 1.12; opacity: .25; } }
+.review-cursor { position: absolute; color: white; opacity: 0; font-size: 1.55em; filter: drop-shadow(0 1px 1px #12214370); translate: -18% -18%; }
+.review-keys { margin-top: .6em; padding: .35em .18em; background: #e4e7ee; font-size: .93em; border-radius: .55em; }
+.review-phone:has(.review-keys:not([hidden])) .review-ready > :not(:last-child) { display: none; }
+.review-keys:not([hidden]) { animation: review-keyboard .18s ease-out; }
+@keyframes review-keyboard { from { translate: 0 85%; } }
+.review-keys div { display: flex; justify-content: center; gap: .22em; margin-block: .32em; }
+.review-keys span { display: grid; place-items: center; width: 8.5%; height: 1.95em; border-radius: .35em; background: white; box-shadow: 0 1px 0 #aab2bf; }
+.review-keys span:has(svg), .review-keys div:last-child span:not(.grow) { background: #bec6d4; width: 14%; }
+.review-keys div:last-child span:first-child { width: 18%; }
+.review-point { position: absolute; left: 88%; top: 11%; translate: -50% -50%; width: 1em; height: 1em; border-radius: 50%; }
+.review-point.pressed { background: #2563cc33; box-shadow: 0 0 0 .36em #2563cc22; }
+.review-tooltip { position: absolute; right: 20%; top: 5%; padding: .45em .7em; line-height: 1.45; border-radius: .5em; background: #fff; font-size: .92em; border: 1px solid #dce5ef; box-shadow: 0 .25em .8em #14264c26; }
+.review-browser:has(.review-page[hidden]) .review-selected::before, .review-browser:has(.review-page[hidden]) .review-selected::after { display: none; }
+.review-browser:has(.review-page[hidden]) .review-computer { background: #e7ebf1; box-shadow: inset .24em 0 var(--brand); }
+.review-phone .review-page { margin-top: .6em; background: white; }
+.review-phone .review-page > :first-child { padding: .65em 0; font-size: .9em; }
+.review-phone .review-page > :first-child span { margin-left: auto; }
+.review-phone .review-paper { padding: .8em 0 0; width: 100%; font-size: .9em; }
+.review-phone .review-paper > strong { font-size: 1.44em; }
+.review-phone .review-metrics { grid-template-columns: repeat(2, 1fr); margin-block: .65em; }
+.review-phone .review-point { left: 84.4%; top: 13.4%; }
+.review-phone .review-metrics strong { font-size: 1.3em; }
+.review-phone .review-metrics > :last-child { display: none; }
+.review-phone .review-paper svg { height: auto; }
+.review-phone .review-paper svg text { font-size: 18px; }
+.review-phone .review-paper .report-region, .review-phone .review-paper .report-total { font-size: .92em; }
+.review-phone .review-paper .review-metrics + div > div { flex-wrap: wrap; gap: .35em .9em; }
+.review-phone .review-paper .review-metrics + div strong { width: 100%; }
+.report-demo:has(input:checked) *, .report-demo:has(input:checked) *::after { animation-play-state: paused; }
+@media (max-width: 36rem) {
+  .report-demo { aspect-ratio: 100 / 91; }
+  .review-browser { width: 95%; font-size: 1.86cqw; top: 0; }
+  .review-phone { width: 40%; font-size: 2.42cqw; }
+  .review-phone:lang(en) { font-size: 2.21cqw; }
+  .review-nav { display: none; }
+  .review-browser .review-session { right: 40%; font-size: 1.15em; }
+  .review-browser .review-paper { font-size: 1.13em; width: 60%; }
+  .review-browser .review-paper:lang(en) { font-size: 1em; }
+  .review-browser .review-metrics { grid-template-columns: repeat(2, 1fr); margin-block: .7em; }
+  .review-browser .review-paper svg { height: 8em; }
+  .review-browser .review-metrics > :last-child, .review-browser .report-total { display: none; }
+  .review-browser .review-paper > strong { font-size: 1.7em; }
+  .report-demo label { max-width: 57%; font-size: min(12px, 3.25cqw); padding-inline: 0; gap: .35em; line-height: 1.35; }
+  .report-demo label svg { flex: none; }
+}
+.device-recordings .review-browser { top: 16%; right: 0; width: 66%; font-size: 1.55cqw; }
+.device-recordings .review-phone { top: 0; left: 1%; width: 29%; font-size: 1.72cqw; }
 .tide-intro > .tide-link {
   position: absolute;
   z-index: 2;
@@ -227,7 +374,7 @@ body:has(.tide-story) {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  --waterline: calc(100% - clamp(8rem, 24vh, 17rem));
+  --ocean-height: clamp(13rem, 20vw, 19rem);
   /* The paper stays white behind the copy. Sky color gathers at the horizon. */
   background: radial-gradient(ellipse 62% 80% at 92% 65%, var(--horizon), transparent);
 }
@@ -251,49 +398,20 @@ body:has(.tide-story) {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: min(14%, calc((100% - var(--waterline)) * .85));
-  background: linear-gradient(transparent, var(--shallows));
-}
-.breach-lane {
-  position: absolute;
-  top: var(--waterline);
-  left: var(--start);
-  width: var(--travel);
-  height: 0;
-  color: var(--whale-grain);
-}
-.breach-scout { --start: 79%; --travel: 13%; --size: .34; opacity: .49; }
-.breach-follower { --start: 43.5%; --travel: 14%; --size: .58; opacity: .76; }
-.breach-leader { --start: 60%; --travel: 23%; --size: 1; }
-.breach-lane svg {
-  position: absolute;
-  width: calc(var(--fluke-size) * .84 * var(--size));
-  height: auto;
-  overflow: visible;
-  left: 50%;
-  transform: translate(-50%, -145%) rotate(-6deg);
-}
-.breach-lane .breach-wake {
-  width: calc(var(--fluke-size) * .46 * var(--size));
-  top: .75rem;
-  opacity: 0;
+  height: calc(var(--ocean-height) * .52);
+  background: linear-gradient(transparent, var(--shallows) 99%);
 }
 .tide-water {
   position: absolute;
-  top: var(--waterline);
+  bottom: 0;
   width: 100%;
-  height: 75%;
+  height: var(--ocean-height);
   translate: 0 var(--wave-lift, 0%);
-  filter: url(#ocean-ink);
+  background: linear-gradient(transparent 50%, var(--shallows));
 }
-.dark .tide-water { filter: url(#ocean-ink) brightness(.58); }
-.tide-water img { width: 100%; height: 100%; }
-.tide-water canvas {
-  position: absolute;
-  /* Room for a crest to rise past the still print's top edge. */
-  inset: auto 0 0;
-  width: 100%;
-}
+.tide-water canvas { width: 100%; height: 100%; }
+.tide-water img:not([hidden]) { position: absolute; top: 38%; width: 100%; height: 95%; opacity: .45; }
+.dark .tide-water { filter: brightness(.52) saturate(.8); }
 .tide-swim-zone {
   /* Keep a viewport of open water next to both other scenes. Native scroll
      enforces this clip even before the next animation frame after a jump. */
@@ -404,27 +522,14 @@ body:has(.tide-story) {
 .tide-arrival { position: relative; padding-bottom: clamp(2rem, 7vh, 6rem); }
 @media (max-width: 46rem) {
   .tide-intro {
-    --intro-art-space: clamp(12.5rem, 32svh, 18rem);
-    --intro-copy-space: 23rem;
-    --intro-scene-height: calc(var(--intro-art-space) + var(--intro-copy-space));
-    align-items: start;
-    padding-block: clamp(2rem, 9svh, 6rem) var(--intro-art-space);
+    padding-block: 1.5rem clamp(8.25rem, 33vw, 12rem);
   }
-  :lang(en) .tide-intro {
-    padding-block: 1.75rem var(--intro-art-space);
-  }
-  .tide-intro-lede { font-size: 1rem; line-height: 1.5; }
+  .tide-title { font-size: clamp(2.125rem, 10.5vw, 3rem); }
   .tide-clouds { top: auto; bottom: 25%; right: 3%; width: 62%; }
-  .tide-surface { --waterline: calc(100% - clamp(4.5rem, 13svh, 8rem)); }
+  .tide-surface { --ocean-height: 11rem; }
   .tide-story { --fluke-size: clamp(10rem, 48vw, 17rem); }
-  .breach-scout { --start: 72%; --travel: 17%; }
-  .breach-follower { --start: 17%; --travel: 22%; }
-  .breach-leader { --start: 40%; --travel: 27%; }
   .tide-arrival { padding-bottom: clamp(7rem, 31vw, 13rem); }
   .tide-pod { right: 1%; bottom: 2.75rem; width: 96%; height: clamp(8rem, 33vw, 14rem); }
-}
-@media (max-width: 22rem) {
-  .tide-intro { --intro-copy-space: 25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tide-water { translate: none; }

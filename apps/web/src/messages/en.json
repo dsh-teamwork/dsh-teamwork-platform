@@ -148,7 +148,62 @@
       "dive": "Follow the dive",
       "return": "Back to the surface"
     },
-    "title": "From your own DSH to an AI workspace for your whole team.",
+    "title": "Put AI to work for your whole team.",
+    "deploy": "Self-host",
+    "download": "Get the app",
+    "installPlugin": "Install the DSH plugin",
+    "demo": {
+      "caption": "Ask an agent for a Q3 business review",
+      "alt": "On web and mobile separately, ask a DSH agent to query the company’s connected CRM, analyze Q3 revenue and publish a shared report.",
+      "team": "Whale Studio",
+      "computer": "Work computer",
+      "name": "Mei Lin",
+      "share": "Entire team",
+      "title": "Q3 business review",
+      "metrics": [
+        "Revenue",
+        "New customers",
+        "Target reached"
+      ],
+      "revenue": "¥2.86M",
+      "trend": "Revenue (¥10k)",
+      "months": [
+        "Jul",
+        "Aug",
+        "Sep"
+      ],
+      "total": "National",
+      "region": "East China",
+      "crm": "CRM connected",
+      "queryOrders": "CRM orders",
+      "source": "Company CRM · July 1 – September 30",
+      "prompt": "Use our company CRM for a Q3 review. Compare monthly national and East China sales and publish a shared page.",
+      "ask": "Ask DSH",
+      "answer": "Published to shared pages.",
+      "input": "Message agent",
+      "plan": "I’ll check Q3 orders and refunds in our CRM first.",
+      "applyRule": "I’ll exclude 17 full refunds and group by signing month.",
+      "checked": "Q3 sales were ¥2.86M. East China made up 39.9%. I’ll chart the monthly figures.",
+      "running": "Running",
+      "working": "Running step 1",
+      "done": "Ran 1 step",
+      "phonePrompt": "Use our CRM to compare monthly Q3 sales in East China and nationwide. Share the report.",
+      "phonePlan": "I’ll look up Q3 orders in the CRM.",
+      "phoneChecked": "East China sales rose from ¥310k to ¥380k to ¥450k. I’ll chart both series.",
+      "insight": "September sales hit ¥1.11M, up 35.4% from July.",
+      "recent": [
+        "September order audit",
+        "East China accounts",
+        "Q2 business review"
+      ],
+      "version": "Shared page · Version 1",
+      "workspace": "Sales analysis",
+      "summary": "Quarterly insight",
+      "newSessionButton": "New",
+      "ready": "What should we analyze?",
+      "period": "Company CRM · Jul–Sep",
+      "space": "Space"
+    },
     "searchTitle": "AI Agent Collaboration for DeepSeek Harness",
     "tagline": "DSH Teamwork turns DeepSeek Harness into an AI workspace for your team. Share knowledge, manage models and budgets, and follow DSH sessions across devices. Host it yourself or use our service.",
     "shareDescription": "Make DeepSeek Harness your team’s shared AI workspace.",
@@ -198,8 +253,21 @@
     "shift": {
       "depth": "−5 m",
       "label": "Shallows · Overview",
-      "title": "How can your whole team get more out of DSH?",
-      "lede": "Use team models, plugins and skills in your own DSH. Look up team knowledge and work with teammates and their agents.\nAdmins manage access and keys, track model usage and costs, and set team budgets.\nAway from your desk, use the Teamwork app on your phone to connect to your DSH, check progress and keep working with your agent."
+      "title": "Why does your team need an AI workspace?",
+      "benefits": [
+        {
+          "title": "Give AI your team’s context",
+          "body": "Connect DSH to Teamwork so your agent can consult shared docs, follow business rules and contribute to projects without a fresh briefing every time."
+        },
+        {
+          "title": "Help agents learn and work together",
+          "body": "Share proven skills and workflows so everyone’s agent can reuse them. Work with teammates and their agents from your desktop, browser or phone."
+        },
+        {
+          "title": "Manage AI access and spending",
+          "body": "Manage models, keys and permissions in one place. Set budgets, allocate usage limits and track costs as your team uses AI."
+        }
+      ]
     },
     "everywhere": {
       "depth": "−50 m",
@@ -434,7 +502,7 @@
         "assets": "Extend DSH or self-host"
       }
     },
-    "intro": "Built on open-source DeepSeek Harness, Teamwork turns AI agents into <strong>a lasting source of productivity that your team controls</strong>."
+    "intro": "<name>DSH Teamwork</name> is a team AI workspace built on DeepSeek Harness. Work with agents, share knowledge and results, and manage models, access and budgets in one place. Work across devices and self-host the open-source edition."
   },
   "account": {
     "title": "Account settings",

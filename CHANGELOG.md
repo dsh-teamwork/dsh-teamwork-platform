@@ -5,6 +5,190 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Shorten the English session button in the hero demo
+
+- **What:** Use “New” beside the session list heading in the English walkthrough.
+- **Why:** Keep the heading and button on one line on the phone.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`
+
+## 2026-12-30 — Reuse the home page hero frames for session recordings
+
+- **What:** Use the hero browser toolbar, phone status bar and device frames around the existing recordings.
+- **Why:** Keep the devices visually consistent across the home page.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/devices.tsx`
+
+## 2026-12-30 — Strengthen the browser frame in the device preview
+
+- **What:** Add a thicker navy outline to the browser beside the phone on the home page.
+- **Why:** Match the phone bezel without resizing either preview.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/devices.tsx`
+
+## 2026-12-30 — Explain why teams need an AI workspace
+
+- **What:** Pair the existing overview diagram with three numbered benefits in English and Chinese.
+- **Why:** Show how shared knowledge, reusable skills and centralized AI budgets help teams work together.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
+## 2026-12-30 — Use a connected company CRM in the Q3 walkthrough
+
+- **What:** Replace the sample CSV with a CRM connection, order lookup and CRM source labels in both walkthroughs.
+- **Why:** Show how an agent can use a company's existing system as the source for a shared report.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/content/docs/zh-CN/connectors.md`
+
+## 2026-12-30 — Show the Q3 report loading on both devices
+
+- **What:** Show a brief shimmering placeholder and spinner before the report appears in each walkthrough.
+- **Why:** Give the report card click or tap immediate visual feedback while keeping the shared page header in place.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/globals.css`
+
+## 2026-12-30 — Show the full Q3 report workflow on both devices
+
+- **What:** Walk through separate web and phone sessions from a typed request through order checks to opening the published report.
+- **Why:** Show how to complete the task from either device without implying a handoff between them.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/public/client.ts`
+
+## 2026-12-30 — Turn the foreground whale to the right
+
+- **What:** Swim right from the same starting position just below the surface.
+- **Why:** Keep the foreground whale moving in the same direction as the distant swimmers.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Keep the foreground whale just underwater
+
+- **What:** Swim left at a shallow depth while the two distant whales continue their original surface cycles.
+- **Why:** Keep the large whale below the waves without losing its gentle swimming stroke.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Restore the full whale profile on the home page
+
+- **What:** Restore the original whale proportions, swim and translucent waves from `90ee82a7`, keeping two distant whales.
+- **Why:** Show the main whale's full silhouette as it swims below the surface.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `90ee82a7`
+
+## 2026-12-30 — Tilt the main whale into its dive
+
+- **What:** Pitch the main whale head-first during descent instead of lifting only the tail.
+- **Why:** Show the slope of the dive across the visible back even when the tail is offscreen.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Let the main whale's tail follow the dive
+
+- **What:** Add a slight upward tail motion during the main whale's descent.
+- **Why:** Let the tail settle after the shoulders without a separate flukes-up pose.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Keep two distant whales on the home page
+
+- **What:** Remove the swimmer clipped by the right edge at the start of the animation.
+- **Why:** Leave more open water behind the main whale.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Bring back the original large whale and layered sea
+
+- **What:** Restore the engraved whale artwork and slow surface swim from `8ca33b89` alongside the current cross-device demo.
+- **Why:** Keep the broad back close to the waterline and let the submerged body fade into the waves.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `8ca33b89`
+
+## 2026-12-30 — Restore the quiet surface glide
+
+- **What:** Let the home page whale swim level and sink as one silhouette with its tail underwater.
+- **Why:** Keep the background motion subtle without a separate tail flourish.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Shorten and reverse the surface whale
+
+- **What:** Turn the whale to the right, lower its body continuously and finish the dive with two curved, asymmetric flukes.
+- **Why:** Keep the whale in proportion with the sea and separate the body's descent from the tail stroke.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Follow the changing waterline of a blue whale dive
+
+- **What:** Move the crest from the long back to the hindquarters, then raise a broad tail stock and lower the nearly level flukes in a thirty-second cycle.
+- **Why:** Convey the whale's weight and changing perspective without bending the entire silhouette or adding bright spray.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Quiet the home page dive
+
+- **What:** Draw the back, tail stock and flukes as one low-contrast silhouette and slow the dive.
+- **Why:** Keep the whale connected and solid without drawing attention away from the demo.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`, `apps/web/src/public/sea.tsx`
+
+## 2026-12-30 — Follow one mobile session through a report update
+
+- **What:** Keep one phone thread in view as the agent checks the team's sales rules and updates the chart. Show a single whale turning and diving flukes last.
+- **Why:** Connect each execution step to its result and keep the ocean quiet behind the work.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Shorten the home page tour
+
+- **What:** Show shared reports, knowledge, usage and mobile DSH sessions in twelve seconds with console icons and a larger surfacing whale.
+- **Why:** Show the first handoff immediately and convey the whale's scale without showing its full outline.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Show a quarterly review across devices
+
+- **What:** Illustrate a shared report updated from a phone, with a layered ocean and a new humpback engraving in the background.
+- **Why:** Show a complete handoff without making visitors read a scaled-down console or follow several simultaneous animations.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Connect the browser and phone in the hero
+
+- **What:** Show a pausable weekly report review across devices and let the whales swim along the waves instead of jumping.
+- **Why:** Demonstrate a single team workflow while keeping the surface scene calm.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`, `apps/web/src/public/tide.ts`
+
+## 2026-12-30 — Show the team workspace in the home page hero
+
+- **What:** Introduce the team AI workspace, shared knowledge and centralized controls alongside a weekly report, phone preview and actions to create a team, self-host or download the app. Show the edition's community link next to plugin installation instead of GitHub.
+- **Why:** Show what teams can do before asking visitors to install a plugin.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-30 — Unify management table headers
 
 - **What:** Apply the Users table header style to all operator tables in both themes.
