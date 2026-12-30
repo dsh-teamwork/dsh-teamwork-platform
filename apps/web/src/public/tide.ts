@@ -86,58 +86,87 @@ function ease(t: number) {
   return u * u * (3 - 2 * u);
 }
 
-// The origin is the tail stock. The whole back pitches as one rigid form.
-// Only the projected span and tilt of the flukes change as the whale turns.
-const back = new Path2D(`M0 -10 C78 -24 152 -34 210 -46 Q222 -50 215 -61
-  Q229 -61 242 -51 C275 -46 364 -78 485 -78 C609 -78 665 -51 714 -48
-  Q771 -44 823 -12 Q842 8 790 47 C606 164 309 55 208 38 Q86 20 0 16`);
-const grain = new Path2D(`M12 -4 Q128 -14 217 -43 M55 0 Q170 -13 240 -38
-  M236 -46 C340 -44 408 -90 596 -64 M267 -42 C345 -45 443 -84 574 -63
-  M310 -44 Q452 -73 534 -62 M401 -52 Q530 -73 686 -38 M350 -44 Q488 -64 613 -47
-  M118 2 Q215 -17 263 -35 M269 -33 Q338 -39 394 -48 M520 -57 Q584 -54 646 -36
-  M375 -38 Q521 -58 672 -23 M614 -51 Q655 -43 711 -41`);
+// Three-quarter view, swimming left. Each pose follows the same landmarks:
+// two cubic arcs meet at the dorsal fin and end at the flukes. The last
+// curve returns down the thick underside of the stock. Zero is the waterline.
+const dive = [
+  { at: 0, back: [0, 80, 58, -92, 303, -38, 496, -13, 584, 0, 653, 31, 696, 62], stock: [746, 85, 712, 122, 636, 140] },
+  { at: 5, back: [48, 80, 105, -34, 248, -51, 337, -44, 436, -36, 526, 12, 582, 58], stock: [659, 79, 589, 121, 547, 140] },
+  { at: 9, back: [112, 80, 146, 20, 174, -7, 209, -24, 306, -73, 427, -74, 507, 38], stock: [583, 85, 519, 119, 479, 140] },
+  { at: 11, back: [170, 80, 186, 42, 201, 22, 222, 3, 282, -55, 370, -97, 447, -36], stock: [511, 14, 487, 85, 454, 140] },
+  { at: 13.5, back: [217, 90, 240, 65, 254, 49, 268, 31, 313, -30, 336, -73, 391, -76], stock: [457, -20, 431, 44, 416, 140] },
+  { at: 16, back: [254, 110, 277, 87, 298, 67, 314, 43, 341, 2, 352, -32, 362, -61], stock: [428, 1, 438, 59, 439, 140] },
+  { at: 20, back: [280, 140, 305, 125, 315, 117, 327, 107, 352, 80, 358, 51, 359, 38], stock: [426, 101, 440, 112, 447, 148] },
+];
 
 function paintWhale(ctx: CanvasRenderingContext2D, width: number, horizon: number, time: number) {
-  const t = (time + 5) % 27;
-  const size = Math.min(1.09, width / 795);
-  const turn = ease((t - 6) / 10);
-  const roll = ease((t - 11.8) / 4.2);
-  const sink = ease((t - 16) / 8);
-  const x = width * .24 + size * (t * 10 + 40 * turn - 180);
-  const y = horizon + size * (50 - 71 * turn - 9 * (turn - roll))
-    + horizon * (1 - ease(t / 5) + sink);
-  const pitch = .17 * turn + .29 * roll + .06 * sink;
+  const t = (time + 5) % 30 - 5;
+  if (t >= dive[dive.length - 1].at) return;
+  // Interpolate neighboring poses with shared tangents, so the back keeps
+  // moving through the arch instead of stopping at each keyframe.
+  const i = dive.findIndex(pose => pose.at > Math.max(0, t));
+  const a = dive[i - 1], b = dive[i];
+  const before = dive[Math.max(0, i - 2)], after = dive[Math.min(dive.length - 1, i + 1)];
+  const duration = b.at - a.at;
+  const u = Math.max(0, t - a.at) / duration;
+  const curve = (part: 'back' | 'stock') => a[part].map((v, j) => {
+    const next = b[part][j];
+    const from = (next - before[part][j]) / (b.at - before.at);
+    const to = (after[part][j] - v) / (after.at - a.at);
+    return v + (next - v) * ease(u) + duration * u * (1 - u) * ((1 - u) * from - u * to);
+  });
+  const [x, y, ax, ay, bx, by, fin, fy, cx, cy, dx, dy, root, ry] = curve('back');
+  const [ex, ey, fx, foot, end, bottom] = curve('stock');
+  const size = Math.min(1.12, width / 810, horizon / 104);
   ctx.save();
-  ctx.globalAlpha = ease(t / 2) * (1 - ease((t - 23) / 3));
-  ctx.translate(x, y);
-  ctx.rotate(pitch);
+  ctx.translate(width * .35 - size * (355 + 4 * t), horizon * (2 - ease((t + 5) / 5)));
   ctx.scale(size, size);
+  ctx.globalAlpha = ease((t + 5) / 2) * (1 - ease((t - 18) / 2));
 
-  // Continue from the underside of the stock back to its upper edge. The
-  // notch and both tips stay on this same contour, even below the waterline.
-  const body = new Path2D(back);
-  const tip = 42 - 30 * roll;
-  const far = -6 + 61 * roll;
-  const high = -11 - 58 * roll;
-  body.bezierCurveTo(-38, 9, -77, tip + 32, -130, tip);
-  body.bezierCurveTo(-81, tip + 1, -53, -8, -31, -3);
-  body.lineTo(-25, 2);
-  body.bezierCurveTo(-23, -8, -17 + 29 * roll, high + 28 * roll, far, high);
-  body.quadraticCurveTo(far + 4 - 8 * roll, high + 28 * roll, 0, -10);
+  const body = new Path2D();
+  body.moveTo(x, y);
+  body.bezierCurveTo(ax, ay, bx, by, fin, fy);
+  body.quadraticCurveTo(fin + 9, fy - 2, fin + 15, fy - 11);
+  body.quadraticCurveTo(fin + 12, fy - 3, fin + 21, fy);
+  body.bezierCurveTo(cx, cy, dx, dy, root, ry);
+
+  // Seen almost edge-on at first, the broad blade reveals its underside
+  // only as the stock steepens. Keep one tip foreshortened throughout.
+  const lift = ease((t - 9) / 4.5);
+  const fold = ease((t - 12) / 5);
+  const near = root - 14 * lift - 66 * fold;
+  const tip = root + 202 - 40 * fold;
+  const ty = ry + 42 * (1 - lift) - 7 * fold;
+  const depth = 15 + 21 * fold;
+  body.bezierCurveTo(root + 4, ry - 2, near + 28, ry + 4, near, ry - 18 * fold);
+  body.quadraticCurveTo(near + 38, ry - 9 - 7 * fold, root + 33, ry - 4);
+  body.lineTo(root + 41, ry + 1);
+  body.bezierCurveTo(root + 61, ry - 9, tip - 45, ty + 6, tip, ty);
+  body.bezierCurveTo(tip - 36, ty + 15, root + 92, ry + depth - 4, root + 78, ry + depth + 9);
+  body.bezierCurveTo(ex, ey, fx, foot, end, bottom);
+  body.lineTo(x, bottom);
   body.closePath();
-  ctx.fillStyle = '#557c9c70';
+  const ink = ctx.createLinearGradient(0, -82, 0, 36);
+  ink.addColorStop(0, '#6489a568');
+  ink.addColorStop(.68, '#42698778');
+  ink.addColorStop(1, '#4d79984d');
+  ctx.fillStyle = ink;
   ctx.fill(body);
   ctx.clip(body);
-  ctx.strokeStyle = '#e0f1fa69';
-  ctx.lineWidth = 1.35;
-  ctx.stroke(grain);
+  ctx.strokeStyle = '#e0f1fa64';
+  ctx.lineWidth = 1.2;
+  for (const offset of [5, 10, 17, 26]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + offset);
+    ctx.bezierCurveTo(ax + offset, ay + offset, bx, by + offset, fin, fy + offset);
+    ctx.bezierCurveTo(cx, cy + offset, dx + offset, dy + offset, root + offset, ry + offset);
+    ctx.stroke();
+  }
   ctx.beginPath();
-  ctx.moveTo(-125, tip + 2);
-  ctx.bezierCurveTo(-76, tip + 17, -53, 1, 85, -5);
-  ctx.moveTo(-105, tip + 6);
-  ctx.quadraticCurveTo(-44, 2, 32, 5);
-  ctx.moveTo(far - 3, high + 3);
-  ctx.quadraticCurveTo(-12, -5, -15, -6);
+  ctx.moveTo(near + 8, ry - 14 * fold);
+  ctx.quadraticCurveTo(root + 32, ry + depth * .42, tip - 10, ty + 1);
+  ctx.moveTo(root + 22, ry + depth * .75);
+  ctx.quadraticCurveTo(root + 82, ry + depth * .54, tip - 30, ty + 4);
   ctx.stroke();
   ctx.restore();
 }

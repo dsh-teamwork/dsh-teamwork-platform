@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Follow the changing waterline of a blue whale dive
+
+- **What:** Move the crest from the long back to the hindquarters, then raise a broad tail stock and lower the nearly level flukes in a thirty-second cycle.
+- **Why:** Convey the whale's weight and changing perspective without bending the entire silhouette or adding bright spray.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
 ## 2026-12-30 — Quiet the home page dive
 
 - **What:** Draw the back, tail stock and flukes as one low-contrast silhouette and slow the dive.
