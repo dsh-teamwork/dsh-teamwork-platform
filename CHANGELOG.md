@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Explain why teams need an AI workspace
+
+- **What:** Pair the existing overview diagram with three numbered benefits in English and Chinese.
+- **Why:** Show how shared knowledge, reusable skills and centralized AI budgets help teams work together.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-30 — Use a connected company CRM in the Q3 walkthrough
 
 - **What:** Replace the sample CSV with a CRM connection, order lookup and CRM source labels in both walkthroughs.

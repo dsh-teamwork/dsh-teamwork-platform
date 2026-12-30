@@ -252,8 +252,21 @@
     "shift": {
       "depth": "−5 m",
       "label": "Shallows · Overview",
-      "title": "How can your whole team get more out of DSH?",
-      "lede": "Use team models, plugins and skills in your own DSH. Look up team knowledge and work with teammates and their agents.\nAdmins manage access and keys, track model usage and costs, and set team budgets.\nAway from your desk, use the Teamwork app on your phone to connect to your DSH, check progress and keep working with your agent."
+      "title": "Why does your team need an AI workspace?",
+      "benefits": [
+        {
+          "title": "Give AI your team’s context",
+          "body": "Connect DSH to Teamwork so your agent can consult shared docs, follow business rules and contribute to projects without a fresh briefing every time."
+        },
+        {
+          "title": "Help agents learn and work together",
+          "body": "Share proven skills and workflows so everyone’s agent can reuse them. Work with teammates and their agents from your desktop, browser or phone."
+        },
+        {
+          "title": "Manage AI access and spending",
+          "body": "Manage models, keys and permissions in one place. Set budgets, allocate usage limits and track costs as your team uses AI."
+        }
+      ]
     },
     "everywhere": {
       "depth": "−50 m",
