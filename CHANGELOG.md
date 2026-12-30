@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Show the full Q3 report workflow on both devices
+
+- **What:** Walk through separate web and phone sessions from a typed request through order checks to opening the published report.
+- **Why:** Show how to complete the task from either device without implying a handoff between them.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/public/client.ts`
+
 ## 2026-12-30 — Turn the foreground whale to the right
 
 - **What:** Swim right from the same starting position just below the surface.

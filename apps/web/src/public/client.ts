@@ -179,3 +179,76 @@ if (accountAvatar) {
 // layers need an offset. Measure the document again when its content reflows.
 const story = document.querySelector<HTMLElement>('.tide-story');
 if (story) followTide(story);
+
+// Public pages are prerendered. Leave the finished reports in place without JS
+// or motion, and drive both independent walkthroughs from one pausable clock.
+function playReportDemo(demo: HTMLElement) {
+  const pause = demo.querySelector<HTMLInputElement>('input')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const devices = [...demo.querySelectorAll<HTMLElement>('[data-delay]')].map(device => {
+    const screen = device.querySelector<HTMLElement>('.review-screen')!;
+    const cursor = device.querySelector<HTMLElement>('.review-cursor');
+    const cues = [...device.querySelectorAll<HTMLElement>('[data-at], [data-until], [data-click]')].map(node => ({
+      node, start: Number(node.dataset.at ?? 0), end: Number(node.dataset.until ?? Infinity),
+      click: Number(node.dataset.click), duration: Number(node.dataset.type),
+      text: node.dataset.type ? node.textContent : '',
+    }));
+    const delay = Number(device.dataset.delay);
+    return (seconds: number) => {
+      const t = Math.max(0, seconds - delay);
+      let target: HTMLElement | undefined;
+      let approach = 0;
+      for (const { node, start, end, click, duration, text } of cues) {
+        const visible = t >= start && t < end;
+        node.toggleAttribute('hidden', !visible);
+        if (!visible) continue;
+        if (text) {
+          const progress = Math.min(1, (t - start) / duration);
+          // Short bursts, with a pause between phrases while composing a request.
+          const typed = duration > 1 ? progress + .022 * Math.sin(progress * 12 * Math.PI) : progress;
+          const value = progress === 1 ? text : text.slice(0, Math.floor(typed * text.length));
+          if (node.textContent !== value) node.textContent = value;
+        }
+        if (Number.isNaN(click)) continue;
+        node.classList.toggle('pressed', t >= click && t < click + .28);
+        if (cursor && t >= click - .65 && t < click + .28 && !node.closest('[hidden]')) {
+          target = node;
+          approach = Math.max(0, (click - t - .08) / .57) ** 2;
+        }
+      }
+      if (!cursor) return;
+      cursor.style.opacity = target ? String(1 - approach) : '0';
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        const bounds = screen.getBoundingClientRect();
+        cursor.style.left = `${rect.left - bounds.left + rect.width * .54 - approach * bounds.width * .16}px`;
+        cursor.style.top = `${rect.top - bounds.top + rect.height * .5 + approach * bounds.height * .08}px`;
+      }
+    };
+  });
+  let elapsed = 0;
+  let previous = 0;
+  let frame = 0;
+  let visible = false;
+  function draw(now: number) {
+    frame = requestAnimationFrame(draw);
+    if (now - previous < 32) return;
+    if (previous) elapsed = (elapsed + (now - previous) / 1000) % 19;
+    previous = now;
+    for (const update of devices) update(elapsed);
+  }
+  function sync() {
+    cancelAnimationFrame(frame);
+    previous = 0;
+    demo.classList.toggle('playing-tour', !reduced.matches);
+    for (const update of devices) update(reduced.matches ? 18 : elapsed);
+    if (visible && !document.hidden && !pause.checked && !reduced.matches) frame = requestAnimationFrame(draw);
+  }
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(demo);
+  pause.addEventListener('change', sync);
+  reduced.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  sync();
+}
+const demo = document.querySelector<HTMLElement>('.report-demo');
+if (demo) playReportDemo(demo);
