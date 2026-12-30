@@ -40,7 +40,7 @@ import {
 } from 'lucide-react';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
 import { attentionLevel, sectionAttention } from '@dsh-teamwork/shared/attention';
@@ -141,13 +141,24 @@ function KnowledgeNav({ teamId, current, onNavigate, fresh }: SubnavProps & { fr
       live = false;
     };
   }, [teamId, ours]);
+  const notes = useMatch('/teams/:teamId/knowledge/my-notes/*');
   if (!ours) return null;
   // Selected only while the knowledge page is open.
-  const open = current === null ? '' : ours.current;
+  const open = current === null || notes ? '' : ours.current;
   const updates = knowledgeUpdates(fresh, 'spaceId');
   return (
     <>
-      {ours.spaces.map((space) => (
+      <Link
+        to={`/teams/${teamId}/knowledge/my-notes`}
+        onClick={onNavigate}
+        aria-current={notes ? 'page' : undefined}
+        title={t('knowledge.notes.title')}
+        className={cn(item, 'gap-2 py-1', notes && selected)}
+      >
+        <Lock className="size-3 shrink-0" aria-hidden />
+        <span className="min-w-0 truncate">{t('knowledge.notes.nav')}</span>
+      </Link>
+      {ours?.spaces.map((space) => (
         <Link
           key={space.id}
           to={`/teams/${teamId}/knowledge/spaces/${space.id}`}

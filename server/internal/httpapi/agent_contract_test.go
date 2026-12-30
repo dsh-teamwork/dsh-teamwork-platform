@@ -27,13 +27,14 @@ func (op agentOperation) agentVisible() bool {
 }
 
 type agentContract struct {
-	Policy      string
-	GuideRows   [][]string
-	Operations  map[string]agentOperation
-	Reasons     map[string]string
-	MCPInputs   map[string]any
-	Wire        map[string]string
-	ServiceOnly map[string]string
+	Policy       string
+	GuideRows    [][]string
+	Operations   map[string]agentOperation
+	Reasons      map[string]string
+	MCPInputs    map[string]any
+	Wire         map[string]string
+	ServiceOnly  map[string]string
+	PrivateNotes map[string]string
 }
 
 // Check the server's actual external grants, not a list inferred from documentation.
@@ -132,6 +133,21 @@ func TestAgentContract(t *testing.T) {
 			wire[route] = agentSignature(item.Operations()[method])
 		}
 	}
+	// Personal notes require a separate opt-in. They cannot be granted through the shared operation catalog.
+	notes := c.PrivateNotes
+	route := "POST /teams/{teamId}/knowledge/my-notes"
+	if notes["route"] != route || notes["cli"] != "-grant" || notes["mcp"] != "-grant" || notes["native"] != "teamwork_notes" || notes["assistant"] != "teamwork_notes" || notes["task"] != "teamwork_task.notes_*" {
+		t.Fatal("invalid private notes contract")
+	}
+	for _, surface := range []string{"web", "panel", "mobile"} {
+		if notes[surface] != "my-notes" {
+			t.Errorf("missing private notes surface %s", surface)
+		}
+	}
+	if _, granted := grants[route]; granted {
+		t.Fatal("private notes have an external grant")
+	}
+	wire[route] = agentSignature(spec.Paths.Value(strings.TrimPrefix(route, "POST ")).Post)
 	// These resource families are shared by agents and interactive clients.
 	// Account, infrastructure and edition-specific endpoints have separate contracts.
 	for path, item := range spec.Paths.Map() {

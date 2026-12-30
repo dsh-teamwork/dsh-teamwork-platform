@@ -37,6 +37,20 @@ func (_c *KnowledgeSpaceCreate) SetNillableCreatedAt(v *time.Time) *KnowledgeSpa
 	return _c
 }
 
+// SetNotesMembershipID sets the "notes_membership_id" field.
+func (_c *KnowledgeSpaceCreate) SetNotesMembershipID(v string) *KnowledgeSpaceCreate {
+	_c.mutation.SetNotesMembershipID(v)
+	return _c
+}
+
+// SetNillableNotesMembershipID sets the "notes_membership_id" field if the given value is not nil.
+func (_c *KnowledgeSpaceCreate) SetNillableNotesMembershipID(v *string) *KnowledgeSpaceCreate {
+	if v != nil {
+		_c.SetNotesMembershipID(*v)
+	}
+	return _c
+}
+
 // SetTeamID sets the "team_id" field.
 func (_c *KnowledgeSpaceCreate) SetTeamID(v string) *KnowledgeSpaceCreate {
 	_c.mutation.SetTeamID(v)
@@ -205,6 +219,11 @@ func (_c *KnowledgeSpaceCreate) check() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "KnowledgeSpace.created_at"`)}
 	}
+	if v, ok := _c.mutation.NotesMembershipID(); ok {
+		if err := knowledgespace.NotesMembershipIDValidator(v); err != nil {
+			return &ValidationError{Name: "notes_membership_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.notes_membership_id": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.TeamID(); !ok {
 		return &ValidationError{Name: "team_id", err: errors.New(`ent: missing required field "KnowledgeSpace.team_id"`)}
 	}
@@ -305,6 +324,10 @@ func (_c *KnowledgeSpaceCreate) createSpec() (*KnowledgeSpace, *sqlgraph.CreateS
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(knowledgespace.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.NotesMembershipID(); ok {
+		_spec.SetField(knowledgespace.FieldNotesMembershipID, field.TypeString, value)
+		_node.NotesMembershipID = &value
 	}
 	if value, ok := _c.mutation.TeamID(); ok {
 		_spec.SetField(knowledgespace.FieldTeamID, field.TypeString, value)
@@ -487,6 +510,9 @@ func (u *KnowledgeSpaceUpsertOne) UpdateNewValues() *KnowledgeSpaceUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(knowledgespace.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.NotesMembershipID(); exists {
+			s.SetIgnore(knowledgespace.FieldNotesMembershipID)
 		}
 		if _, exists := u.create.mutation.TeamID(); exists {
 			s.SetIgnore(knowledgespace.FieldTeamID)
@@ -801,6 +827,9 @@ func (u *KnowledgeSpaceUpsertBulk) UpdateNewValues() *KnowledgeSpaceUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(knowledgespace.FieldCreatedAt)
+			}
+			if _, exists := b.mutation.NotesMembershipID(); exists {
+				s.SetIgnore(knowledgespace.FieldNotesMembershipID)
 			}
 			if _, exists := b.mutation.TeamID(); exists {
 				s.SetIgnore(knowledgespace.FieldTeamID)

@@ -32,7 +32,19 @@ import { MentionsView } from './mentions';
 import { ProposalsView } from './proposals';
 import { SpaceSettings } from './space-settings';
 import { SpaceHome, SpacesOverview } from './spaces';
+import { WorkNotes } from './work-notes';
 import { KnowledgeTreePanel } from './tree';
+
+// Private reads must not mark team documents as seen or publish private titles.
+export function WorkNotesPage({ deleted = false }: { deleted?: boolean }) {
+  const { team, me } = useTeam();
+  const locale = useLocale();
+  return (
+    <KnowledgeUIProvider locale={locale === 'zh-CN' ? 'zh-CN' : 'en'}>
+      <WorkNotes key={JSON.stringify([team.id, me])} team={team} me={me} deleted={deleted} />
+    </KnowledgeUIProvider>
+  );
+}
 
 export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'deleted' | 'space' | 'spaceSettings' }) {
   const { team, me, reloadAttention, attention: summary } = useTeam();

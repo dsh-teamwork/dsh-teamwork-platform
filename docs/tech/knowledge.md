@@ -13,6 +13,22 @@ module of its own beside [artifacts](artifacts.md), which are for showing work
 holds only what is certain and what nearly every team would use; everything
 else waits for real use to ask for it.
 
+## Private work notes
+
+A non-null `knowledge_spaces.notes_membership_id` binds a notebook to one active membership. The unique pair with the team ID allows one per membership, created on the first write. Leaving and joining with a new membership does not recover the old notebook. The name and editable owner fields never grant access.
+
+Cloud access defaults off. Only a browser session or a signed-in mobile app can change cloud_notes on its own membership. Each cloud operation checks the computer token’s team, user and membership against the current grant and requires an agent session. The plugin restricts use to the built-in assistant in the managed team workspace. The server trusts the computer credential, which does not attest the preset. Renew older tokens lacking the membership claim.
+
+Only `POST /api/teams/{teamId}/knowledge/my-notes` enters this scope. The fixed My work notes link above the team spaces opens `/teams/{teamId}/knowledge/my-notes` even before the first write. The sidebar never lists private titles. An authorized agent can inspect the directory, create folders and file new notes. It can search, read and update notes without moving them. The plugin gates its tools per installation and team. The server verifies membership and the document's actual space on each operation. The local switch does not invalidate the member's server credentials. A note uses direct document versions and an exact base version. Archiving and restoring archived notes are person actions.
+
+The console uses the same tree, editor, comparison and archive views under the private route. Its empty root is local until a folder or document is created. Private edits skip browser draft storage. On mobile, the same space and document screens use private requests, a Markdown text editor and version comparisons. Only first-party person credentials may rename or delete folders, rename notes and restore a version against the version currently displayed. The mobile and browser grant is shared.
+
+The OpenAPI `WorkNotesInput` union defines the payload for each action. The DSH and cloud tool is `teamwork_notes`. A claimed `teamwork_task` prefixes the same actions with `notes_`. Both map `create_folder` to `new_folder` and Markdown `content` to `text`. Tree results use parent IDs. Private list, search and document responses include a root-first `folderPath` array. Use IDs for writes, since folder names may repeat under different parents.
+
+An agent move needs an active session and the current document revision. The plugin shows the member the source, destination and team in a one-time foreground question. A missing question channel, denial or revoked authorization prevents dispatch. As with other host approvals, the server trusts the plugin to collect the answer. It independently checks scope and revision. The destination must be explicit, including the empty string for the root.
+
+Ordinary trees, sync, activity and document reads exclude notes even for team administrators. Notes do not use attachments, mentions, sharing or proposals. As with other documents, database operators and backups are outside application access controls. Never roll back to a server without these checks while private spaces exist.
+
 ## Goal
 
 The first version, on a self-hosted server as on the hosted one:

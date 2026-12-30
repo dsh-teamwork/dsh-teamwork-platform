@@ -63,6 +63,7 @@ const TeamMembersPage = lazy(() => import('@/pages/team/members').then((m) => ({
 const TeamModelsPage = lazy(() => import('@/pages/team/models').then((m) => ({ default: m.TeamModelsPage })));
 const ArtifactsPage = lazy(() => import('@/pages/team/artifacts').then((m) => ({ default: m.ArtifactsPage })));
 // Knowledge brings its editor, Milkdown, which no other page loads.
+const WorkNotesPage = lazy(() => import('@/pages/team/knowledge').then((m) => ({ default: m.WorkNotesPage })));
 const KnowledgePage = lazy(() => import('@/pages/team/knowledge').then((m) => ({ default: m.KnowledgePage })));
 const GatewayKeysPage = lazy(() => import('@/pages/team/gateway-keys').then((m) => ({ default: m.GatewayKeysPage })));
 const LoopsPage = lazy(() => import('@/pages/team/loops').then((m) => ({ default: m.LoopsPage })));
@@ -173,6 +174,8 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
       { path: 'my-dsh/:hostId?/:sessionId?', element: <MyDshPage /> },
       { path: 'artifacts/:artifactId?', element: <ArtifactsPage /> },
       { path: 'knowledge/proposals/:proposalId?', element: <KnowledgePage view="proposals" /> },
+      { path: 'knowledge/my-notes/deleted', element: <WorkNotesPage deleted /> },
+      { path: 'knowledge/my-notes/:documentId?', element: <WorkNotesPage /> },
       { path: 'knowledge/mentions', element: <KnowledgePage view="mentions" /> },
       { path: 'knowledge/deleted', element: <KnowledgePage view="deleted" /> },
       { path: 'knowledge/spaces/:spaceId/settings', element: <KnowledgePage view="spaceSettings" /> },

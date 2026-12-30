@@ -2257,6 +2257,19 @@
       "undo": "撤销"
     },
     "knowledge": {
+      "notes": {
+        "cloud": "允许我的云端助手使用工作笔记",
+        "cloudHint": "适用于本团队内你的云端电脑。助手可查阅和更新私人笔记，查阅的内容会进入模型上下文和会话记录。个人 DSH 的开关独立设置。",
+        "overview": "笔记概览",
+        "settings": "笔记设置",
+        "private": "仅自己可见",
+        "empty": "从第一篇笔记开始",
+        "intro": "记录长期偏好和项目约定。你可以自己新建，也可以在笔记设置中授权云端助手查阅和更新。笔记不会共享给团队。",
+        "created": "Agent 创建",
+        "updated": "Agent 更新",
+        "nav": "我的工作笔记",
+        "title": "我的工作笔记（仅自己可见）"
+      },
       "title": "知识文档",
       "attention": "有修改建议待审核",
       "newMention": "新提及",
@@ -2292,6 +2305,7 @@
       "folderDeleted": "已删除 {name}",
       "newDocument": "新建文档",
       "newDocumentTitle": "在 {space} 中新建文档",
+      "newPrivateNote": "创建后即可编辑。仅你和你授权的 Agent 可以访问这篇笔记。",
       "newDocumentNote": "创建后直接进入编辑。大家和链接都靠标题找到它。",
       "documentTitle": "标题",
       "agent": "智能体",

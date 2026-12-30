@@ -69,6 +69,11 @@ func CreatedAt(v time.Time) predicate.KnowledgeSpace {
 	return predicate.KnowledgeSpace(sql.FieldEQ(FieldCreatedAt, v))
 }
 
+// NotesMembershipID applies equality check predicate on the "notes_membership_id" field. It's identical to NotesMembershipIDEQ.
+func NotesMembershipID(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldEQ(FieldNotesMembershipID, v))
+}
+
 // TeamID applies equality check predicate on the "team_id" field. It's identical to TeamIDEQ.
 func TeamID(v string) predicate.KnowledgeSpace {
 	return predicate.KnowledgeSpace(sql.FieldEQ(FieldTeamID, v))
@@ -137,6 +142,81 @@ func CreatedAtLT(v time.Time) predicate.KnowledgeSpace {
 // CreatedAtLTE applies the LTE predicate on the "created_at" field.
 func CreatedAtLTE(v time.Time) predicate.KnowledgeSpace {
 	return predicate.KnowledgeSpace(sql.FieldLTE(FieldCreatedAt, v))
+}
+
+// NotesMembershipIDEQ applies the EQ predicate on the "notes_membership_id" field.
+func NotesMembershipIDEQ(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldEQ(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDNEQ applies the NEQ predicate on the "notes_membership_id" field.
+func NotesMembershipIDNEQ(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldNEQ(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDIn applies the In predicate on the "notes_membership_id" field.
+func NotesMembershipIDIn(vs ...string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldIn(FieldNotesMembershipID, vs...))
+}
+
+// NotesMembershipIDNotIn applies the NotIn predicate on the "notes_membership_id" field.
+func NotesMembershipIDNotIn(vs ...string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldNotIn(FieldNotesMembershipID, vs...))
+}
+
+// NotesMembershipIDGT applies the GT predicate on the "notes_membership_id" field.
+func NotesMembershipIDGT(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldGT(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDGTE applies the GTE predicate on the "notes_membership_id" field.
+func NotesMembershipIDGTE(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldGTE(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDLT applies the LT predicate on the "notes_membership_id" field.
+func NotesMembershipIDLT(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldLT(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDLTE applies the LTE predicate on the "notes_membership_id" field.
+func NotesMembershipIDLTE(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldLTE(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDContains applies the Contains predicate on the "notes_membership_id" field.
+func NotesMembershipIDContains(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldContains(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDHasPrefix applies the HasPrefix predicate on the "notes_membership_id" field.
+func NotesMembershipIDHasPrefix(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldHasPrefix(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDHasSuffix applies the HasSuffix predicate on the "notes_membership_id" field.
+func NotesMembershipIDHasSuffix(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldHasSuffix(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDIsNil applies the IsNil predicate on the "notes_membership_id" field.
+func NotesMembershipIDIsNil() predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldIsNull(FieldNotesMembershipID))
+}
+
+// NotesMembershipIDNotNil applies the NotNil predicate on the "notes_membership_id" field.
+func NotesMembershipIDNotNil() predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldNotNull(FieldNotesMembershipID))
+}
+
+// NotesMembershipIDEqualFold applies the EqualFold predicate on the "notes_membership_id" field.
+func NotesMembershipIDEqualFold(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldEqualFold(FieldNotesMembershipID, v))
+}
+
+// NotesMembershipIDContainsFold applies the ContainsFold predicate on the "notes_membership_id" field.
+func NotesMembershipIDContainsFold(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldContainsFold(FieldNotesMembershipID, v))
 }
 
 // TeamIDEQ applies the EQ predicate on the "team_id" field.

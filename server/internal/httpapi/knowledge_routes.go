@@ -17,7 +17,7 @@ import (
 // its agents' changes reads (ADR 0090).
 func (s *Server) knowledgeCaller(r *http.Request, c *caller) (knowledge.Caller, error) {
 	o, err := s.origin(r, c)
-	return knowledge.Caller{ExternalAgent: c.cli, UserID: c.user.ID, TeamID: c.team, Origin: o}, err
+	return knowledge.Caller{ExternalAgent: c.cli, UserID: c.user.ID, TeamID: c.team, Origin: o, ComputerMembership: c.computerMembership, Console: !c.bearer}, err
 }
 
 // decodeText reads a JSON body that carries a document's text, which may be
@@ -69,6 +69,13 @@ func (s *Server) knowledgeRoutes(get, post func(string, handler), write func(str
 	team := func(r *http.Request) string { return r.PathValue("teamId") }
 	id := func(r *http.Request) string { return r.PathValue("id") }
 
+	post("/api/teams/{teamId}/knowledge/my-notes", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
+		var in knowledge.NotesInput
+		if err := decodeText(r, &in); err != nil {
+			return nil, err
+		}
+		return k.WorkNotes(r.Context(), c, team(r), in)
+	})(s))
 	get("/api/knowledge", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
 		return k.Manifest(r.Context(), c)
 	})(s))

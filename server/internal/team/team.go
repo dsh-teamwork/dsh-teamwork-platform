@@ -268,10 +268,12 @@ func sortConfigs(cs []*ent.TeamConfig) {
 
 // TeamSnapshot is one team in the plugin's snapshot.
 type TeamSnapshot struct {
-	TeamID   string       `json:"teamId"`
-	TeamName string       `json:"teamName"`
-	Role     string       `json:"role"`
-	Configs  []ConfigView `json:"configs"`
+	ComputerMembership string       `json:"computerMembership,omitempty"`
+	CloudNotes         bool         `json:"cloudNotes,omitempty"` // only the verified computer receives its membership binding
+	TeamID             string       `json:"teamId"`
+	TeamName           string       `json:"teamName"`
+	Role               string       `json:"role"`
+	Configs            []ConfigView `json:"configs"`
 }
 
 // Snapshot is GET /api/configs: every team the caller is in, the ones they
@@ -296,6 +298,8 @@ func (s *Service) ConfigSnapshot(ctx context.Context, userID, host string) (Snap
 		if err != nil {
 			return Snapshot{}, err
 		}
+		t.ComputerMembership = m.ID
+		t.CloudNotes = m.CloudNotes
 		out.Teams = append(out.Teams, t)
 	}
 	return out, nil

@@ -57,6 +57,20 @@ func (_c *MembershipCreate) SetRole(v membership.Role) *MembershipCreate {
 	return _c
 }
 
+// SetCloudNotes sets the "cloud_notes" field.
+func (_c *MembershipCreate) SetCloudNotes(v bool) *MembershipCreate {
+	_c.mutation.SetCloudNotes(v)
+	return _c
+}
+
+// SetNillableCloudNotes sets the "cloud_notes" field if the given value is not nil.
+func (_c *MembershipCreate) SetNillableCloudNotes(v *bool) *MembershipCreate {
+	if v != nil {
+		_c.SetCloudNotes(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *MembershipCreate) SetID(v string) *MembershipCreate {
 	_c.mutation.SetID(v)
@@ -120,6 +134,10 @@ func (_c *MembershipCreate) defaults() {
 		v := membership.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.CloudNotes(); !ok {
+		v := membership.DefaultCloudNotes
+		_c.mutation.SetCloudNotes(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := membership.DefaultID()
 		_c.mutation.SetID(v)
@@ -154,6 +172,9 @@ func (_c *MembershipCreate) check() error {
 		if err := membership.RoleValidator(v); err != nil {
 			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "Membership.role": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.CloudNotes(); !ok {
+		return &ValidationError{Name: "cloud_notes", err: errors.New(`ent: missing required field "Membership.cloud_notes"`)}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := membership.IDValidator(v); err != nil {
@@ -209,6 +230,10 @@ func (_c *MembershipCreate) createSpec() (*Membership, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Role(); ok {
 		_spec.SetField(membership.FieldRole, field.TypeEnum, value)
 		_node.Role = value
+	}
+	if value, ok := _c.mutation.CloudNotes(); ok {
+		_spec.SetField(membership.FieldCloudNotes, field.TypeBool, value)
+		_node.CloudNotes = value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -332,6 +357,18 @@ func (u *MembershipUpsert) UpdateRole() *MembershipUpsert {
 	return u
 }
 
+// SetCloudNotes sets the "cloud_notes" field.
+func (u *MembershipUpsert) SetCloudNotes(v bool) *MembershipUpsert {
+	u.Set(membership.FieldCloudNotes, v)
+	return u
+}
+
+// UpdateCloudNotes sets the "cloud_notes" field to the value that was provided on create.
+func (u *MembershipUpsert) UpdateCloudNotes() *MembershipUpsert {
+	u.SetExcluded(membership.FieldCloudNotes)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -422,6 +459,20 @@ func (u *MembershipUpsertOne) SetRole(v membership.Role) *MembershipUpsertOne {
 func (u *MembershipUpsertOne) UpdateRole() *MembershipUpsertOne {
 	return u.Update(func(s *MembershipUpsert) {
 		s.UpdateRole()
+	})
+}
+
+// SetCloudNotes sets the "cloud_notes" field.
+func (u *MembershipUpsertOne) SetCloudNotes(v bool) *MembershipUpsertOne {
+	return u.Update(func(s *MembershipUpsert) {
+		s.SetCloudNotes(v)
+	})
+}
+
+// UpdateCloudNotes sets the "cloud_notes" field to the value that was provided on create.
+func (u *MembershipUpsertOne) UpdateCloudNotes() *MembershipUpsertOne {
+	return u.Update(func(s *MembershipUpsert) {
+		s.UpdateCloudNotes()
 	})
 }
 
@@ -682,6 +733,20 @@ func (u *MembershipUpsertBulk) SetRole(v membership.Role) *MembershipUpsertBulk 
 func (u *MembershipUpsertBulk) UpdateRole() *MembershipUpsertBulk {
 	return u.Update(func(s *MembershipUpsert) {
 		s.UpdateRole()
+	})
+}
+
+// SetCloudNotes sets the "cloud_notes" field.
+func (u *MembershipUpsertBulk) SetCloudNotes(v bool) *MembershipUpsertBulk {
+	return u.Update(func(s *MembershipUpsert) {
+		s.SetCloudNotes(v)
+	})
+}
+
+// UpdateCloudNotes sets the "cloud_notes" field to the value that was provided on create.
+func (u *MembershipUpsertBulk) UpdateCloudNotes() *MembershipUpsertBulk {
+	return u.Update(func(s *MembershipUpsert) {
+		s.UpdateCloudNotes()
 	})
 }
 

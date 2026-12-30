@@ -40,6 +40,7 @@ const secret = "test-auth-secret-at-least-32-characters"
 
 // env is one running server over one test database.
 type env struct {
+	server  *httpapi.Server
 	t       *testing.T
 	db      *testdb.DB
 	url     string
@@ -120,7 +121,7 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	ts.Start()
 	t.Cleanup(ts.Close)
 	holdToContract(t, appURL)
-	return &env{t: t, db: d, url: appURL, network: network, loops: srv.Loops}
+	return &env{server: srv, t: t, db: d, url: appURL, network: network, loops: srv.Loops}
 }
 
 // browser is a person's browser: a cookie jar, and the site's own Origin.

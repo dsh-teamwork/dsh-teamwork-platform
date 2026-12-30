@@ -4347,6 +4347,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/knowledge/my-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Access only the signed-in member's private work notes in this team
+         * @description Web, app, DSH and the managed assistant use the same member-scoped endpoint.
+         *     No member or space selector is accepted. Empty folderId denotes the root.
+         *     tree returns KnowledgeTree (empty spaces before the first write). Folders use
+         *     parentId and documents use folderId. list returns summaries. search returns
+         *     matches and read returns a document. Each private result includes folderId
+         *     and folderPath (root-first names, [] at root). new_folder takes the parent
+         *     folderId and title and returns KnowledgeFolder. create takes the destination
+         *     folderId. update preserves location. move requires an explicit destination.
+         *     Agent tools expose tree, search, read, create_folder (wire new_folder),
+         *     create, update and move. For teamwork_task prefix each with notes_.
+         *     Tools send Markdown content as text. Agent moves require a foreground
+         *     confirmation and the current document revision, checked for staleness.
+         *     Cloud calls additionally require a session and current membership consent.
+         *     Only the console and app manage grants, rename, delete folders or restore versions.
+         */
+        post: operations["workNotes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{teamId}/knowledge/spaces": {
         parameters: {
             query?: never;
@@ -7197,6 +7232,77 @@ export interface components {
             /** @description Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085), or `pf:` and a drawn face they chose (ADR 0089) */
             image: string | null;
         };
+        WorkNotesInput: {
+            /** @enum {string} */
+            action: "list" | "tree" | "archived" | "cloud_status";
+        } | {
+            /** @enum {string} */
+            action: "cloud_set";
+            enabled: boolean;
+        } | {
+            /** @enum {string} */
+            action: "search";
+            query: string;
+        } | {
+            /** @enum {string} */
+            action: "read";
+            documentId: string;
+            version?: number;
+        } | {
+            /** @enum {string} */
+            action: "new_folder";
+            title: string;
+            folderId?: string;
+        } | {
+            /** @enum {string} */
+            action: "rename_folder";
+            title: string;
+            folderId: string;
+        } | {
+            /** @enum {string} */
+            action: "delete_folder";
+            folderId: string;
+        } | {
+            /** @enum {string} */
+            action: "create";
+            title: string;
+            text: string;
+            folderId?: string;
+            note?: string;
+        } | {
+            /** @enum {string} */
+            action: "update";
+            documentId: string;
+            baseVersion: number;
+            text: string;
+            note?: string;
+        } | {
+            /** @enum {string} */
+            action: "move";
+            documentId: string;
+            folderId: string;
+            revision?: string;
+        } | {
+            /** @enum {string} */
+            action: "rename";
+            documentId: string;
+            title: string;
+        } | {
+            /** @enum {string} */
+            action: "restore";
+            documentId: string;
+            version: number;
+            baseVersion: number;
+        } | {
+            /** @enum {string} */
+            action: "archive";
+            documentId: string;
+        } | {
+            /** @enum {string} */
+            action: "unarchive";
+            documentId: string;
+            destination?: string;
+        };
         KnowledgeFolder: {
             id: string;
             /** @description Empty at the space's root */
@@ -7204,6 +7310,13 @@ export interface components {
             name: string;
         };
         KnowledgeDocumentSummary: {
+            /**
+             * @description Actor of the current version in the private notes tree
+             * @enum {string}
+             */
+            updatedActor?: "agent" | "person";
+            /** @description Private folder names from root to parent */
+            folderPath?: string[];
             id: string;
             /** @description Empty at the space's root */
             folderId: string;
@@ -7292,6 +7405,8 @@ export interface components {
             revision: string;
             /** @description Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102) */
             archived: boolean;
+            /** @description Private folder names from root to parent */
+            folderPath?: string[];
             id: string;
             folderId: string;
             title: string;
@@ -7316,6 +7431,9 @@ export interface components {
             backlinks: components["schemas"]["KnowledgeBacklink"][];
         };
         KnowledgeFound: {
+            folderId?: string;
+            /** @description Private folder names from root to parent */
+            folderPath?: string[];
             id: string;
             title: string;
             spaceId: string;
@@ -8122,6 +8240,10 @@ export interface components {
                 capabilities: components["schemas"]["TeamCapabilities"];
                 teamId: string;
                 teamName: string;
+                /** @description The live membership bound to this computer token */
+                computerMembership?: string;
+                /** @description The member has enabled private notes for their cloud assistant */
+                cloudNotes?: boolean;
                 /** @enum {string} */
                 role: "admin" | "member";
                 configs: components["schemas"]["Config"][];
@@ -8354,4 +8476,36 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    workNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkNotesInput"];
+            };
+        };
+        responses: {
+            /** @description Private tree, folder, document, summaries, search results or archive acknowledgement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeTree"] | components["schemas"]["KnowledgeFolder"] | {
+                        enabled: boolean;
+                    } | components["schemas"]["KnowledgeDocument"] | components["schemas"]["KnowledgeDocumentSummary"][] | components["schemas"]["KnowledgeFound"][] | {
+                        documents: components["schemas"]["KnowledgeDeleted"][];
+                    } | Record<string, never>;
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+}

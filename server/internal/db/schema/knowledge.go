@@ -14,6 +14,7 @@ type KnowledgeSpace struct{ ent.Schema }
 func (KnowledgeSpace) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (KnowledgeSpace) Fields() []ent.Field {
 	return []ent.Field{
+		field.String("notes_membership_id").MaxLen(32).Optional().Nillable().Immutable(),
 		field.String("team_id").MaxLen(32).Immutable(),
 		field.String("name").MaxLen(runes(80)),
 		field.Text("description").Optional(),
@@ -35,7 +36,7 @@ func (KnowledgeSpace) Fields() []ent.Field {
 	}
 }
 func (KnowledgeSpace) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("team_id", "name").Unique()}
+	return []ent.Index{index.Fields("team_id", "name").Unique(), index.Fields("team_id", "notes_membership_id").Unique()}
 }
 
 // KnowledgeSpaceMember is one member a space names: an editor always, a

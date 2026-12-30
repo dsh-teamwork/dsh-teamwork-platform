@@ -55,20 +55,21 @@ const HandoffTTL = 2 * time.Minute
 
 // Claims is what a sealed value carries.
 type Claims struct {
-	Sub       string `json:"sub"`                 // the user id
-	Via       string `json:"via,omitempty"`       // the door: password, email, google, feishu
-	Challenge string `json:"challenge,omitempty"` // a hand-off code's PKCE challenge
-	Next      string `json:"next,omitempty"`      // an OAuth round trip's return path
-	Locale    string `json:"locale,omitempty"`    // an OAuth round trip's browser language, for an account it creates
-	Team      string `json:"team,omitempty"`      // a computer token's one team
-	Host      string `json:"host,omitempty"`      // a computer token's computer or session, for the record
-	Artifact  string `json:"artifact,omitempty"`  // a view address's artifact
-	Version   int    `json:"ver,omitempty"`       // a view address's version of it
-	Grant     string `json:"grant,omitempty"`     // a plugin or app token's grant (ADR 0060)
-	Client    string `json:"client,omitempty"`    // ClientApp, ClientCLI or ClientMCP on a hand-off code and the Bearer it buys (ADRs 0084, 0097, 0108); empty for the plugin
-	Scope     *Scope `json:"scope,omitempty"`     // a CLI hand-off code's scope (ADR 0108); a Bearer's is its grant's
-	Iat       int64  `json:"iat"`
-	Exp       int64  `json:"exp"`
+	Membership string `json:"membership,omitempty"` // computer credential, invalid for notes after rejoining
+	Sub        string `json:"sub"`                  // the user id
+	Via        string `json:"via,omitempty"`        // the door: password, email, google, feishu
+	Challenge  string `json:"challenge,omitempty"`  // a hand-off code's PKCE challenge
+	Next       string `json:"next,omitempty"`       // an OAuth round trip's return path
+	Locale     string `json:"locale,omitempty"`     // an OAuth round trip's browser language, for an account it creates
+	Team       string `json:"team,omitempty"`       // a computer token's one team
+	Host       string `json:"host,omitempty"`       // a computer token's computer or session, for the record
+	Artifact   string `json:"artifact,omitempty"`   // a view address's artifact
+	Version    int    `json:"ver,omitempty"`        // a view address's version of it
+	Grant      string `json:"grant,omitempty"`      // a plugin or app token's grant (ADR 0060)
+	Client     string `json:"client,omitempty"`     // ClientApp, ClientCLI or ClientMCP on a hand-off code and the Bearer it buys (ADRs 0084, 0097, 0108); empty for the plugin
+	Scope      *Scope `json:"scope,omitempty"`      // a CLI hand-off code's scope (ADR 0108); a Bearer's is its grant's
+	Iat        int64  `json:"iat"`
+	Exp        int64  `json:"exp"`
 }
 
 // Sealer seals and opens values under keys derived from AUTH_SECRET.

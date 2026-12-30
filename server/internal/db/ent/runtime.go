@@ -1244,26 +1244,30 @@ func init() {
 	knowledgespaceDescCreatedAt := knowledgespaceMixinFields0[1].Descriptor()
 	// knowledgespace.DefaultCreatedAt holds the default value on creation for the created_at field.
 	knowledgespace.DefaultCreatedAt = knowledgespaceDescCreatedAt.Default.(func() time.Time)
+	// knowledgespaceDescNotesMembershipID is the schema descriptor for notes_membership_id field.
+	knowledgespaceDescNotesMembershipID := knowledgespaceFields[0].Descriptor()
+	// knowledgespace.NotesMembershipIDValidator is a validator for the "notes_membership_id" field. It is called by the builders before save.
+	knowledgespace.NotesMembershipIDValidator = knowledgespaceDescNotesMembershipID.Validators[0].(func(string) error)
 	// knowledgespaceDescTeamID is the schema descriptor for team_id field.
-	knowledgespaceDescTeamID := knowledgespaceFields[0].Descriptor()
+	knowledgespaceDescTeamID := knowledgespaceFields[1].Descriptor()
 	// knowledgespace.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
 	knowledgespace.TeamIDValidator = knowledgespaceDescTeamID.Validators[0].(func(string) error)
 	// knowledgespaceDescName is the schema descriptor for name field.
-	knowledgespaceDescName := knowledgespaceFields[1].Descriptor()
+	knowledgespaceDescName := knowledgespaceFields[2].Descriptor()
 	// knowledgespace.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	knowledgespace.NameValidator = knowledgespaceDescName.Validators[0].(func(string) error)
 	// knowledgespaceDescCreatedBy is the schema descriptor for created_by field.
-	knowledgespaceDescCreatedBy := knowledgespaceFields[4].Descriptor()
+	knowledgespaceDescCreatedBy := knowledgespaceFields[5].Descriptor()
 	// knowledgespace.CreatedByValidator is a validator for the "created_by" field. It is called by the builders before save.
 	knowledgespace.CreatedByValidator = knowledgespaceDescCreatedBy.Validators[0].(func(string) error)
 	// knowledgespaceDescTemplatesFolderID is the schema descriptor for templates_folder_id field.
-	knowledgespaceDescTemplatesFolderID := knowledgespaceFields[5].Descriptor()
+	knowledgespaceDescTemplatesFolderID := knowledgespaceFields[6].Descriptor()
 	// knowledgespace.DefaultTemplatesFolderID holds the default value on creation for the templates_folder_id field.
 	knowledgespace.DefaultTemplatesFolderID = knowledgespaceDescTemplatesFolderID.Default.(string)
 	// knowledgespace.TemplatesFolderIDValidator is a validator for the "templates_folder_id" field. It is called by the builders before save.
 	knowledgespace.TemplatesFolderIDValidator = knowledgespaceDescTemplatesFolderID.Validators[0].(func(string) error)
 	// knowledgespaceDescOwnerID is the schema descriptor for owner_id field.
-	knowledgespaceDescOwnerID := knowledgespaceFields[6].Descriptor()
+	knowledgespaceDescOwnerID := knowledgespaceFields[7].Descriptor()
 	// knowledgespace.DefaultOwnerID holds the default value on creation for the owner_id field.
 	knowledgespace.DefaultOwnerID = knowledgespaceDescOwnerID.Default.(string)
 	// knowledgespace.OwnerIDValidator is a validator for the "owner_id" field. It is called by the builders before save.
@@ -1655,6 +1659,10 @@ func init() {
 	membershipDescTeamID := membershipFields[1].Descriptor()
 	// membership.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
 	membership.TeamIDValidator = membershipDescTeamID.Validators[0].(func(string) error)
+	// membershipDescCloudNotes is the schema descriptor for cloud_notes field.
+	membershipDescCloudNotes := membershipFields[3].Descriptor()
+	// membership.DefaultCloudNotes holds the default value on creation for the cloud_notes field.
+	membership.DefaultCloudNotes = membershipDescCloudNotes.Default.(bool)
 	// membershipDescID is the schema descriptor for id field.
 	membershipDescID := membershipMixinFields0[0].Descriptor()
 	// membership.DefaultID holds the default value on creation for the id field.

@@ -47,10 +47,13 @@ func (s *Service) now() time.Time {
 // computer token reaches. Origin is where the request came from, recorded on
 // what it changes (ADR 0090).
 type Caller struct {
-	ExternalAgent bool // Scoped CLI or MCP grant (ADR 0128).
-	UserID        string
-	TeamID        string
-	Origin        origin.Origin
+	ExternalAgent      bool // Scoped CLI or MCP grant (ADR 0128).
+	ComputerMembership string
+	Console            bool
+	notes              bool // set only inside WorkNotes
+	UserID             string
+	TeamID             string
+	Origin             origin.Origin
 }
 
 // acts says whether the caller may do more in sp than read and propose its
@@ -134,7 +137,11 @@ func (s *Service) member(ctx context.Context, c Caller, teamID string) (*ent.Mem
 	if c.TeamID != "" && c.TeamID != teamID {
 		return nil, wire.E(http.StatusNotFound, wire.TeamNotFound)
 	}
-	return s.Team.RequireMembership(ctx, c.UserID, teamID, false)
+	m, err := s.Team.RequireMembership(ctx, c.UserID, teamID, false)
+	if err == nil && c.notes && c.TeamID != "" && (!m.CloudNotes || m.ID != c.ComputerMembership) {
+		return nil, notFound()
+	}
+	return m, err
 }
 
 // standing is how m stands to sp: the team's admins and its creator edit
@@ -176,6 +183,9 @@ func (s *Service) standings(ctx context.Context, m *ent.Membership, spaces []*en
 
 // standingBy is standing's rule, given the row of sp naming m, nil for none.
 func standingBy(m *ent.Membership, sp *ent.KnowledgeSpace, row *ent.KnowledgeSpaceMember) access {
+	if sp.NotesMembershipID != nil {
+		return access{m: m, space: sp}
+	}
 	a := access{m: m, space: sp, admin: m.Role == membership.RoleAdmin}
 	if a.admin || sp.CreatedBy == m.UserID || (row != nil && row.Role == knowledgespacemember.RoleEditor) {
 		a.read, a.edit = true, true
@@ -199,7 +209,7 @@ func (s *Service) space(ctx context.Context, c Caller, teamID, spaceID string) (
 	if err != nil {
 		return access{}, err
 	}
-	a, err := s.standing(ctx, m, sp)
+	a, err := s.scopedStanding(ctx, c, m, sp)
 	if err != nil {
 		return access{}, err
 	}

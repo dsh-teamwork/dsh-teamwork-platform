@@ -16,6 +16,8 @@ const (
 	FieldID = "id"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
+	// FieldNotesMembershipID holds the string denoting the notes_membership_id field in the database.
+	FieldNotesMembershipID = "notes_membership_id"
 	// FieldTeamID holds the string denoting the team_id field in the database.
 	FieldTeamID = "team_id"
 	// FieldName holds the string denoting the name field in the database.
@@ -40,6 +42,7 @@ const (
 var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
+	FieldNotesMembershipID,
 	FieldTeamID,
 	FieldName,
 	FieldDescription,
@@ -63,6 +66,8 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
+	// NotesMembershipIDValidator is a validator for the "notes_membership_id" field. It is called by the builders before save.
+	NotesMembershipIDValidator func(string) error
 	// TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
 	TeamIDValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
@@ -146,6 +151,11 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 // ByCreatedAt orders the results by the created_at field.
 func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
+}
+
+// ByNotesMembershipID orders the results by the notes_membership_id field.
+func ByNotesMembershipID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNotesMembershipID, opts...).ToFunc()
 }
 
 // ByTeamID orders the results by the team_id field.

@@ -80,6 +80,11 @@ func TeamID(v string) predicate.Membership {
 	return predicate.Membership(sql.FieldEQ(FieldTeamID, v))
 }
 
+// CloudNotes applies equality check predicate on the "cloud_notes" field. It's identical to CloudNotesEQ.
+func CloudNotes(v bool) predicate.Membership {
+	return predicate.Membership(sql.FieldEQ(FieldCloudNotes, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Membership {
 	return predicate.Membership(sql.FieldEQ(FieldCreatedAt, v))
@@ -268,6 +273,16 @@ func RoleIn(vs ...Role) predicate.Membership {
 // RoleNotIn applies the NotIn predicate on the "role" field.
 func RoleNotIn(vs ...Role) predicate.Membership {
 	return predicate.Membership(sql.FieldNotIn(FieldRole, vs...))
+}
+
+// CloudNotesEQ applies the EQ predicate on the "cloud_notes" field.
+func CloudNotesEQ(v bool) predicate.Membership {
+	return predicate.Membership(sql.FieldEQ(FieldCloudNotes, v))
+}
+
+// CloudNotesNEQ applies the NEQ predicate on the "cloud_notes" field.
+func CloudNotesNEQ(v bool) predicate.Membership {
+	return predicate.Membership(sql.FieldNEQ(FieldCloudNotes, v))
 }
 
 // HasUser applies the HasEdge predicate on the "user" edge.

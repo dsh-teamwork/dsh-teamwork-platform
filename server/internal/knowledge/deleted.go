@@ -46,6 +46,9 @@ type DeletedList struct {
 // record writes a change that leaves no row of its own (ADR 0090), in db,
 // the change's transaction.
 func (s *Service) record(ctx context.Context, db *ent.Client, c Caller, teamID string, e activity.Entry) error {
+	if c.notes {
+		return nil
+	}
 	return activity.Record(ctx, db, teamID, c.UserID, c.Origin, s.now(), e)
 }
 

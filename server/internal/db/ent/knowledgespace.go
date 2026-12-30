@@ -19,6 +19,8 @@ type KnowledgeSpace struct {
 	ID string `json:"id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
+	// NotesMembershipID holds the value of the "notes_membership_id" field.
+	NotesMembershipID *string `json:"notes_membership_id,omitempty"`
 	// TeamID holds the value of the "team_id" field.
 	TeamID string `json:"team_id,omitempty"`
 	// Name holds the value of the "name" field.
@@ -43,7 +45,7 @@ func (*KnowledgeSpace) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case knowledgespace.FieldID, knowledgespace.FieldTeamID, knowledgespace.FieldName, knowledgespace.FieldDescription, knowledgespace.FieldReading, knowledgespace.FieldCreatedBy, knowledgespace.FieldTemplatesFolderID, knowledgespace.FieldOwnerID, knowledgespace.FieldEdits:
+		case knowledgespace.FieldID, knowledgespace.FieldNotesMembershipID, knowledgespace.FieldTeamID, knowledgespace.FieldName, knowledgespace.FieldDescription, knowledgespace.FieldReading, knowledgespace.FieldCreatedBy, knowledgespace.FieldTemplatesFolderID, knowledgespace.FieldOwnerID, knowledgespace.FieldEdits:
 			values[i] = new(sql.NullString)
 		case knowledgespace.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -73,6 +75,13 @@ func (_m *KnowledgeSpace) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
+			}
+		case knowledgespace.FieldNotesMembershipID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field notes_membership_id", values[i])
+			} else if value.Valid {
+				_m.NotesMembershipID = new(string)
+				*_m.NotesMembershipID = value.String
 			}
 		case knowledgespace.FieldTeamID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -160,6 +169,11 @@ func (_m *KnowledgeSpace) String() string {
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.NotesMembershipID; v != nil {
+		builder.WriteString("notes_membership_id=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("team_id=")
 	builder.WriteString(_m.TeamID)

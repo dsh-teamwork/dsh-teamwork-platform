@@ -2257,6 +2257,19 @@
       "undo": "Undo"
     },
     "knowledge": {
+      "notes": {
+        "cloud": "Allow my cloud assistant to use these notes",
+        "cloudHint": "Applies to your cloud computers in this team. The assistant can read and update your private notes. Retrieved content enters the model and chat history. Personal DSH settings stay separate.",
+        "overview": "Notebook overview",
+        "settings": "Note settings",
+        "private": "Private to you",
+        "empty": "Start your first note",
+        "intro": "Keep lasting preferences and project decisions here. Write your own notes or allow your cloud assistant to read and update them in Note settings. Notes are private to you.",
+        "created": "Created by agent",
+        "updated": "Updated by agent",
+        "nav": "My work notes",
+        "title": "My private work notes"
+      },
       "title": "Knowledge",
       "attention": "Proposal to review",
       "newMention": "New mention",
@@ -2292,6 +2305,7 @@
       "folderDeleted": "Deleted {name}",
       "newDocument": "New document",
       "newDocumentTitle": "New document in {space}",
+      "newPrivateNote": "Start editing after creation. Only you and agents you authorize can access this note.",
       "newDocumentNote": "It opens in the editor. Its title is how people and links find it.",
       "documentTitle": "Title",
       "agent": "Agent",

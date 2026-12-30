@@ -23,6 +23,8 @@ const (
 	FieldTeamID = "team_id"
 	// FieldRole holds the string denoting the role field in the database.
 	FieldRole = "role"
+	// FieldCloudNotes holds the string denoting the cloud_notes field in the database.
+	FieldCloudNotes = "cloud_notes"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// EdgeTeam holds the string denoting the team edge name in mutations.
@@ -52,6 +54,7 @@ var Columns = []string{
 	FieldUserID,
 	FieldTeamID,
 	FieldRole,
+	FieldCloudNotes,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -71,6 +74,8 @@ var (
 	UserIDValidator func(string) error
 	// TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
 	TeamIDValidator func(string) error
+	// DefaultCloudNotes holds the default value on creation for the "cloud_notes" field.
+	DefaultCloudNotes bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -126,6 +131,11 @@ func ByTeamID(opts ...sql.OrderTermOption) OrderOption {
 // ByRole orders the results by the role field.
 func ByRole(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRole, opts...).ToFunc()
+}
+
+// ByCloudNotes orders the results by the cloud_notes field.
+func ByCloudNotes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCloudNotes, opts...).ToFunc()
 }
 
 // ByUserField orders the results by user field.

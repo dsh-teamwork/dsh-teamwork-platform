@@ -17874,6 +17874,7 @@ type KnowledgeSpaceMutation struct {
 	typ                 string
 	id                  *string
 	created_at          *time.Time
+	notes_membership_id *string
 	team_id             *string
 	name                *string
 	description         *string
@@ -18026,6 +18027,55 @@ func (m *KnowledgeSpaceMutation) OldCreatedAt(ctx context.Context) (v time.Time,
 // ResetCreatedAt resets all changes to the "created_at" field.
 func (m *KnowledgeSpaceMutation) ResetCreatedAt() {
 	m.created_at = nil
+}
+
+// SetNotesMembershipID sets the "notes_membership_id" field.
+func (m *KnowledgeSpaceMutation) SetNotesMembershipID(s string) {
+	m.notes_membership_id = &s
+}
+
+// NotesMembershipID returns the value of the "notes_membership_id" field in the mutation.
+func (m *KnowledgeSpaceMutation) NotesMembershipID() (r string, exists bool) {
+	v := m.notes_membership_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotesMembershipID returns the old "notes_membership_id" field's value of the KnowledgeSpace entity.
+// If the KnowledgeSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeSpaceMutation) OldNotesMembershipID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotesMembershipID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotesMembershipID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotesMembershipID: %w", err)
+	}
+	return oldValue.NotesMembershipID, nil
+}
+
+// ClearNotesMembershipID clears the value of the "notes_membership_id" field.
+func (m *KnowledgeSpaceMutation) ClearNotesMembershipID() {
+	m.notes_membership_id = nil
+	m.clearedFields[knowledgespace.FieldNotesMembershipID] = struct{}{}
+}
+
+// NotesMembershipIDCleared returns if the "notes_membership_id" field was cleared in this mutation.
+func (m *KnowledgeSpaceMutation) NotesMembershipIDCleared() bool {
+	_, ok := m.clearedFields[knowledgespace.FieldNotesMembershipID]
+	return ok
+}
+
+// ResetNotesMembershipID resets all changes to the "notes_membership_id" field.
+func (m *KnowledgeSpaceMutation) ResetNotesMembershipID() {
+	m.notes_membership_id = nil
+	delete(m.clearedFields, knowledgespace.FieldNotesMembershipID)
 }
 
 // SetTeamID sets the "team_id" field.
@@ -18363,9 +18413,12 @@ func (m *KnowledgeSpaceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KnowledgeSpaceMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, knowledgespace.FieldCreatedAt)
+	}
+	if m.notes_membership_id != nil {
+		fields = append(fields, knowledgespace.FieldNotesMembershipID)
 	}
 	if m.team_id != nil {
 		fields = append(fields, knowledgespace.FieldTeamID)
@@ -18401,6 +18454,8 @@ func (m *KnowledgeSpaceMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case knowledgespace.FieldCreatedAt:
 		return m.CreatedAt()
+	case knowledgespace.FieldNotesMembershipID:
+		return m.NotesMembershipID()
 	case knowledgespace.FieldTeamID:
 		return m.TeamID()
 	case knowledgespace.FieldName:
@@ -18428,6 +18483,8 @@ func (m *KnowledgeSpaceMutation) OldField(ctx context.Context, name string) (ent
 	switch name {
 	case knowledgespace.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
+	case knowledgespace.FieldNotesMembershipID:
+		return m.OldNotesMembershipID(ctx)
 	case knowledgespace.FieldTeamID:
 		return m.OldTeamID(ctx)
 	case knowledgespace.FieldName:
@@ -18459,6 +18516,13 @@ func (m *KnowledgeSpaceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCreatedAt(v)
+		return nil
+	case knowledgespace.FieldNotesMembershipID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotesMembershipID(v)
 		return nil
 	case knowledgespace.FieldTeamID:
 		v, ok := value.(string)
@@ -18546,6 +18610,9 @@ func (m *KnowledgeSpaceMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *KnowledgeSpaceMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(knowledgespace.FieldNotesMembershipID) {
+		fields = append(fields, knowledgespace.FieldNotesMembershipID)
+	}
 	if m.FieldCleared(knowledgespace.FieldDescription) {
 		fields = append(fields, knowledgespace.FieldDescription)
 	}
@@ -18563,6 +18630,9 @@ func (m *KnowledgeSpaceMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *KnowledgeSpaceMutation) ClearField(name string) error {
 	switch name {
+	case knowledgespace.FieldNotesMembershipID:
+		m.ClearNotesMembershipID()
+		return nil
 	case knowledgespace.FieldDescription:
 		m.ClearDescription()
 		return nil
@@ -18576,6 +18646,9 @@ func (m *KnowledgeSpaceMutation) ResetField(name string) error {
 	switch name {
 	case knowledgespace.FieldCreatedAt:
 		m.ResetCreatedAt()
+		return nil
+	case knowledgespace.FieldNotesMembershipID:
+		m.ResetNotesMembershipID()
 		return nil
 	case knowledgespace.FieldTeamID:
 		m.ResetTeamID()
@@ -24598,6 +24671,7 @@ type MembershipMutation struct {
 	id            *string
 	created_at    *time.Time
 	role          *membership.Role
+	cloud_notes   *bool
 	clearedFields map[string]struct{}
 	user          *string
 	cleareduser   bool
@@ -24856,6 +24930,42 @@ func (m *MembershipMutation) ResetRole() {
 	m.role = nil
 }
 
+// SetCloudNotes sets the "cloud_notes" field.
+func (m *MembershipMutation) SetCloudNotes(b bool) {
+	m.cloud_notes = &b
+}
+
+// CloudNotes returns the value of the "cloud_notes" field in the mutation.
+func (m *MembershipMutation) CloudNotes() (r bool, exists bool) {
+	v := m.cloud_notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCloudNotes returns the old "cloud_notes" field's value of the Membership entity.
+// If the Membership object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MembershipMutation) OldCloudNotes(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCloudNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCloudNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCloudNotes: %w", err)
+	}
+	return oldValue.CloudNotes, nil
+}
+
+// ResetCloudNotes resets all changes to the "cloud_notes" field.
+func (m *MembershipMutation) ResetCloudNotes() {
+	m.cloud_notes = nil
+}
+
 // ClearUser clears the "user" edge to the User entity.
 func (m *MembershipMutation) ClearUser() {
 	m.cleareduser = true
@@ -24944,7 +25054,7 @@ func (m *MembershipMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MembershipMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 5)
 	if m.created_at != nil {
 		fields = append(fields, membership.FieldCreatedAt)
 	}
@@ -24956,6 +25066,9 @@ func (m *MembershipMutation) Fields() []string {
 	}
 	if m.role != nil {
 		fields = append(fields, membership.FieldRole)
+	}
+	if m.cloud_notes != nil {
+		fields = append(fields, membership.FieldCloudNotes)
 	}
 	return fields
 }
@@ -24973,6 +25086,8 @@ func (m *MembershipMutation) Field(name string) (ent.Value, bool) {
 		return m.TeamID()
 	case membership.FieldRole:
 		return m.Role()
+	case membership.FieldCloudNotes:
+		return m.CloudNotes()
 	}
 	return nil, false
 }
@@ -24990,6 +25105,8 @@ func (m *MembershipMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldTeamID(ctx)
 	case membership.FieldRole:
 		return m.OldRole(ctx)
+	case membership.FieldCloudNotes:
+		return m.OldCloudNotes(ctx)
 	}
 	return nil, fmt.Errorf("unknown Membership field %s", name)
 }
@@ -25026,6 +25143,13 @@ func (m *MembershipMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRole(v)
+		return nil
+	case membership.FieldCloudNotes:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCloudNotes(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Membership field %s", name)
@@ -25087,6 +25211,9 @@ func (m *MembershipMutation) ResetField(name string) error {
 		return nil
 	case membership.FieldRole:
 		m.ResetRole()
+		return nil
+	case membership.FieldCloudNotes:
+		m.ResetCloudNotes()
 		return nil
 	}
 	return fmt.Errorf("unknown Membership field %s", name)

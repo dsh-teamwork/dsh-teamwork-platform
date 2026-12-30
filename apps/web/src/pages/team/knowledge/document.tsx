@@ -25,6 +25,7 @@
  * headings make an outline, or the reader can open related loops and ask privately.
  */
 
+import { note, useDocumentVersion } from './notes-api';
 import { Archive, ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, Link2, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -47,7 +48,6 @@ import { api, ApiError, type Schemas, type Team } from '@/lib/api';
 import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
 import { NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
-import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
 import { useDocumentMention } from '../layout';
@@ -89,7 +89,8 @@ interface Editing {
   conflict?: { current: Doc; mine: string; rebased: boolean };
 }
 
-export function DocumentView({ team, me, tree, documentId, pending, mention, onTreeChanged }: {
+export function DocumentView({ privateNotes = false, team, me, tree, documentId, pending, mention, onTreeChanged }: {
+  privateNotes?: boolean;
   team: Team;
   /** The reader's user id, whose mentions are marked. */
   me: string;
@@ -101,6 +102,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   mention?: Schemas['KnowledgeFound'];
   onTreeChanged: () => Promise<unknown>;
 }) {
+  const historyWords = useTranslations('team.knowledge.history');
   const archiveWords = useTranslations('team.knowledge.deleted');
   const t = useTranslations('team.knowledge.document');
   const format = useFormatter();
@@ -113,8 +115,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   const compare = Number.isSafeInteger(comparison) && comparison > 1 ? comparison : 0;
   const teamPath = `teams/${encodeURIComponent(team.id)}/knowledge`;
   const path = `${teamPath}/documents/${encodeURIComponent(documentId)}`;
-  const page = `/teams/${team.id}/knowledge`;
-  const { data: doc, error, reload } = useApi<Doc>(version ? `${path}?version=${version}` : path);
+  const page = `/teams/${team.id}/knowledge${privateNotes ? '/my-notes' : ''}`;
+  const privateBase = privateNotes ? teamPath : undefined;
+  const { data: doc, error, reload } = useDocumentVersion(path, version, privateBase, documentId);
   const editor = useRef<KnowledgeEditorHandle>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -146,11 +149,11 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     if (!link) return Promise.resolve([]);
     const known = headingsRead.current.get(link.documentId);
     if (known) return known;
-    const read = api<Doc>(`${teamPath}/documents/${encodeURIComponent(link.documentId)}`).then((d) => headingsOf(splitLeadingTitle(splitFrontMatter(d.text).body, d.title).rest).map((h) => h.text));
+    const read = (privateNotes ? note<Doc>(teamPath, { action: 'read', documentId: link.documentId }) : api<Doc>(`${teamPath}/documents/${encodeURIComponent(link.documentId)}`)).then((d) => headingsOf(splitLeadingTitle(splitFrontMatter(d.text).body, d.title).rest).map((h) => h.text));
     headingsRead.current.set(link.documentId, read);
     read.catch(() => headingsRead.current.delete(link.documentId));
     return read;
-  }, [tree, spaceId, documentId, teamPath]);
+  }, [tree, spaceId, documentId, teamPath, privateNotes]);
   // A pasted address of this team's document or artifact becomes a link to it, in the line or as a card.
   const linkFor = useCallback((address: string) => {
     let url: URL;
@@ -161,16 +164,16 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     }
     if (url.origin !== window.location.origin) return null;
     const artifactId = new RegExp(`^/teams/${team.id}/artifacts/([^/]+)$`).exec(url.pathname)?.[1];
-    if (artifactId) return { target: `${ARTIFACT_EMBED}${decodeURIComponent(artifactId)}`, embed: true };
-    const id = new RegExp(`^/teams/${team.id}/knowledge/([^/]+)$`).exec(url.pathname)?.[1];
+    if (!privateNotes && artifactId) return { target: `${ARTIFACT_EMBED}${decodeURIComponent(artifactId)}`, embed: true };
+    const id = new RegExp(`^${page}/([^/]+)$`).exec(url.pathname)?.[1];
     const found = id ? findDocument(tree, decodeURIComponent(id)) : null;
     if (!found) return null;
     const anchor = decodeURIComponent(url.hash.slice(1));
     return { target: anchor ? `${found.document.title}#${anchor}` : found.document.title, embed: false };
-  }, [team.id, tree]);
+  }, [team.id, tree, page, privateNotes]);
   // A card over a link to another document while the pointer rests on it.
   const preview = useLinkPreview(team.id, tree, (raw) => {
-    if (raw.startsWith(ARTIFACT_EMBED) || isAttachmentName(parseWikiTarget(raw).title)) return null;
+    if (privateNotes || raw.startsWith(ARTIFACT_EMBED) || isAttachmentName(parseWikiTarget(raw).title)) return null;
     const link = resolveWikiLink(tree, raw, { spaceId, documentId });
     return link && link.documentId !== documentId ? link.documentId : null;
   });
@@ -201,7 +204,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     [team.id, documentId],
   );
   const [linked, setLinked] = useState<string[]>([]);
-  const artifact = useArtifactCards(team.id, linked, () => editor.current?.redraw());
+  const artifact = useArtifactCards(team.id, privateNotes ? [] : linked, () => editor.current?.redraw());
   const [pickingArtifact, setPickingArtifact] = useState(false);
   const members = useMemo(() => team.members.map((m) => ({ id: m.userId, name: m.name || m.handle, detail: `@${m.handle}` })), [team.members]);
   const member = useCallback<MemberResolver>(
@@ -212,14 +215,14 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     [team.members, me],
   );
 
-  const selected = params.get('loop');
+  const selected = privateNotes ? null : params.get('loop');
   const [rail, setRail] = useState<Rail | null>(selected ? 'related' : params.has('history') || compare > 0 ? 'details' : null);
   const [placed, setPlaced] = useState(true);
   const [quote, setQuote] = useState<Quote | null>(null);
   const questions = useTranslations('questions');
   const { ask, label: askLabel } = usePageAsk(team.id, doc?.title ?? '');
   const startLoop = useStartArtifactLoop(team.id);
-  const list = usePageLoops(team.id, documentId, selected, rail === 'related', 'document');
+  const list = usePageLoops(team.id, documentId, selected, !privateNotes && rail === 'related', 'document');
   const cited = list.subject;
   const collaboration = useTranslations('team.knowledge.collaboration');
   const { attach, dialog: attachDialog } = useAttach({
@@ -254,7 +257,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       const { lead, rest } = splitLeadingTitle(all, d.title);
       return { frontMatter, lead, body: rest };
     };
-    const found = d.canEdit ? readDraft(d.id) : null;
+    const found = d.canEdit && !privateNotes ? readDraft(d.id) : null;
     // A draft taken over from a tab left behind becomes this tab's own.
     if (found) {
       forgetDraft(d.id, found.key);
@@ -269,7 +272,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       return;
     }
     setEditing({ base: d.version, stored: d.text, ...parts(d.text), label: d.title });
-  }, []);
+  }, [privateNotes]);
   const edit = useCallback((d: Doc) => {
     open(d);
     setParams({}, { replace: true });
@@ -328,7 +331,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     const warn = (event: BeforeUnloadEvent) => {
       if (!dirty()) return;
       // An editor's text is kept as a draft and saved when the page opens again; a reader is asked.
-      if (doc?.canEdit) writeDraft();
+      if (doc?.canEdit && !privateNotes) writeDraft();
       else event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
@@ -360,7 +363,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       forgetDraft(documentId);
       if (!committing.current) setStatus('saved');
     } else {
-      keepDraft(documentId, { base: e.base, text });
+      // Private text never persists in this browser's shared draft store.
+      if (!privateNotes) keepDraft(documentId, { base: e.base, text });
     }
   }
   function changed() {
@@ -389,7 +393,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       try {
         const plan = planSave(e.stored, e.normalised ?? e.stored, edited, t('autoNote'));
         let base = e.base;
-        for (const step of plan) base = (await api<Doc>(`${path}/versions`, { body: { baseVersion: base, text: step.text, note: step.note } })).currentVersion;
+        for (const step of plan) base = (privateNotes
+          ? await note<Doc>(teamPath, { action: 'update', documentId, baseVersion: base, text: step.text, note: step.note })
+          : await api<Doc>(`${path}/versions`, { body: { baseVersion: base, text: step.text, note: step.note } })).currentVersion;
         const saved = { base, stored: edited, normalised: edited, conflict: undefined, restored: false };
         setEditing((now) => (now ? { ...now, ...saved } : now));
         if (editingNow.current) editingNow.current = { ...editingNow.current, ...saved };
@@ -402,7 +408,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
         setStatus('dirty');
         if (error instanceof ApiError && error.code === 'knowledge_stale') {
           try {
-            const latest = await api<Doc>(path);
+            const latest = privateNotes ? await note<Doc>(teamPath, { action: 'read', documentId }) : await api<Doc>(path);
             setEditing((now) => (now ? { ...now, conflict: { current: latest, mine: edited, rebased: false } } : now));
             setShowConflict(false);
           } catch (again) {
@@ -481,7 +487,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     const next = title.trim();
     if (!doc || !next || next === doc.title) return;
     try {
-      await api(path, { method: 'PATCH', body: { title: next } });
+      if (privateNotes) await note(teamPath, { action: 'rename', documentId, title: next });
+      else await api(path, { method: 'PATCH', body: { title: next } });
       if (editingNow.current?.lead) {
         const lead = editingNow.current.lead.replace(/^(\s*#[ \t]+).*/, `$1${next}`);
         setEditing((now) => (now ? { ...now, lead } : now));
@@ -515,7 +522,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       if (error instanceof ApiError && error.code === 'knowledge_stale') {
         setAsking(null);
         try {
-          const latest = await api<Doc>(path);
+          const latest = privateNotes ? await note<Doc>(teamPath, { action: 'read', documentId }) : await api<Doc>(path);
           setEditing({ ...editing, conflict: { current: latest, mine: edited, rebased: false } });
           setShowConflict(false);
         } catch (again) {
@@ -561,10 +568,11 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   }
 
   async function restore(n: number) {
-    if (!(await confirmAction(t('restoreConfirm', { n })))) return;
+    if (!doc || !(await confirmAction(t('restoreConfirm', { n })))) return;
     if (editingNow.current && (!(await commit()) || dirty())) return;
     await act(async () => {
-      await api(`${path}/versions/${n}/restore`, { method: 'POST' });
+      if (privateNotes) await note(teamPath, { action: 'restore', documentId, version: n, baseVersion: doc.currentVersion });
+      else await api(`${path}/versions/${n}/restore`, { method: 'POST' });
       await Promise.all([reload(), onTreeChanged()]);
       setEditing(null);
       setParams({ history: '' }, { replace: true });
@@ -572,13 +580,17 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   }
 
   async function remove(archive = false) {
+    if (privateNotes && dirty() && !(await commit())) return;
     if (!doc || !archive && !(await confirmAction(t('deleteConfirm', { title: doc.title }), { destructive: true, action: t('delete') }))) return;
     await act(async () => {
-      await api(`${path}/${archive ? 'archive' : 'permanent'}${archive ? '' : '?revision=' + encodeURIComponent(doc.revision)}`, { method: archive ? 'POST' : 'DELETE' });
+      if (privateNotes) await note(teamPath, { action: 'archive', documentId });
+      else await api(`${path}/${archive ? 'archive' : 'permanent'}${archive ? '' : '?revision=' + encodeURIComponent(doc.revision)}`, { method: archive ? 'POST' : 'DELETE' });
       await onTreeChanged();
       void navigate(page);
     }, t(archive ? 'archived' : 'deleted', { title: doc.title }), archive ? async () => {
-      await api(`${teamPath}/deleted/${encodeURIComponent(doc.id)}/restore`, { method: 'POST' }); await onTreeChanged();
+      if (privateNotes) await note(teamPath, { action: 'unarchive', documentId });
+      else await api(`${teamPath}/deleted/${encodeURIComponent(doc.id)}/restore`, { method: 'POST' });
+      await onTreeChanged();
     } : undefined);
   }
 
@@ -591,7 +603,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       return;
     }
     await act(async () => {
-      await api(`${teamPath}/deleted/${encodeURIComponent(doc.id)}/restore`, { method: 'POST' });
+      if (privateNotes) await note(teamPath, { action: 'unarchive', documentId });
+      else await api(`${teamPath}/deleted/${encodeURIComponent(doc.id)}/restore`, { method: 'POST' });
       await Promise.all([reload(), onTreeChanged()]);
     }, archiveWords('restored', { title: doc.title }));
   }
@@ -607,7 +620,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
 
   const latest = doc?.versions.find((v) => v.number === doc.version);
   const reading = current && !error && !compare && !doc.archived && (!editing || editing.base === doc.version);
-  const article = useDocumentMention(documentId, reading ? latest?.createdAt : undefined);
+  const article = useDocumentMention(documentId, !privateNotes && reading ? latest?.createdAt : undefined);
   if (error) {
     const gone = error instanceof ApiError && error.status === 404;
     return <p role="alert" className="px-5 py-6 text-sm text-muted-foreground md:px-7">{gone ? t('unavailable') : word(error)}</p>;
@@ -648,7 +661,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       <header ref={measureHeader} className="sticky top-[var(--shell-top)] z-20 flex items-center gap-1 border-b bg-background/95 px-2 py-2.5 whitespace-nowrap backdrop-blur @lg:gap-2 @lg:px-4">
         {space && (
           <>
-            <Link to={`${page}/spaces/${space.id}`} title={space.name} aria-label={space.name} className="flex max-w-1/5 shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
+            <Link to={privateNotes ? page : `${page}/spaces/${space.id}`} title={space.name} aria-label={space.name} className="flex max-w-1/5 shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
               <ArrowLeft className="size-4 shrink-0" aria-hidden />
               <span className="hidden truncate @2xl:block">{space.name}</span>
             </Link>
@@ -701,7 +714,8 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                 {t('edit')}
               </Button>
             )}
-            <Actions label={askLabel} archived={doc.archived} act={collaborate} open={!!rail} toggle={() => setRail(rail ? null : 'details')} />
+              {privateNotes && <Button size="sm" variant="ghost" onClick={() => setRail(rail ? null : 'details')}>{historyWords('title')}</Button>}
+              {!privateNotes && <Actions label={askLabel} archived={doc.archived} act={collaborate} open={!!rail} toggle={() => setRail(rail ? null : 'details')} />}
             <ActionMenu
               label={t('more')}
               items={[
@@ -714,7 +728,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                   ? [
                       { label: t('move'), icon: <FolderInput className="size-4" aria-hidden />, onSelect: () => setAsking('move') },
                       { label: t('archive'), icon: <Archive className="size-4" aria-hidden />, onSelect: () => void remove(true) },
-                      { label: t('delete'), icon: <Trash2 className="size-4" aria-hidden />, onSelect: () => void remove(), destructive: true },
+                      ...(privateNotes ? [] : [{ label: t('delete'), icon: <Trash2 className="size-4" aria-hidden />, onSelect: () => void remove(), destructive: true }]),
                     ]
                   : []),
               ]}
@@ -733,13 +747,13 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
             <ArrowLeft className="size-4" aria-hidden />
             {t('backToDocument')}
           </button>
-          <CompareView path={path} n={compare} />
+          <CompareView privateBase={privateBase} documentId={documentId} path={path} n={compare} />
         </div>
       )}
       <div className={compare ? 'hidden' : 'contents'}>
         <PageTop
           icon={top.icon}
-          editable={ours}
+          editable={ours && !privateNotes}
           look={look}
           onIcon={(icon) => setProperty({ icon })}
           {...coverEdit}
@@ -756,7 +770,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}
       {editing && (
         <PropertiesForm
-          members={team.members}
+          members={privateNotes ? [] : team.members}
           properties={readProperties(editing.frontMatter)}
           onChange={(next) => setProperty(next)}
         />
@@ -826,18 +840,18 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           resolve={resolve}
           attachment={attachment}
           onLinks={setLinked}
-          onFiles={editing ? (dropped, pasted) => void attach(dropped, pasted) : undefined}
-          onAttach={editing ? () => picker.current?.click() : undefined}
+          onFiles={!privateNotes && editing ? (dropped, pasted) => void attach(dropped, pasted) : undefined}
+          onAttach={!privateNotes && editing ? () => picker.current?.click() : undefined}
           artifact={artifact}
-          onArtifact={editing ? () => setPickingArtifact(true) : undefined}
-          members={members}
+          onArtifact={!privateNotes && editing ? () => setPickingArtifact(true) : undefined}
+          members={privateNotes ? [] : members}
           member={member}
           sourceOffset={doc.text.length - body.length}
           savedBody={body}
           passage={selected && cited?.version === doc.version && cited.anchor && cited.quote ? { anchor: cited.anchor, quote: cited.quote } : undefined}
           onPlaced={setPlaced}
-          onQuote={editing ? undefined : setQuote}
-          selectionActions={ours ? ({ selection }) => <Actions label={askLabel} compact act={type => collaborate(type, selection())} /> : undefined}
+          onQuote={privateNotes || editing ? undefined : setQuote}
+          selectionActions={!privateNotes && ours ? ({ selection }) => <Actions label={askLabel} compact act={type => collaborate(type, selection())} /> : undefined}
           onChange={editing && doc.canEdit ? changed : undefined}
           documents={documents}
           headings={headingsOfTitle}
@@ -866,7 +880,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           }}
         />
       )}
-      <DocumentAttachments teamId={team.id} documentId={documentId} files={files} linked={linked} editing={!!editing} />
+          {!privateNotes && <DocumentAttachments teamId={team.id} documentId={documentId} files={files} linked={linked} editing={!!editing} />}
       {!editing && <Backlinks tree={tree} page={page} links={doc.backlinks} />}
       </div>
       {attachDialog}
@@ -881,14 +895,20 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           from={doc.folderId}
           onClose={() => setAsking(null)}
           submit={async (folderId) => {
-            await api(path, { method: 'PATCH', body: { folderId } });
+            if (privateNotes) await note(teamPath, { action: 'move', documentId, folderId });
+            else await api(path, { method: 'PATCH', body: { folderId } });
             await Promise.all([reload(), onTreeChanged()]);
           }}
         />
       )}
       </div>
       </div>
-      {rail && <DocumentRail tab={rail} change={setRail} close={() => setRail(null)} list={list} placed={placed}
+      {privateNotes && rail && <aside className="w-full p-4 @3xl:w-80">
+        <HistoryList doc={doc} busy={busy || !!editing && status !== 'saved'}
+          onView={n => viewing(n === doc.currentVersion ? { history: '' } : { version: String(n), history: '' })}
+          onCompare={compareVersion} onRestore={n => void restore(n)} />
+      </aside>}
+      {!privateNotes && rail && <DocumentRail tab={rail} change={setRail} close={() => setRail(null)} list={list} placed={placed}
         source={source} onStart={() => collaborate('loop')} archived={doc.archived}>
         <h2 className="font-medium">{doc.title}</h2>
         {space && <Link className="hover:underline" to={`${page}/spaces/${space.id}`}>{[space.name, ...(folder?.path ?? [])].join(' / ')}</Link>}

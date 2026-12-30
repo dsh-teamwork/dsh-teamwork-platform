@@ -11,7 +11,7 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { KnowledgeDiff } from '@dsh-teamwork/knowledge-ui';
 import { Button } from '@/components/ui/button';
 import type { Schemas } from '@/lib/api';
-import { useApi } from '@/lib/use-api';
+import { useDocumentVersion } from './notes-api';
 
 import { useNote } from './shared';
 import { personName } from '@/lib/utils';
@@ -82,10 +82,10 @@ export function HistoryList({ doc, onView, onCompare, onRestore, busy }: {
 }
 
 /** Version `n` against the one before it. */
-export function CompareView({ path, n }: { path: string; n: number }) {
+export function CompareView({ path, n, privateBase, documentId }: { path: string; n: number; privateBase?: string; documentId?: string }) {
   const t = useTranslations('team.knowledge.history');
-  const after = useApi<Doc>(`${path}?version=${n}`);
-  const before = useApi<Doc>(n > 1 ? `${path}?version=${n - 1}` : null);
+  const after = useDocumentVersion(path, n, privateBase, documentId);
+  const before = useDocumentVersion(path, n > 1 ? n - 1 : -1, privateBase, documentId);
   if (after.error || before.error) return <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p>;
   if (!after.data || (n > 1 && !before.data)) return <p className="text-sm text-muted-foreground">{t('loading')}</p>;
   return (

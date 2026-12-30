@@ -72,6 +72,20 @@ func (_u *MembershipUpdate) SetNillableRole(v *membership.Role) *MembershipUpdat
 	return _u
 }
 
+// SetCloudNotes sets the "cloud_notes" field.
+func (_u *MembershipUpdate) SetCloudNotes(v bool) *MembershipUpdate {
+	_u.mutation.SetCloudNotes(v)
+	return _u
+}
+
+// SetNillableCloudNotes sets the "cloud_notes" field if the given value is not nil.
+func (_u *MembershipUpdate) SetNillableCloudNotes(v *bool) *MembershipUpdate {
+	if v != nil {
+		_u.SetCloudNotes(*v)
+	}
+	return _u
+}
+
 // SetUser sets the "user" edge to the User entity.
 func (_u *MembershipUpdate) SetUser(v *User) *MembershipUpdate {
 	return _u.SetUserID(v.ID)
@@ -172,6 +186,9 @@ func (_u *MembershipUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(membership.FieldRole, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.CloudNotes(); ok {
+		_spec.SetField(membership.FieldCloudNotes, field.TypeBool, value)
 	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -291,6 +308,20 @@ func (_u *MembershipUpdateOne) SetRole(v membership.Role) *MembershipUpdateOne {
 func (_u *MembershipUpdateOne) SetNillableRole(v *membership.Role) *MembershipUpdateOne {
 	if v != nil {
 		_u.SetRole(*v)
+	}
+	return _u
+}
+
+// SetCloudNotes sets the "cloud_notes" field.
+func (_u *MembershipUpdateOne) SetCloudNotes(v bool) *MembershipUpdateOne {
+	_u.mutation.SetCloudNotes(v)
+	return _u
+}
+
+// SetNillableCloudNotes sets the "cloud_notes" field if the given value is not nil.
+func (_u *MembershipUpdateOne) SetNillableCloudNotes(v *bool) *MembershipUpdateOne {
+	if v != nil {
+		_u.SetCloudNotes(*v)
 	}
 	return _u
 }
@@ -425,6 +456,9 @@ func (_u *MembershipUpdateOne) sqlSave(ctx context.Context) (_node *Membership, 
 	}
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(membership.FieldRole, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.CloudNotes(); ok {
+		_spec.SetField(membership.FieldCloudNotes, field.TypeBool, value)
 	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
