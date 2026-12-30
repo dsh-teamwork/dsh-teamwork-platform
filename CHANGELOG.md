@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Focus local branch checks on critical Postgres paths
+
+- **What:** Run the closed edition's critical Go tests on Postgres for local branch pushes including main. Use UTC, limit local worker contention and retain full remote CI on main and full local release checks.
+- **Why:** Avoid local timezone failures, client worker timeouts and long full-suite runs on each branch update.
+- **Breaking:** None
+- **Upgrade:** Use `PUSH_GATE=1 git push` for the full local suite on any branch.
+- **Refs:** `.husky/pre-push`, `CLAUDE.md`
+
 ## 2026-12-30 — Shorten the English session button in the hero demo
 
 - **What:** Use “New” beside the session list heading in the English walkthrough.

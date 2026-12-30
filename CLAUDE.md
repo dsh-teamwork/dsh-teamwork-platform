@@ -263,8 +263,8 @@ pnpm tsc              # the gate, locally in order: tsc → lint:lang → lint:d
 pnpm lint:lang        #   assets:icons --check → lint → db:drift → test → build.
 pnpm lint:docs        #   The husky pre-push hook runs all eight, plus the
                       #   plugin's end-to-end test and, where premium/ exists,
-                      #   the edition boundary: before every push of the closed
-                      #   edition, and here only with PUSH_GATE=1.
+                      #   the edition boundary. Closed branches including main use the
+                      #   focused Go suite below. PUSH_GATE=1 forces full CI.
 pnpm assets:icons --check
 pnpm lint
 pnpm db:drift
@@ -294,7 +294,7 @@ the page themselves. Without `DEV_VITE` the server embeds the web app its
 build last copied in (`server/scripts/embed.mjs`), so `pnpm build` before
 `go run` shows web changes on :3800.
 
-**Database suites run on every dialect they can reach.** Every case runs on
+**Full database suites run on every dialect they can reach.** Every case runs on
 SQLite, and on Postgres and MySQL when `TEST_POSTGRES_URL` and
 `TEST_MYSQL_URL` name a server they may create scratch databases on
 (`server/internal/testdb`); `db:drift` needs `MIGRATE_DEV_POSTGRES` and
@@ -318,9 +318,15 @@ and a matching branch where present. CI resolves those revisions once and
 tests each distinct commit once. Advance the pin in ci.yaml when the
 minimum compatible plugin changes. A private edition such as premium, whose Actions
 minutes are billed, also runs on a same-repository PR with `[full ci]` in its
-title. Other private PRs rely on the pre-push gate, which there refuses to
-push unless `TEST_POSTGRES_URL` and `MIGRATE_DEV_POSTGRES` are set and the
-plugin's checkout is built, so nothing in it can skip. An edition's gate leaves
+title. Other private PRs rely on the pre-push gate, which requires
+`TEST_POSTGRES_URL`, `MIGRATE_DEV_POSTGRES` and a built plugin. Closed-edition
+pushes targeting only branches (including main) run critical server tests on Postgres
+(agent contracts, authorization, isolation, budgets, keys and service boundaries),
+plus client tests, migration drift, builds, plugin checks and the edition boundary.
+The full server matrix runs for tags, deletions, unknown targets, `PUSH_GATE=1` and
+remote CI. Use `PUSH_GATE=1 git push` or request `[full ci]` before merging
+changes outside the focused suite. Local hooks use UTC and run test workspaces
+one at a time to avoid competing worker pools. An edition's gate leaves
 out the open server's own Go tests, drift check and end-to-end test except for the shared client checks: its open
 files equal the community edition's, whose CI ran them on all three databases. The checks job runs client checks and builds all packages. The integration job runs Go checks and plugin tests in parallel with it. Platform splits the Go tests by top-level name with complementary run and skip filters. The build job requires both and the applicable distribution jobs. All jobs use Linux, and a newer run cancels an
 older run for the same pull request or branch. The Platform repository also

@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalEnv": ["TZ"],
   "tasks": {
     "dev": {
       "cache": false,
@@ -59,6 +60,6 @@
   },
   // Read by db:drift and the Go toolchain but not part of any result, so
   // passed through rather than hashed.
-  "globalPassThroughEnv": ["MIGRATE_DEV_POSTGRES", "MIGRATE_DEV_MYSQL", "GOPATH", "GOCACHE", "GOMODCACHE"],
+  "globalPassThroughEnv": ["MIGRATE_DEV_POSTGRES", "MIGRATE_DEV_MYSQL", "GOPATH", "GOCACHE", "GOMODCACHE", "GOMAXPROCS"],
   "ui": "tui"
 }
