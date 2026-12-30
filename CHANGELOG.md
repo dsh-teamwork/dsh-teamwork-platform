@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Strengthen the browser frame in the device preview
+
+- **What:** Add a thicker navy outline to the browser beside the phone on the home page.
+- **Why:** Match the phone bezel without resizing either preview.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/devices.tsx`
+
 ## 2026-12-30 — Explain why teams need an AI workspace
 
 - **What:** Pair the existing overview diagram with three numbered benefits in English and Chinese.
