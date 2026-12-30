@@ -174,22 +174,12 @@ body:has(.tide-story) {
 }
 .dark .tide-story #shift .text-brand { color: #b4c6ef; }
 .tide-intro {
-  /* Both languages reserve the same scene height, including in short windows. */
-  --intro-scene-height: clamp(36rem, 44vw, 40rem);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  min-height: max(calc(100svh - 4rem), var(--intro-scene-height));
-  padding-block: clamp(2.5rem, 8vh, 6rem) clamp(11rem, 28vh, 19rem);
+  padding-block: clamp(3rem, 7vw, 6rem) clamp(14rem, 22vw, 20rem);
   background: var(--sky);
-}
-:lang(en) .tide-intro {
-  padding-block: clamp(2.5rem, 5svh, 4.5rem) clamp(10rem, 26svh, 17.5rem);
-}
-:lang(en) .tide-intro-copy > div { gap: 1rem; }
-@media (min-width: 46.01rem) {
-  .tide-intro-copy > div { max-width: min(41rem, 50vw); }
 }
 .tide-title, .tide-story h2 {
   font-family: Georgia, 'Noto Serif CJK SC', 'Songti SC', 'STSong', serif;
@@ -197,13 +187,12 @@ body:has(.tide-story) {
   letter-spacing: -.045em;
   line-height: 1.22;
 }
-.tide-title { font-size: clamp(2.6rem, 5.6vw, 5.8rem); }
+.tide-title { font-size: clamp(2.5rem, 5vw, 4.25rem); }
 :lang(en) .tide-title {
   font-size: clamp(2rem, 3.9vw, 3.5rem);
   max-width: 11em;
   line-height: 1.12;
 }
-:lang(zh-CN) .tide-title { font-size: clamp(1.75rem, 3.8vw, 3.25rem); }
 .tide-intro > .tide-link {
   position: absolute;
   z-index: 2;
@@ -223,11 +212,12 @@ body:has(.tide-story) {
 }
 .tide-link:hover { color: var(--muted-foreground); }
 .tide-surface {
+  --fluke-size: min(17vw, 15rem);
   overflow: hidden;
   pointer-events: none;
   position: absolute;
   inset: 0;
-  --waterline: calc(100% - clamp(8rem, 24vh, 17rem));
+  --waterline: calc(100% - clamp(7rem, 11vw, 10rem));
   /* The paper stays white behind the copy. Sky color gathers at the horizon. */
   background: radial-gradient(ellipse 62% 80% at 92% 65%, var(--horizon), transparent);
 }
@@ -404,27 +394,20 @@ body:has(.tide-story) {
 .tide-arrival { position: relative; padding-bottom: clamp(2rem, 7vh, 6rem); }
 @media (max-width: 46rem) {
   .tide-intro {
-    --intro-art-space: clamp(12.5rem, 32svh, 18rem);
-    --intro-copy-space: 23rem;
-    --intro-scene-height: calc(var(--intro-art-space) + var(--intro-copy-space));
-    align-items: start;
-    padding-block: clamp(2rem, 9svh, 6rem) var(--intro-art-space);
+    padding-block: 2rem clamp(10rem, 40vw, 14rem);
   }
-  :lang(en) .tide-intro {
-    padding-block: 1.75rem var(--intro-art-space);
-  }
-  .tide-intro-lede { font-size: 1rem; line-height: 1.5; }
+  .tide-title { font-size: clamp(2.125rem, 10.5vw, 3rem); }
   .tide-clouds { top: auto; bottom: 25%; right: 3%; width: 62%; }
-  .tide-surface { --waterline: calc(100% - clamp(4.5rem, 13svh, 8rem)); }
+  .tide-surface {
+    --fluke-size: min(25vw, 9rem);
+    --waterline: calc(100% - 5rem);
+  }
   .tide-story { --fluke-size: clamp(10rem, 48vw, 17rem); }
   .breach-scout { --start: 72%; --travel: 17%; }
   .breach-follower { --start: 17%; --travel: 22%; }
   .breach-leader { --start: 40%; --travel: 27%; }
   .tide-arrival { padding-bottom: clamp(7rem, 31vw, 13rem); }
   .tide-pod { right: 1%; bottom: 2.75rem; width: 96%; height: clamp(8rem, 33vw, 14rem); }
-}
-@media (max-width: 22rem) {
-  .tide-intro { --intro-copy-space: 25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tide-water { translate: none; }

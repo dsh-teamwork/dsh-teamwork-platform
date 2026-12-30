@@ -346,14 +346,6 @@ export function HomePage(props: HomeProps) {
   const tc = createTranslator({ locale, messages, namespace: 'common' });
   const tag = locale === 'zh-CN' ? 'zh' : 'en';
 
-  const pluginLinks = (
-    <>
-      <Copyable text={PLUGIN} label={t('install.copy')} />
-      {workspace?.community && (
-        <Community community={workspace.community} className={`${installLink} gap-1.5`} />
-      )}
-    </>
-  );
   const compatibility = (
     <p className="text-sm text-muted-foreground">
       <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-success align-middle" />
@@ -410,16 +402,44 @@ export function HomePage(props: HomeProps) {
         <WhalePassage />
         <section className="tide-intro">
           <SeaSurface />
-          <div className="tide-intro-copy mx-auto w-full max-w-7xl px-6">
-            <div className="flex w-full min-w-0 max-w-xl flex-col gap-5">
-              <h1 className="tide-title text-balance whitespace-pre-line [word-break:keep-all]">{t('title')}</h1>
-              <p className="tide-intro-lede text-balance [&:lang(zh-CN)]:break-keep text-lg font-normal leading-relaxed text-foreground/80 sm:text-xl">
-                {t.rich('intro', { strong: (text) => <strong className="font-bold text-brand">{text}</strong> })}
-              </p>
-              <div className="space-y-2 [&_span:has(>code)]:bg-background/60">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{pluginLinks}</div>
-                {compatibility}
+          <div className="relative mx-auto grid w-full max-w-7xl items-center gap-8 px-6 md:grid-cols-[42%_1fr] xl:gap-16">
+            <div className="flex min-w-0 flex-col gap-5">
+              <h1 className="tide-title text-balance whitespace-pre-line">{t('title')}</h1>
+              <p className="text-pretty leading-relaxed text-foreground/80 lg:text-lg lg:leading-relaxed">{t.rich('intro', { name: (text) => <span className="whitespace-nowrap">{text}</span> })}</p>
+              <div className="relative flex w-fit max-w-full flex-wrap items-center gap-3 sm:mt-2">
+                <Button asChild className="h-11 bg-brand px-4 text-white hover:bg-brand/90 sm:px-5 sm:text-base">
+                  <a href={start.href}>{start.label} <span aria-hidden>→</span></a>
+                </Button>
+                <Button asChild variant="outline" className="hidden h-11 px-5 text-base sm:inline-flex">
+                  <a href={docPath('self-hosting')}><Server aria-hidden />{t('deploy')}</a>
+                </Button>
+                <details data-menu="" className="sm:hidden">
+                  <summary className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                    {t('download')} <ChevronDown aria-hidden className="size-4" />
+                  </summary>
+                  <div className="absolute right-0 z-10 mt-2 rounded-lg border bg-background p-2 shadow-lg [&_span]:not-sr-only [&_a]:w-auto [&_a]:gap-2 [&_a]:px-2">
+                    <StoreLinks iconsOnly label={t('everywhere.phone.platformsLabel')} />
+                  </div>
+                </details>
               </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <details className="group relative hidden sm:block" data-menu="">
+                  <summary className={`${installLink} cursor-pointer gap-1.5 [&::-webkit-details-marker]:hidden`}>
+                    <Plug aria-hidden className="size-4" />{t('installPlugin')}<ChevronDown aria-hidden className="size-3.5 group-open:rotate-180" />
+                  </summary>
+                  <div className="absolute z-10 mt-2 w-108 max-w-[85vw] space-y-3 rounded-xl border bg-background p-4 shadow-lg">
+                    <Copyable text={PLUGIN} label={t('install.copy')} />
+                    {compatibility}
+                  </div>
+                </details>
+                <a href={docPath('self-hosting')} className={`${installLink} gap-1.5 sm:hidden`}><Server aria-hidden className="size-4" />{t('deploy')}</a>
+                <a href={COMMUNITY_REPO} className={`${installLink} gap-1.5`}><Github aria-hidden className="size-4" />GitHub</a>
+                {workspace?.community && <Community community={workspace.community} className={`${installLink} gap-1.5`} />}
+              </div>
+            </div>
+            <div className="relative mx-auto w-full max-w-2xl pb-[4%] pl-[7%]">
+              <img src={`/home/weekly-artifact-${tag}.webp`} width={1280} height={825} alt={t('collaborate.steps.artifact.alt')} className="w-full rounded-xl shadow-xl ring-1 ring-foreground/10" />
+              <img src={`/home/session-${tag}-phone.webp`} width={388} height={474} alt={t('everywhere.phone.title')} className="absolute bottom-0 left-0 w-[26%] rounded-b-xl drop-shadow-lg" />
             </div>
           </div>
           <a href="#shift" className="tide-link">{t('woodcut.dive')} <span aria-hidden="true">↓</span></a>

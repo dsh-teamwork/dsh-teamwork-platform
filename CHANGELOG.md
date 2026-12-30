@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Show the team workspace in the home page hero
+
+- **What:** Pair a weekly report and phone preview with team creation, self-hosting and mobile download actions in both languages.
+- **Why:** Show what teams can do before asking visitors to install a plugin.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/home.tsx`
+
 ## 2026-12-30 — Unify management table headers
 
 - **What:** Apply the Users table header style to all operator tables in both themes.
