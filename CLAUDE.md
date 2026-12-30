@@ -263,7 +263,7 @@ pnpm tsc              # the gate, locally in order: tsc → lint:lang → lint:d
 pnpm lint:lang        #   assets:icons --check → lint → db:drift → test → build.
 pnpm lint:docs        #   The husky pre-push hook runs all eight, plus the
                       #   plugin's end-to-end test and, where premium/ exists,
-                      #   the edition boundary. Closed feature branches use the
+                      #   the edition boundary. Closed branches including main use the
                       #   focused Go suite below. PUSH_GATE=1 forces full CI.
 pnpm assets:icons --check
 pnpm lint
@@ -320,10 +320,10 @@ minimum compatible plugin changes. A private edition such as premium, whose Acti
 minutes are billed, also runs on a same-repository PR with `[full ci]` in its
 title. Other private PRs rely on the pre-push gate, which requires
 `TEST_POSTGRES_URL`, `MIGRATE_DEV_POSTGRES` and a built plugin. Closed-edition
-pushes targeting only non-main branches run critical server tests on Postgres
+pushes targeting only branches (including main) run critical server tests on Postgres
 (agent contracts, authorization, isolation, budgets, keys and service boundaries),
 plus client tests, migration drift, builds, plugin checks and the edition boundary.
-The full server matrix runs for main, tags, unknown targets, `PUSH_GATE=1` and
+The full server matrix runs for tags, deletions, unknown targets, `PUSH_GATE=1` and
 remote CI. Use `PUSH_GATE=1 git push` or request `[full ci]` before merging
 changes outside the focused suite. Local hooks use UTC and run test workspaces
 one at a time to avoid competing worker pools. An edition's gate leaves

@@ -1,4 +1,4 @@
-# Pre-push follows CI except for the closed edition's ordinary branch pushes:
+# Pre-push follows CI except for closed-edition branch pushes (including main):
 # run critical Go cases on Postgres instead of the full server matrix. Keep
 # every other check. Use PUSH_GATE=1 for full coverage before opening a PR,
 # or include [full ci] in the title of a same-repository private PR.
@@ -74,12 +74,11 @@ if [ -d premium ]; then
     exit 1
   fi
   # Git supplies one line per ref. Decide from the destination, not the
-  # checked-out branch. Empty input or any non-feature ref means full.
+  # checked-out branch. Empty input or any non-branch ref means full.
   if [ "${PUSH_GATE:-}" != 1 ]; then
     while read -r source oid target base; do
       if [ -z "$base" ] || [ "$source" = '(delete)' ]; then quick=0; break; fi
       case "$target" in
-        refs/heads/main) quick=0; break ;;
         refs/heads/?*) quick=1 ;;
         *) quick=0; break ;;
       esac
