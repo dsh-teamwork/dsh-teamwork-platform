@@ -112,6 +112,15 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  thead {
+    @apply bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground;
+  }
+  thead th {
+    @apply px-4 text-left font-medium;
+  }
+  thead th button {
+    text-transform: inherit;
+  }
   /*
    * Whatever a click acts on shows the hand, as a link does (docs/design.md,
    * "Component rules"; the same rule as the web app's base layer): Tailwind 4
@@ -132,6 +141,11 @@
   label:has(input:is([type='checkbox'], [type='radio'], [type='file']):not(:disabled)) {
     cursor: pointer;
   }
+}
+
+/* Keep the header height consistent even when a column uses p-3 to match its body. */
+thead th {
+  @apply py-2;
 }
 
 /* Numbers in a column line up digit for digit. */

@@ -85,7 +85,7 @@ import { relayFor } from '@/lib/relay';
 import { cn } from '@/lib/utils';
 
 import { useTeam } from './layout';
-import { ChangesReview, FileView, FilesPage, type FileTarget } from './session-files';
+import { ChangesReview, FileView, FilesPage, Highlighted, type FileTarget } from './session-files';
 import { openTab, setOpen } from './session-sidebar-state';
 import { acknowledgeCompletion, reconcileCompletionUnread, runningStates } from './session-completion';
 import { SessionStatus } from './session-status';
@@ -514,17 +514,26 @@ function ComputerSessionList({ directories, scopedProjection, preview, cachedWor
     });
     if (!normalizedQuery || unavailable) return () => controller.abort();
     const timer = setTimeout(() => {
-      relay.searchSessions(computerId, normalizedQuery, controller.signal).then((content) => {
+      relay.searchSessions(computerId, normalizedQuery, controller.signal, {
+        archived: view.filter === 'hide' ? 'exclude' : view.filter === 'only' ? 'only' : 'include',
+        onProgress(content) {
+          if (!controller.signal.aborted) setRemote({ query: normalizedQuery, status: 'loading', content });
+        },
+      }).then((content) => {
         if (!controller.signal.aborted) setRemote({ query: normalizedQuery, status: 'ready', content });
       }).catch(() => {
-        if (!controller.signal.aborted) setRemote({ query: normalizedQuery, status: 'error', content: { items: [], hasMore: false } });
+        // A stream can close after some valid matches have arrived. Keep those results.
+        if (!controller.signal.aborted) setRemote((previous) => ({ ...previous, status: 'error' }));
       });
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [relay, computerId, normalizedQuery, unavailable]);
-  const currentRemote = remote.query === normalizedQuery ? remote : { status: 'loading' as const, content: { items: [], hasMore: false } };
+  }, [relay, computerId, normalizedQuery, unavailable, view.filter]);
+  const currentRemote: typeof remote = remote.query === normalizedQuery ? remote : { query: normalizedQuery, status: 'loading', content: { items: [], hasMore: false } };
   const found = normalizedQuery ? mergedSessionSearch(listed, normalizedQuery, currentRemote.content, 20) : null;
   const searchPending = !!normalizedQuery && currentRemote.status === 'loading';
+  const searchNotice = currentRemote.status === 'error' ? t('searchInterrupted')
+    : currentRemote.content.available === false ? t('searchNoIndex')
+    : currentRemote.content.complete === false ? t('searchPartial') : null;
   const searchOpenedAt = useRef(Number.NEGATIVE_INFINITY);
   const openSearch = useCallback(() => {
     searchOpenedAt.current = performance.now();
@@ -617,9 +626,10 @@ function ComputerSessionList({ directories, scopedProjection, preview, cachedWor
         <nav aria-label={t('sessions')} className="scrollbar-quiet -mx-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-4">
           {unavailable ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p> : found ? (
             <>
-              {found.items.map((result) => <SearchResultRow key={result.session.id} computerId={computerId} base={base} result={result} open={result.session.id === sessionId} completed={completionUnread.has(result.session.id)} onOpen={() => openSearchResult(result.session)} />)}
+              {found.items.map((result) => <SearchResultRow key={result.session.id} computerId={computerId} base={base} query={normalizedQuery} result={result} open={result.session.id === sessionId} completed={completionUnread.has(result.session.id)} onOpen={() => openSearchResult(result.session)} />)}
               {searchPending && <SearchSkeleton count={found.items.length ? 1 : 2} />}
-              {!searchPending && found.items.length === 0 && <p className="px-3 py-4 text-[13px] text-muted-foreground">{t('noMatches')}</p>}
+              {!searchPending && searchNotice && <p role="status" className="px-3 py-2.5 text-xs text-muted-foreground">{searchNotice}</p>}
+              {!searchPending && !searchNotice && found.items.length === 0 && <p className="px-3 py-4 text-[13px] text-muted-foreground">{t('noMatches')}</p>}
               {found.hasMore && <p className="px-3 py-2.5 text-xs text-muted-foreground">{t('searchHasMore', { count: 20 })}</p>}
             </>
           ) : (
@@ -729,8 +739,21 @@ function SearchSkeleton({ count }: { count: number }) {
   );
 }
 
+function SearchExcerpt({ result, query }: { result: SessionSearchRowData; query: string }) {
+  const text = result.snippet ?? '';
+  const pieces = [];
+  let cursor = 0;
+  for (const { start, end } of result.highlights ?? []) {
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < cursor || end <= start || end > text.length) continue;
+    pieces.push(text.slice(cursor, start), <mark key={start} className="rounded-sm bg-brand/15 text-inherit">{text.slice(start, end)}</mark>);
+    cursor = end;
+  }
+  return cursor ? <>{pieces}{text.slice(cursor)}</> : <Highlighted text={text} query={query} />;
+}
+
 /** Native two-line search result: title/status, then Workspace and an optional content snippet. */
-function SearchResultRow({ computerId, base, result, open, completed, onOpen }: {
+function SearchResultRow({ computerId, base, query, result, open, completed, onOpen }: {
+  query: string;
   computerId: string;
   base: string;
   result: SessionSearchRowData;
@@ -759,11 +782,11 @@ function SearchResultRow({ computerId, base, result, open, completed, onOpen }: 
           <span className="grid size-4 shrink-0 place-items-center">
             <SessionStatus session={session} completed={completed} archived={archived} />
           </span>
-          <span className={cn('mx-1.5 min-w-0 flex-1 truncate text-sm leading-5', archived && 'text-muted-foreground')}>{title}</span>
+          <span className={cn('mx-1.5 min-w-0 flex-1 truncate text-sm leading-5', archived && 'text-muted-foreground')}><Highlighted text={title} query={query} /></span>
         </span>
         <span className="ml-[22px] flex min-w-0 items-center gap-1.5 text-xs leading-[17px]">
           <span className="max-w-[40%] shrink-0 truncate text-muted-foreground">{session.marks?.workspace?.title || t('ungrouped')}</span>
-          {result.snippet !== undefined && <span className="min-w-0 flex-1 truncate text-muted-foreground">{result.snippet}</span>}
+          {result.snippet !== undefined && <span title={result.snippet} className="min-w-0 flex-1 truncate text-muted-foreground"><SearchExcerpt result={result} query={query} /></span>}
         </span>
       </Link>
       {archived && session.marks && (
@@ -1576,7 +1599,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
               onClick={() => void navigateTurn(turns[0]?.turn ?? 1, reading.earlier!)}>{t('earlier')}</Button>}
             {!hero && !reading && state.earlier !== null && (
               <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(state.earlier, readEarlier))}>
-                {t('earlier')}
+                {scroll.loadingOlder && <Loader className="size-3.5 motion-safe:animate-spin" aria-hidden />}
+                {scroll.loadingOlder ? t('loadingEarlier') : t('earlier')}
               </Button>
             )}
             {!hero && (

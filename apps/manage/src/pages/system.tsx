@@ -5,9 +5,9 @@ import { isLocale, LOCALES, LOCALE_NAMES, type Locale } from '@dsh-teamwork/shar
 import { currentLocale, t } from '../lib/copy';
 import { api } from '../lib/api-client';
 import { Link, useParams } from 'react-router';
-import { MetricTrend, UsageDates, WorkspaceUsage } from '../components/metrics';
+import { DshCells, DshHeaders, MetricTrend, UsageDates, WorkspaceUsage } from '../components/metrics';
 import { numberValue, percentage } from '../lib/metrics';
-import type { AdminTeamUsage } from '../lib/types';
+import type { AdminTeamUsage, DshListMetrics } from '../lib/types';
 import { useApi } from '../lib/use-api';
 import { useQueryParams } from '../lib/use-query-params';
 import {
@@ -25,7 +25,7 @@ import {
 import { Select } from '../components/ui/select';
 
 type Team = { id: string; name: string; createdAt: string };
-type Page = { teams: Team[]; total: number; page: number; totalPages: number };
+type Page = { teams: (Team & { members: number; dsh: DshListMetrics })[]; total: number; page: number; totalPages: number };
 type TeamActions = { actions?: (team: Team) => ReactNode };
 export function TeamsPage({ actions }: TeamActions) {
   useTitle(t('teams'));
@@ -35,7 +35,7 @@ export function TeamsPage({ actions }: TeamActions) {
     <div>
       <PageHeader
         title={t('teams')}
-        description={t('findATeamByNameIdOrMemberEmail')}
+        description={t('teamDshScope')}
       />
       <input
         className={CONTROL + ' mb-4 w-full max-w-md'}
@@ -52,6 +52,8 @@ export function TeamsPage({ actions }: TeamActions) {
               <thead>
                 <tr>
                   <th className="p-3 text-left">{t('team')}</th>
+                  <th className="whitespace-nowrap p-3 text-right">{t('teamMemberCount')}</th>
+                  <DshHeaders />
                   <th className="p-3 text-left">{t('id')}</th>
                   <th className="p-3 text-left">{t('created')}</th>
                 </tr>
@@ -65,6 +67,8 @@ export function TeamsPage({ actions }: TeamActions) {
                       </Link>
                       {actions && <span className="ml-4 inline-flex">{actions(t)}</span>}
                     </td>
+                    <td className="p-3 text-right tabular-nums">{t.members}</td>
+                    <DshCells dsh={t.dsh} />
                     <td className="p-3 font-mono">{t.id}</td>
                     <td className="p-3">{t.createdAt.slice(0, 10)}</td>
                   </tr>

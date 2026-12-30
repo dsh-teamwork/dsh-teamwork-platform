@@ -12,6 +12,67 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 )
 
+func TestListDSHMetrics(t *testing.T) {
+	each(t, admins, func(t *testing.T, w world) {
+		ctx := t.Context()
+		owner, other := w.in.Account("owner@example.test"), w.in.Account("other@example.test")
+		team := w.in.Team(owner)
+		w.in.Member(team, other)
+		w.in.Team(other)
+		dialect := w.in.Dialect
+		if dialect == "sqlite" {
+			dialect = "sqlite3"
+		}
+		db := ent.NewClient(ent.Driver(entsql.OpenDB(dialect, w.in.SQL)))
+		now := time.Now().UTC()
+		today := now.Truncate(24 * time.Hour)
+		for i, id := range []string{"private-a", "private-b"} {
+			db.RelayHost.Create().SetID(id).SetUserID(owner).SetClientID(id).SetName(id).SetDshVersion("1").SetLastSeenAt(now).SetPresenceExpiresAt(now.Add(time.Duration(1-2*i) * time.Hour)).ExecX(ctx)
+			for range 2 {
+				pair := db.RelayPairing.Create().SetUserID(owner).SetHostID(id).SetDeviceName(id).SetConfirmedAt(today)
+				if i == 1 {
+					pair.SetRevokedAt(now)
+				}
+				pair.ExecX(ctx)
+			}
+			for j := i; j <= 1; j++ {
+				day := today.AddDate(0, 0, -j)
+				db.RelayHostDay.Create().SetHostID(id).SetDay(day).SetFirstSeenAt(day).SetLastSeenAt(day).SetDshVersion("1").ExecX(ctx)
+			}
+		}
+		for kind, id := range map[string]string{"users": owner, "teams": team} {
+			get := func(q string, want int) map[string]any {
+				t.Helper()
+				status, data := w.do(request{method: "GET", path: "/api/admin/" + kind + "?size=1&" + q, header: map[string]string{"x-api-key": key}})
+				if status != want || strings.Contains(fmt.Sprint(data), "private-") {
+					t.Fatalf("%s %s: %d %v", kind, q, status, data)
+				}
+				if want != 200 {
+					return nil
+				}
+				return data[kind].([]any)[0].(map[string]any)
+			}
+			for _, metric := range []string{"registered", "paired", "activeToday", "online", "lastActiveAt"} {
+				row := get("sort="+metric, 200)
+				m := row["dsh"].(map[string]any)
+				last, err := time.Parse(time.RFC3339, fmt.Sprint(m["lastActiveAt"]))
+				if row["id"] != id || (kind == "teams" && row["members"] != float64(2)) || m["registered"] != float64(2) || m["paired"] != float64(1) || m["online"] != float64(1) || m["activeToday"] != float64(1) || err != nil || !last.Equal(today) {
+					t.Fatalf("%s %s: %v", kind, metric, row)
+				}
+			}
+			empty := get("sort=registered&direction=asc", 200)["dsh"].(map[string]any)
+			if empty["registered"] != float64(0) || empty["lastActiveAt"] != nil {
+				t.Fatal(empty)
+			}
+			if get("q=owner%40&sort=paired", 200)["id"] != id {
+				t.Fatal("filtered result")
+			}
+			get("sort=unknown", 400)
+			get("direction=unknown", 400)
+		}
+	})
+}
+
 func TestCustomerUsageScopeAndRedaction(t *testing.T) {
 	each(t, admins, func(t *testing.T, w world) {
 		ctx := t.Context()

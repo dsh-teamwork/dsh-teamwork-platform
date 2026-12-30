@@ -123,9 +123,19 @@ export interface WorkspaceProjection {
   archived: readonly string[];
 }
 
-/** One native `session/search` content hit and the bounded answer that carries it. */
+/** Cumulative, ranked content hits. Older hosts omit index coverage and highlighting. */
 export interface SessionContentSearch {
-  items: readonly { sessionId: string; snippet: string }[];
+  items: readonly {
+    sessionId: string;
+    snippet: string;
+    title?: string;
+    field?: string;
+    /** UTF-16 offsets in snippet, with an exclusive end. */
+    highlights?: readonly { start: number; end: number }[];
+  }[];
+  available?: boolean;
+  complete?: boolean;
+  progress?: string;
   hasMore: boolean;
 }
 
@@ -530,7 +540,10 @@ export interface RelayClient extends SlashPort {
    */
   watchSessions(computerId: string, onChange: () => void): () => void;
   /** Searches native Session content; abort fences a superseded answer even on a link without unary cancellation. */
-  searchSessions(computerId: string, query: string, signal?: AbortSignal): Promise<SessionContentSearch>;
+  searchSessions(computerId: string, query: string, signal?: AbortSignal, options?: {
+    onProgress?: (content: SessionContentSearch) => void;
+    archived?: 'exclude' | 'include' | 'only';
+  }): Promise<SessionContentSearch>;
   /**
    * Follows DSH's Workspace registry, including empty Workspaces and live pin/archive changes. Null means the plugin
    * does not offer `workspace/follow`; callers then use the marks on `session/list`.

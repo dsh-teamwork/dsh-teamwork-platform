@@ -541,8 +541,8 @@ describe('the live relay client', () => {
     expect(seen.at(-1)).toMatchObject({ type: 'snapshot', state: { earlier: 40, items: [{ text: 'latest', teamwork: latest }] } });
 
     const reading = relay.older('p1', 's1');
-    await until(() => s.sent.some((f) => f.method === 'session/page'));
-    const page = s.sent.find((f) => f.method === 'session/page');
+    await until(() => s.sent.some((f) => f.method === 'session/events'));
+    const page = s.sent.find((f) => f.method === 'session/events');
     expect(page.body.args).toEqual({ request: { address: { kind: 'session', sessionId: 's1' }, beforeSeq: 40, maxMessages: 50 } });
     s.push({ t: 'result', pairingId: 'p1', id: page.id, status: 200, body: { result: { ok: true, value: { records: [said(3, 'first', first)], hasMore: false, cursor: 40 } } } });
     await reading;
@@ -556,7 +556,7 @@ describe('the live relay client', () => {
 
     // At its start there is nothing more to read.
     await relay.older('p1', 's1');
-    expect(s.sent.filter((f) => f.method === 'session/page')).toHaveLength(1);
+    expect(s.sent.filter((f) => f.method === 'session/events')).toHaveLength(1);
   });
 
   it('follows again on a new socket after the old one drops, from a fresh snapshot', async () => {

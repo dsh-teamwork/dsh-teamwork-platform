@@ -92,6 +92,9 @@ describe('session list attention and search', () => {
     expect(mergedSessionSearch([alpha, beta], 'Beta', content).items).toEqual([
       { session: beta, snippet: 'Beta content' }, { session: alpha, snippet: 'Alpha content' },
     ]);
+    const marked = { snippet: '✨ Beta', field: 'prompt', highlights: [{ start: 2, end: 6 }] };
+    expect(mergedSessionSearch([alpha], 'Beta', { items: [{ sessionId: 'alpha', ...marked }], hasMore: false }).items)
+      .toEqual([{ session: alpha, ...marked }]);
     expect(mergedSessionSearch([alpha, beta], 'id-beta').items.map((row) => row.session.id)).toEqual(['id-beta']);
     expect(mergedSessionSearch([alpha, beta], 'a', { items: [], hasMore: true }, 1)).toMatchObject({ hasMore: true });
     expect(mergedSessionSearch([alpha, beta], 'a', { items: [], hasMore: false }, 1).items).toHaveLength(1);
