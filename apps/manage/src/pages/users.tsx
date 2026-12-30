@@ -78,14 +78,14 @@ export function UsersPage() {
         <>
           <TableShell>
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
+              <thead>
                 <tr>
-                  <th className="px-4 py-2 font-medium">{t('email')}</th>
-                  <th className="px-4 py-2 font-medium">{t('name')}</th>
+                  <th>{t('email')}</th>
+                  <th>{t('name')}</th>
                   <DshHeaders />
-                  <th className="px-4 py-2 font-medium">{t('language')}</th>
-                  <th className="px-4 py-2 font-medium">{t('joined')}</th>
-                  <th className="px-4 py-2" />
+                  <th>{t('language')}</th>
+                  <th>{t('joined')}</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>

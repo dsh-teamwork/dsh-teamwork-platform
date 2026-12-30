@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-29
+> **Status:** Current · **Updated:** 2026-12-30
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -612,6 +612,9 @@ name everywhere the action appears.
   there are none, and creating or joining a team in a dialog.
 - **Outcomes in the console** use `--success` / `--warning` / `--info` /
   `--destructive`, and every mutation reports through a `sonner` toast.
+- **Operator table headers** use the shared `thead` rules in `apps/manage/src/globals.css`:
+  half-opacity muted background, muted 12px medium uppercase labels with wider
+  tracking and 8px vertical padding. Match horizontal padding and alignment to each column.
 - **Console chrome comes from `premium/apps/manage/src/components/console.tsx`**
   before a page writes its own.
 - **Every surface works in both themes.** A token added to `:root` is added to
