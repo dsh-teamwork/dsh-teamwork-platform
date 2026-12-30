@@ -437,7 +437,7 @@
         "assets": "自由扩展，也可私有部署"
       }
     },
-    "intro": "基于 DeepSeek Harness 的团队 AI 工作空间，<name>DSH Teamwork</name> 连接团队的知识、工具和工作成果，让成员与各自的 Agent 一起协作。支持跨设备工作与开源自部署。"
+    "intro": "<name>DSH Teamwork</name> 是基于 DeepSeek Harness 的团队 AI 工作空间。让全队与 Agent 一起协作，共享知识与成果，统一管理模型、权限和预算。多端协同，开源可自部署。"
   },
   "account": {
     "title": "账号设置",

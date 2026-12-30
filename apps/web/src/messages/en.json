@@ -437,7 +437,7 @@
         "assets": "Extend DSH or self-host"
       }
     },
-    "intro": "<name>DSH Teamwork</name> is a team AI workspace built on DeepSeek Harness. Bring your knowledge, tools and work together so everyone can collaborate with their own agents. Work across devices and self-host the open-source edition."
+    "intro": "<name>DSH Teamwork</name> is a team AI workspace built on DeepSeek Harness. Work with agents, share knowledge and results, and manage models, access and budgets in one place. Work across devices and self-host the open-source edition."
   },
   "account": {
     "title": "Account settings",
