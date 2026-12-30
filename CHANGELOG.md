@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Tilt the main whale into its dive
+
+- **What:** Pitch the main whale head-first during descent instead of lifting only the tail.
+- **Why:** Show the slope of the dive across the visible back even when the tail is offscreen.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
 ## 2026-12-30 — Let the main whale's tail follow the dive
 
 - **What:** Add a slight upward tail motion during the main whale's descent.
