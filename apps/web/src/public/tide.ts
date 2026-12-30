@@ -81,52 +81,48 @@ function addSwimStroke(whale: SVGSVGElement) {
   }
 }
 
-function ease(t: number) {
-  const u = Math.min(1, Math.max(0, t));
-  return u * u * (3 - 2 * u);
-}
+// Back to front. Each animal has its own surfacing period and depth plane.
+const pod = [
+  { start: .82, size: .31, level: .33, period: 22, phase: .18 },
+  { start: .66, size: .55, level: .39, period: 27, phase: -.41 },
+  { start: -.18, size: .48, level: .41, period: 24, phase: .19 },
+  { start: .21, size: 1, level: .48, period: 31, phase: .04 },
+];
 
-// Glide with a level back. Only the back and dorsal fin break the surface.
-function paintWhale(ctx: CanvasRenderingContext2D, width: number, horizon: number, time: number) {
-  const t = (time + 7) % 30 - 7;
-  if (t >= 20) return;
-  const size = Math.min(1.06, width / 680, horizon / 94);
-  const depth = 1 - ease((t + 7) / 7) + ease((t - 5) / 15);
-  ctx.save();
-  ctx.translate(width * .38 + size * (11 * t - 202), horizon + size * (6 + 86 * depth));
-  ctx.scale(size, size);
-  ctx.globalAlpha = 1 - depth;
-
-  const whale = new Path2D(`M12 31 C46 25 85 -35 126 -29
-    Q133 -31 130 -40 Q139 -39 147 -32 C218 -50 347 -60 413 -4
-    Q451 13 482 50 C465 140 261 143 149 95 C71 64 3 82 -25 38Z`);
-  const ink = ctx.createLinearGradient(0, -60, 0, 38);
-  ink.addColorStop(0, '#6489a568');
-  ink.addColorStop(.65, '#42698778');
-  ink.addColorStop(1, '#4d79984d');
-  ctx.fillStyle = ink;
-  ctx.fill(whale);
-  ctx.clip(whale);
-  ctx.strokeStyle = '#e0f1fa64';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  for (const offset of [4, 10, 18, 28]) {
-    ctx.moveTo(26, 31 + offset);
-    ctx.bezierCurveTo(65, 27 + offset, 89, -33 + offset, 147, -29 + offset);
-    ctx.bezierCurveTo(218, -47 + offset, 347, -60 + offset, 413, -2 + offset);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-function paintSurface(ctx: CanvasRenderingContext2D, width: number, height: number, time: number) {
+function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, width: number, height: number, time: number) {
   ctx.clearRect(0, 0, width, height);
-  for (const [size, level] of [[.31, .33], [.55, .39], [1, .48]]) {
+  const span = Math.min(540, width * (width < 640 ? .64 : .39));
+  for (const { start, size, level, period, phase } of pod) {
+    if (width < 640 && size < .5) continue;
     const near = size === 1;
+    const length = near ? Math.min(1320, Math.max(width * .92, Math.min(840, width * 1.55))) : span * size;
+    const speed = Math.min(11, width / 105) * (.55 + .45 * size);
+    const distance = width + length;
+    const x = (distance + start * width + length / 2 + time * speed) % distance - length;
+    const depth = (1 - Math.cos((time / period + phase) * Math.PI * 2)) / 2;
     const horizon = height * level;
-    const crest = (u: number) => horizon + size * (3.5 * Math.sin(u / 78 - time * .32)
-      + 1.7 * Math.sin(u / 32 + time * .4) + .8 * Math.sin(u / 14 - time * .51));
-    if (near) paintWhale(ctx, width, horizon, time);
+    const crest = (u: number) => horizon + size * (5 * Math.sin(u / 78 - time * .46)
+      + 2.4 * Math.sin(u / 32 + time * .6) + 1.2 * Math.sin(u / 14 - time * .77));
+    // Shear strips around the spine. The flukes travel farther than the head.
+    const top = crest(x + length * .65) + length * (near ? depth * .049 - .089 : depth * .103 - .102);
+    const lift = (aft: number) => aft * aft * Math.sin(.71 * time - aft * 3.5 + period) * Math.min(length, 540) * .058;
+    ctx.save();
+    ctx.globalAlpha = (.32 + .57 * size) * (1 - depth * .45);
+    const scale = ctx.getTransform().a;
+    // Adjacent strips share a device-pixel edge to avoid alpha seams.
+    const pixels = Math.round(length * scale);
+    const end = Math.min(pixels, Math.ceil((width - x) * scale));
+    for (let left = Math.max(0, Math.floor(-x * scale)); left < end; left += 12) {
+      const strip = Math.min(12, end - left);
+      const aft = 1 - left / pixels;
+      const y = lift(aft);
+      const slope = (lift(aft - strip / pixels) - y) * scale / strip;
+      ctx.setTransform(1, slope, 0, 1, Math.round(scale * x) + left, scale * (top + y));
+      ctx.drawImage(whale, left / pixels * whale.width, 0, strip / pixels * whale.width, whale.height, 0, 0, strip, pixels * .325);
+    }
+    ctx.restore();
+
+    // A translucent swell crosses each swimmer. The ink fades with depth.
     const sea = ctx.createLinearGradient(0, horizon, 0, height);
     sea.addColorStop(0, near ? '#82b4da80' : '#a6cbe54a');
     if (near) sea.addColorStop(.22, '#92bfe0df');
@@ -142,6 +138,18 @@ function paintSurface(ctx: CanvasRenderingContext2D, width: number, height: numb
     ctx.lineWidth = 1;
     ctx.stroke();
 
+    // Short, broken glints spread behind the shoulder while the back is up.
+    ctx.globalAlpha = Math.max(0, 1 - depth * 3);
+    ctx.strokeStyle = 'white';
+    ctx.beginPath();
+    for (let j = 0; j < 32; j++) {
+      const u = x + length * (.3 + .61 * ((j * .618) % 1)) - (time * 4 + j * 19) % 24;
+      const y = crest(u) + size * (j % 7);
+      ctx.moveTo(u, y);
+      ctx.lineTo(u + length * (.012 + (j % 4) * .012), y + Math.sin(j));
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
     const lines = size === 1 ? 36 : 7;
     for (let j = 0; j < lines; j++) {
       ctx.beginPath();
@@ -162,10 +170,15 @@ function paintSurface(ctx: CanvasRenderingContext2D, width: number, height: numb
 function animateWater(surface: HTMLElement, reduced: MediaQueryList) {
   const water = surface.querySelector<HTMLElement>('.tide-water')!;
   const pause = surface.parentElement!.querySelector<HTMLInputElement>('.report-demo input')!;
-  const fallback = water.querySelector('img')!;
+  const [fallback, image] = water.querySelectorAll('img');
   const canvas = water.querySelector('canvas')!;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  // Rasterize the print once rather than repainting the SVG per strip.
+  const whale = document.createElement('canvas');
+  const ink = whale.getContext('2d');
+  if (!ctx || !ink) return;
+  whale.width = 1600;
+  whale.height = 520;
   let visible = false;
   let frame = 0;
   let time = 0;
@@ -178,30 +191,35 @@ function animateWater(surface: HTMLElement, reduced: MediaQueryList) {
     if (previous && now - previous < 1000 / 30 - 1) return;
     if (previous) time += (now - previous) / 1000;
     previous = now;
-    paintSurface(ctx, width, height, time);
+    paintSurface(ctx, whale, width, height, time);
   };
   const sync = () => {
     cancelAnimationFrame(frame);
     previous = 0;
     if (!visible || document.hidden || !width || !height) return;
-    paintSurface(ctx, width, height, time);
+    paintSurface(ctx, whale, width, height, time);
     if (!reduced.matches && !pause.checked) frame = requestAnimationFrame(draw);
   };
-  fallback.hidden = true;
-  canvas.hidden = false;
-  new ResizeObserver(([entry]) => {
-    ({ width, height } = entry.contentRect);
-    const scale = Math.min(devicePixelRatio, 2);
-    canvas.width = Math.ceil(width * scale);
-    canvas.height = Math.ceil(height * scale);
-    ctx.scale(scale, scale);
-    sync();
-  }).observe(water);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  }).observe(water);
-  reduced.addEventListener('change', sync);
-  pause.addEventListener('change', sync);
-  document.addEventListener('visibilitychange', sync);
+  const start = () => {
+    ink.drawImage(image, 0, 0);
+    fallback.hidden = true;
+    canvas.hidden = false;
+    new ResizeObserver(([entry]) => {
+      ({ width, height } = entry.contentRect);
+      const scale = Math.min(devicePixelRatio, 2);
+      canvas.width = Math.ceil(width * scale);
+      canvas.height = Math.ceil(height * scale);
+      ctx.scale(scale, scale);
+      sync();
+    }).observe(water);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }).observe(water);
+    reduced.addEventListener('change', sync);
+    pause.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+  };
+  if (image.complete && image.naturalWidth) start();
+  else image.addEventListener('load', start, { once: true });
 }

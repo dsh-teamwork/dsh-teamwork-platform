@@ -21,6 +21,7 @@ export function SeaSurface() {
       </svg>
       <div className="tide-water">
         <img src="/home/tide-water.webp" alt="" width="1080" height="1065" />
+        <img hidden src="/home/humpback.svg" alt="" />
         <canvas hidden />
       </div>
     </div>

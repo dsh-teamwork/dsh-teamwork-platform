@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Bring back the original large whale and layered sea
+
+- **What:** Restore the engraved whale artwork and slow surface swim from `8ca33b89` alongside the current cross-device demo.
+- **Why:** Keep the broad back close to the waterline and let the submerged body fade into the waves.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `8ca33b89`
+
 ## 2026-12-30 — Restore the quiet surface glide
 
 - **What:** Let the home page whale swim level and sink as one silhouette with its tail underwater.
