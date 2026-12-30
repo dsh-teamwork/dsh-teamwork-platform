@@ -263,6 +263,13 @@ body:has(.tide-story) {
 .review-nav:lang(en) span { font-size: .91em; }
 .review-paper { padding: 1.1em 0 0 1.3em; width: 76%; }
 .review-paper:lang(en) { font-size: .94em; }
+.review-loading > div:not(.review-metrics), .review-loading .review-metrics > div {
+  background: linear-gradient(105deg, #e4ebf4 35%, #f8fbff 50%, #e4ebf4 65%) 100% 0 / 250% 100%;
+  animation: review-shimmer .9s ease-in-out both;
+}
+@keyframes review-shimmer { to { background-position: 0 0; } }
+.playing-tour .review-paper:not(.review-loading) { animation: review-loaded .2s ease-out; }
+@keyframes review-loaded { from { opacity: .45; translate: 0 .25em; } }
 .review-phone {
   right: 0;
   bottom: 0;

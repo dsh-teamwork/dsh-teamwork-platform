@@ -71,7 +71,17 @@ function Device({ messages, phone = false }: { messages: Messages; phone?: boole
               {!phone && <><strong className="border-l border-slate-200 pl-[.8em] text-slate-900">{copy.title}</strong><Sparkles className="ml-auto" />{copy.ask}</>}
               <span className="flex items-center gap-[.4em] rounded-[.4em] border border-slate-200 px-[.6em] py-[.2em]"><Users />{copy.share}<ChevronDown /></span>{!phone && <Ellipsis />}
             </div>
-            <div className="review-paper">
+            <div className="review-paper review-loading" data-until="14.4" hidden>
+              <strong className="text-[1.93em] tracking-tight">{copy.title}</strong>
+              <div className="mt-[.7em] h-[1em] w-2/3 rounded" />
+              <div className="review-metrics my-[1em] grid grid-cols-3 gap-[.55em]">
+                {copy.metrics.map(label => <div key={label} className="h-[4.8em] rounded-[.65em]" />)}
+              </div>
+              <div className="grid h-[11em] place-items-center rounded-[.8em]">
+                <LoaderCircle className="animate-spin text-[1.65em] text-blue-800" />
+              </div>
+            </div>
+            <div className="review-paper" data-at="14.4">
               <strong className="text-[1.93em] tracking-tight">{copy.title}</strong>
               <span className="mt-[.6em] block text-[.96em] text-slate-500">{phone ? copy.period : copy.source}</span>
               <div className="review-metrics my-[1em] grid grid-cols-3 gap-[.55em]">

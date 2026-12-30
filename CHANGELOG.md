@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Show the Q3 report loading on both devices
+
+- **What:** Show a brief shimmering placeholder and spinner before the report appears in each walkthrough.
+- **Why:** Give the report card click or tap immediate visual feedback while keeping the shared page header in place.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/globals.css`
+
 ## 2026-12-30 — Show the full Q3 report workflow on both devices
 
 - **What:** Walk through separate web and phone sessions from a typed request through order checks to opening the published report.
