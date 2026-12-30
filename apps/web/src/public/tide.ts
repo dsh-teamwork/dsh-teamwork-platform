@@ -86,53 +86,20 @@ function ease(t: number) {
   return u * u * (3 - 2 * u);
 }
 
-// Right-facing profile. Positive y is depth below the mean waterline.
-// The head leads the descent; every control point from the dorsal fin
-// forward moves down. Only the end of the tail stock lifts.
+// Glide with a level back. Only the back and dorsal fin break the surface.
 function paintWhale(ctx: CanvasRenderingContext2D, width: number, horizon: number, time: number) {
-  const t = (time + 5) % 30 - 5;
+  const t = (time + 7) % 30 - 7;
   if (t >= 20) return;
   const size = Math.min(1.06, width / 680, horizon / 94);
-  const dive = ease(t / 16);
-  const lift = ease((t - 3) / 9);
-  const sink = ease((t - 13) / 7);
-  const fin = -29 + 45 * dive + 66 * sink;
-  const shoulder = -60 + 98 * dive + 50 * sink;
-  const nose = 50 + 143 * dive;
-  const stock = 31 - 48 * lift + 99 * sink;
+  const depth = 1 - ease((t + 7) / 7) + ease((t - 5) / 15);
   ctx.save();
-  ctx.translate(width * .38 + size * (10 * t - 202), horizon * (2 - ease((t + 5) / 5)));
+  ctx.translate(width * .38 + size * (11 * t - 202), horizon + size * (6 + 86 * depth));
   ctx.scale(size, size);
-  ctx.globalAlpha = ease((t + 5) / 2) * (1 - ease((t - 18) / 2));
+  ctx.globalAlpha = 1 - depth;
 
-  const whale = new Path2D();
-  whale.moveTo(12, stock);
-  whale.bezierCurveTo(46, stock - 6, 85, fin - 6, 126, fin);
-  whale.quadraticCurveTo(133, fin - 2, 130, fin - 11);
-  whale.quadraticCurveTo(139, fin - 10, 147, fin - 3);
-  whale.bezierCurveTo(218, shoulder + 10, 347, shoulder, 413, nose - 54);
-  whale.quadraticCurveTo(451, nose - 37, 482, nose);
-  whale.bezierCurveTo(465, nose + 90, 261, 143, 149, 95 + 64 * sink);
-  whale.bezierCurveTo(71, 64 + 67 * sink, 3, stock + 51, -25, stock + 7);
-  whale.closePath();
-
-  // Both lobes meet at a shallow notch. Overlap the stock in the same
-  // winding direction so a single fill leaves no seam as the blade rolls.
-  const roll = ease((t - 7) / 9);
-  const left = -114 + 9 * roll;
-  const right = 52 + 40 * roll;
-  const ly = stock + 14 - 40 * lift + 11 * roll;
-  const ry = stock + 16 - 25 * lift - 20 * roll;
-  const notch = stock - 6;
-  whale.moveTo(left, ly);
-  whale.bezierCurveTo(left + 29, ly + 11, -36, notch - 18, -14, notch - 6);
-  whale.quadraticCurveTo(-7, notch + 5, -1, notch - 6);
-  whale.bezierCurveTo(23, notch - 11, right - 27, ry + 9, right, ry);
-  whale.bezierCurveTo(right - 20, ry + 28, 32, stock + 3, 17, stock + 19);
-  whale.quadraticCurveTo(-7, stock + 26, -24, stock + 10);
-  whale.bezierCurveTo(-47, stock - 1, left + 19, ly + 31, left, ly);
-  whale.closePath();
-
+  const whale = new Path2D(`M12 31 C46 25 85 -35 126 -29
+    Q133 -31 130 -40 Q139 -39 147 -32 C218 -50 347 -60 413 -4
+    Q451 13 482 50 C465 140 261 143 149 95 C71 64 3 82 -25 38Z`);
   const ink = ctx.createLinearGradient(0, -60, 0, 38);
   ink.addColorStop(0, '#6489a568');
   ink.addColorStop(.65, '#42698778');
@@ -144,14 +111,10 @@ function paintWhale(ctx: CanvasRenderingContext2D, width: number, horizon: numbe
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   for (const offset of [4, 10, 18, 28]) {
-    ctx.moveTo(26, stock + offset);
-    ctx.bezierCurveTo(65, stock - 4 + offset, 89, fin - 4 + offset, 147, fin + offset);
-    ctx.bezierCurveTo(218, shoulder + 13 + offset, 347, shoulder + offset, 413, nose - 52 + offset);
+    ctx.moveTo(26, 31 + offset);
+    ctx.bezierCurveTo(65, 27 + offset, 89, -33 + offset, 147, -29 + offset);
+    ctx.bezierCurveTo(218, -47 + offset, 347, -60 + offset, 413, -2 + offset);
   }
-  ctx.moveTo(left + 6, ly + 4);
-  ctx.bezierCurveTo(left + 35, ly + 21, -33, stock - 9, -12, stock + 8);
-  ctx.moveTo(right - 7, ry + 5);
-  ctx.bezierCurveTo(right - 36, ry + 22, 17, stock - 7, 3, stock + 8);
   ctx.stroke();
   ctx.restore();
 }

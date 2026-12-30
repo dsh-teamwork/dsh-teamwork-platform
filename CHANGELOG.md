@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Restore the quiet surface glide
+
+- **What:** Let the home page whale swim level and sink as one silhouette with its tail underwater.
+- **Why:** Keep the background motion subtle without a separate tail flourish.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
 ## 2026-12-30 — Shorten and reverse the surface whale
 
 - **What:** Turn the whale to the right, lower its body continuously and finish the dive with two curved, asymmetric flukes.
