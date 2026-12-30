@@ -360,7 +360,7 @@ and bounded 2 MiB queues. A message over the limit would close the channel, so
 the plugin's bridge makes everything it sends back fit (`fitFrame` in
 `src/bridge.ts`): a frame within the limit passes as it is; a larger one has
 its long strings (a tool's output, a file written) cut to 64, 16, 4 and then
-1 KiB, and a follow's snapshot or a `session/page` result then keeps its newest
+1 KiB, and a follow's snapshot or a `session/events` (legacy `session/page`) result then keeps its newest
 records and says `hasMore`. A stream frame that still cannot fit ends that
 stream with `too_large`, and a call's result answers 502 `too_large`, without
 touching the channel. A follow's opening snapshot is held to 256 KiB
@@ -370,7 +370,7 @@ oldest records go whole and it says `hasMore`; what the member and the agent
 said is shortened only in a newest record that alone does not fit. The current
 `todos` projection and a live `todo/write` are whole-list state, not transcript
 output, so fitting a frame never shortens their task strings. A client can request DSH's native `turnWindow` to open with recent turns. The clients read the history before a snapshot with
-`session/page` (`beforeSeq`, 50 messages, as DSH's own opening window), from
+`session/events` (legacy `session/page`; `beforeSeq`, 50 messages), from
 automatic opening fill or the member's "Show earlier messages". A durable user or assistant item keeps its
 event's `time` as an ISO `createdAt`, in live events, snapshots and older pages.
 
@@ -438,7 +438,7 @@ use, so DSH sees each phone as a separate client.
   accepted only for a stream this pairing opened and DSH has not ended.
 - **The list:**
   - calls: `session/list`, `session/search`, `session/create`, `session/prompt`,
-    `session/state`, `session/page`, `session/cancel`, `session/modelCatalog`,
+    `session/state`, `session/events`, `session/page`, `session/cancel`, `session/modelCatalog`,
     `teamwork/configuration`, `teamwork/selectModel`, `teamwork/selectPermission`,
     `fileReferences/list`, `sessionReferenceResolver/candidates`,
     `teamwork/skillContext`, `teamwork/selectSkillTeam`,
@@ -456,7 +456,7 @@ use, so DSH sees each phone as a separate client.
     ([ADR 0098](../adr/0098-installs-are-per-computer.md); installing stays
     in the panel,
     [ADR 0103](../adr/0103-the-catalogue-is-used-in-dsh.md));
-  - streams: `session/follow`, `workspace/follow`, `$events`.
+  - streams: `session/follow`, `session/searchStream`, `workspace/follow`, `$events`.
 - **Tests:** `tests/bridge.test.ts` in the plugin holds the list, and drives
   the bridge with a method off it, a stream off it, and frames for a stream
   the pairing did not open, expecting each refused.
@@ -497,7 +497,11 @@ sidebar does (`sessionGroups`); both hide archived ones until asked for, and an
 older plugin's list, unmarked, offers only the copy. The pin and archive land
 in that DSH's one registry, seen at its keyboard too. Forking a session and opening it in another app stay on the desktop.
 
-**Native search and Workspace state:** `session/search` takes `{ request: { query } }`, a non-blank
+**Native search and Workspace state:** `session/searchStream` accepts `{ request: { query, archived? } }`.
+The trimmed query is 1–500 UTF-16 code units; `archived` is `exclude`, `include` or `only`.
+Ranked `matches` batches precede `done` (`available`, `complete`, `hasMore`); an incomplete index
+is not an empty search. Changing the query cancels the previous stream. For older peers the
+unary `session/search` takes `{ request: { query } }`, a non-blank
 500-code-unit bound, and answers DSH's ranked `{ items: [{ sessionId, snippet }], hasMore }` without activating an
 Agent. `workspace/follow` streams DSH's `baseline`, `replace`, `upsert`, `remove`, `order`, `archived` and `pinned`
 frames. The relay client retains one projection per watched computer, including empty Workspaces and their full

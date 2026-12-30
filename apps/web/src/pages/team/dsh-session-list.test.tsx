@@ -758,12 +758,51 @@ describe('the native-shaped Web session list', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 320)); });
-    expect(relay.searchSessions).toHaveBeenCalledWith('computer', 'needle', expect.any(AbortSignal));
+    expect(relay.searchSessions).toHaveBeenCalledWith('computer', 'needle', expect.any(AbortSignal), { archived: 'exclude', onProgress: expect.any(Function) });
     expect(container.textContent).toContain('The needle in history');
+    expect(container.querySelector('mark')?.textContent).toBe('needle');
 
     await click(container.querySelector<HTMLAnchorElement>('a[href="/base/s2"]')!);
     expect(container.querySelector('input[aria-label="Search sessions"]')).toBeNull();
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
+  it('shows indexed excerpts before completion and retains them when the stream breaks', async () => {
+    let fail!: () => void;
+    relay.searchSessions = (_id, _query, _signal, options) => {
+      options?.onProgress?.({ items: [{ sessionId: 's2', snippet: '🙂 alpha + beta', highlights: [{ start: 3, end: 8 }, { start: 11, end: 15 }] }], hasMore: false });
+      return new Promise((_resolve, reject) => { fail = () => reject(new Error('offline')); });
+    };
+    await renderList([summary('s1'), summary('s2')]);
+    await click(container.querySelector('button[aria-label="Search sessions"]')!);
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Search sessions"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'alpha beta');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 320)); });
+    expect([...container.querySelectorAll('mark')].map(mark => mark.textContent)).toEqual(['alpha', 'beta']);
+    expect(container.querySelector('[aria-label="Searching session history…"]')).not.toBeNull();
+    await act(async () => { fail(); });
+    expect(container.textContent).toContain('🙂 alpha + beta');
+    expect(container.textContent).toContain(messages.team.dsh.searchInterrupted);
+  });
+
+  it.each([
+    [{ available: false }, messages.team.dsh.searchNoIndex],
+    [{ complete: false }, messages.team.dsh.searchPartial],
+  ] as const)('distinguishes limited coverage from no matches: %o', async (coverage, message) => {
+    relay.searchSessions = async () => ({ items: [], hasMore: false, ...coverage });
+    await renderList([summary('s1')]);
+    await click(container.querySelector('button[aria-label="Search sessions"]')!);
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Search sessions"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'missing');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 320)); });
+    expect(container.textContent).toContain(message);
+    expect(container.textContent).not.toContain(messages.team.dsh.noMatches);
   });
 
   it('keeps search open through the opening click’s trailing document event', async () => {

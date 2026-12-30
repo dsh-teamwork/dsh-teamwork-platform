@@ -155,9 +155,23 @@ const FolderSchema = z.object({
 });
 
 const SessionSearchSchema = z.object({
-  items: z.object({ sessionId: z.string(), snippet: z.string() }).array(),
+  items: z.object({
+    sessionId: z.string(), snippet: z.string(), title: z.string().optional(), field: z.string().optional(),
+    highlights: z.object({ start: z.number().int().nonnegative(), end: z.number().int().nonnegative() }).array().optional(),
+  }).array(),
   hasMore: z.boolean(),
 });
+const LEGACY_SEARCH = new Set([
+  'stream_not_allowed', 'method_not_allowed', 'configuration_unsupported', 'workspace_not_allowed', 'stream_closed',
+  'gateway/invocation-unavailable', 'gateway/method-unavailable', 'gateway/definition-unavailable',
+]);
+const SearchFrame = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('matches'), items: SessionSearchSchema.shape.items }),
+  z.object({
+    type: z.literal('done'), hasMore: z.boolean(), available: z.boolean(), complete: z.boolean(),
+    progress: z.object({ state: z.string() }).optional(),
+  }),
+]);
 const WorkspaceEntrySchema = z.object({
   workspaceId: z.string(), path: z.string(), title: z.string(), sessionIds: z.string().array(),
   createdAt: z.string(), updatedAt: z.string(),
@@ -311,6 +325,76 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
   /** When the member last sent a message in each session (`computerId sessionId`), until the agent's answer begins. */
   const sent = new Map<string, number>();
   const { call } = link;
+  // Older plugins reject unknown routes at either the method or scoped workspace gate.
+  // Retry only the equivalent read on that same computer, with the same address and scope.
+  async function readHistory(computerId: string, sessionId: string, beforeSeq: number, maxMessages: number) {
+    const args = { request: { address: { kind: 'session', sessionId }, beforeSeq, maxMessages } };
+    try {
+      return await call(computerId, 'session/events', args);
+    } catch (error) {
+      if (!(error instanceof RelayError && ['configuration_unsupported', 'not_allowed'].includes(error.code))) throw error;
+      return call(computerId, 'session/page', args);
+    }
+  }
+
+  const searches = new Set<{ computerId: string; stop: (code: RelayErrorCode) => void }>();
+
+  // A mux can deliver a whole result before open resolves. Close exactly once in either order.
+  function streamSearch(computerId: string, query: string, signal: AbortSignal | undefined,
+    options: Parameters<DshSessions['searchSessions']>[3]): Promise<SessionContentSearch | undefined> {
+    return new Promise((resolve, reject) => {
+      const hits = new Map<string, SessionContentSearch['items'][number]>();
+      let streamId: string | undefined;
+      let settled = false;
+      let cancel = true;
+      let received = false;
+      const active = { computerId, stop: (code: RelayErrorCode) => finish(() => reject(new RelayError(code)), false) };
+      const abort = () => finish(() => reject(signal?.reason ?? new RelayError('request_cancelled')));
+      function finish(settle: () => void, notify = true) {
+        if (settled) return;
+        settled = true;
+        cancel = notify;
+        searches.delete(active);
+        signal?.removeEventListener('abort', abort);
+        clearTimeout(timer);
+        settle();
+        if (streamId) link.close(computerId, streamId, cancel);
+      }
+      const timer = setTimeout(() => finish(() => reject(new RelayError('unavailable'))), 30_000);
+      searches.add(active);
+      signal?.addEventListener('abort', abort, { once: true });
+      const request = { query, archived: options?.archived ?? 'exclude' };
+      void link.open(computerId, 'session/searchStream', { request }, body => {
+        if (settled) return;
+        if (body.type === 'error' || body.type === 'end') {
+          const code = String((body.error as { code?: string } | undefined)?.code ?? '');
+          if (!received && LEGACY_SEARCH.has(code)) {
+            finish(() => resolve(undefined), false);
+          } else active.stop(DSH_ERRORS[code] ?? 'unavailable');
+          return;
+        }
+        if (body.type !== 'item') return;
+        received = true;
+        const frame = SearchFrame.safeParse(body.value);
+        if (!frame.success) return finish(() => reject(new RelayError('unavailable')));
+        const value = frame.data;
+        if (value.type === 'matches') {
+          for (const item of value.items) if (!hits.has(item.sessionId)) hits.set(item.sessionId, item);
+          options?.onProgress?.({ items: [...hits.values()], hasMore: false });
+        } else {
+          const { hasMore, available, complete, progress } = value;
+          finish(() => resolve({ items: [...hits.values()], hasMore, available, complete, progress: progress?.state }), false);
+        }
+      }).then(id => {
+        streamId = id;
+        if (settled) link.close(computerId, id, cancel);
+      }, error => finish(() => {
+        if (!received && error instanceof RelayError && error.code === 'configuration_unsupported') resolve(undefined);
+        else reject(error);
+      }, false));
+    });
+  }
+
   const recentInventory = new Map<string, { value?: unknown; until: number }>();
   const inventory = sharedRead(async (id: string) => {
     const copy = { value: undefined as unknown, until: 0 };
@@ -674,6 +758,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
 
   return {
     ended(computerId, reason) {
+      for (const search of searches) if (search.computerId === computerId) search.stop(reason);
       recentInventory.delete(computerId);
       inventory.clear(computerId);
       const gone = events.get(computerId);
@@ -685,6 +770,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     endedAll() {
+      for (const search of searches) search.stop('unavailable');
       recentInventory.clear();
       inventory.reset();
       events.clear();
@@ -694,6 +780,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     reset() {
+      for (const search of searches) search.stop('not_found');
       recentInventory.clear();
       inventory.reset();
       clearTimeout(retryTimer);
@@ -733,9 +820,12 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       return () => void watchers.delete(onChange);
     },
 
-    async searchSessions(computerId, query, signal): Promise<SessionContentSearch> {
+    async searchSessions(computerId, query, signal, options): Promise<SessionContentSearch> {
       signal?.throwIfAborted();
-      const result = SessionSearchSchema.parse(await call(computerId, 'session/search', { request: { query } }));
+      const streamed = await streamSearch(computerId, query, signal, options);
+      signal?.throwIfAborted();
+      if (streamed) return streamed;
+      const result = SessionSearchSchema.parse(await call(computerId, 'session/search', { request: { query } }, signal));
       // Unary relay calls have no cancel frame; an aborted search still cannot replace a newer one.
       signal?.throwIfAborted();
       return result;
@@ -794,7 +884,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     async historyPage(computerId, sessionId, beforeSeq, maxMessages) {
-      const response = await call(computerId, 'session/page', { request: { address: { kind: 'session', sessionId }, beforeSeq, maxMessages } });
+      const response = await readHistory(computerId, sessionId, beforeSeq, maxMessages);
       const { items, earlier } = historyOf(response);
       const records = z.object({ records: z.array(z.object({ event: z.unknown() })) }).parse(response).records;
       const markers = records.flatMap(({ event }) => {
@@ -811,7 +901,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       if (signal?.aborted || !follow || follow.state.earlier === null) return;
       const before = follow.state.earlier;
       const opening = follow.opening;
-      const response = await call(computerId, 'session/page', { request: { address: { kind: 'session', sessionId }, beforeSeq: before, maxMessages: HISTORY_PAGE } });
+      const response = await readHistory(computerId, sessionId, before, HISTORY_PAGE);
       // A reconnect may reuse both the follow object and the cursor. Only update this exact stream.
       if (signal?.aborted || !follows.has(follow) || !follow.ready || follow.opening !== opening || follow.state.earlier !== before) return;
       const page = historyOf(response);

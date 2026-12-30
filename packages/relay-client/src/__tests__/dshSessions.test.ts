@@ -375,7 +375,7 @@ describe('a computer\'s sessions over any link', () => {
     expect(detached.markers).toEqual([{ seq: 7, turn: 2, start: true }]);
     expect(seen).toHaveBeenCalledTimes(count);
     await sessions.older('computer', 'session');
-    expect(call).toHaveBeenCalledWith('computer', 'session/page', { request: { address: { kind: 'session', sessionId: 'session' }, beforeSeq: 24, maxMessages: 50 } });
+    expect(call).toHaveBeenCalledWith('computer', 'session/events', { request: { address: { kind: 'session', sessionId: 'session' }, beforeSeq: 24, maxMessages: 50 } });
     finishEvents('events');
     stop();
   });
@@ -405,7 +405,7 @@ describe('a computer\'s sessions over any link', () => {
     expect(seen.filter(event => event.type === 'older')).toHaveLength(0);
     await Promise.all([sessions.older('c', 's'), sessions.older('c', 's')]);
     expect(seen.filter(event => event.type === 'older')).toHaveLength(1);
-    expect(call.mock.calls.filter(([, method]) => method === 'session/page')).toHaveLength(4);
+    expect(call.mock.calls.filter(([, method]) => method === 'session/events')).toHaveLength(4);
     close();
   });
 
@@ -773,10 +773,76 @@ describe('a computer\'s sessions over any link', () => {
     expect(calls).toEqual([{ computerId: 'cloud', method: 'session/create', args: { request: { workspaceId: 'w1', agentPreset: 'reviewer' } } }]);
   });
 
-  it('searches native content with the exact request and fences an aborted answer', async () => {
-    const { link, calls } = fakeLink();
+  it('reads events first and retries the same page only on legacy plugin refusals', async () => {
+    const { link } = fakeLink();
+    const call = vi.spyOn(link, 'call').mockRejectedValueOnce(new RelayError('configuration_unsupported'))
+      .mockResolvedValueOnce({ records: [], hasMore: false, cursor: 28 });
     const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
-    await expect(sessions.searchSessions('cloud', 'release')).resolves.toEqual({ items: [{ sessionId: 's1', snippet: 'Fix it now' }], hasMore: false });
+    await sessions.historyPage!('computer', 's1', 25, 12);
+    const args = { request: { address: { kind: 'session', sessionId: 's1' }, beforeSeq: 25, maxMessages: 12 } };
+    expect(call.mock.calls).toEqual([['computer', 'session/events', args], ['computer', 'session/page', args]]);
+    call.mockRejectedValueOnce(new RelayError('offline'));
+    await expect(sessions.historyPage!('computer', 's1', 25, 12)).rejects.toMatchObject({ code: 'offline' });
+    expect(call).toHaveBeenCalledTimes(3);
+  });
+
+  it('streams cumulative ranked hits, preserving highlights and index state even before open resolves', async () => {
+    const { link, calls, opened, closed } = fakeLink();
+    const open = vi.spyOn(link, 'open');
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const onProgress = vi.fn();
+    const result = sessions.searchSessions('cloud', 'fix', undefined, { archived: 'only', onProgress });
+    expect(open).toHaveBeenCalledWith('cloud', 'session/searchStream', { request: { query: 'fix', archived: 'only' } }, expect.any(Function));
+    const { onBody, streamId } = opened[0]!;
+    const a = { sessionId: 'a', snippet: 'fix', highlights: [{ start: 0, end: 3 }], field: 'prompt' };
+    const b = { sessionId: 'b', snippet: 'fixed' };
+    onBody({ type: 'item', value: { type: 'matches', items: [a] } });
+    onBody({ type: 'item', value: { type: 'matches', items: [a, b] } });
+    expect(onProgress.mock.calls.map(([batch]) => batch.items)).toEqual([[a], [a, b]]);
+    onBody({ type: 'item', value: { type: 'done', hasMore: true, complete: false, available: true, progress: { state: 'building' } } });
+    onBody({ type: 'end' });
+    await expect(result).resolves.toEqual({ items: [a, b], hasMore: true, complete: false, available: true, progress: 'building' });
+    expect(calls).toHaveLength(0);
+    expect(closed).toEqual([{ streamId, cancel: false }]);
+  });
+
+  it('cancels in-flight search and ignores late frames; a disconnect releases waiting searches', async () => {
+    const { link, calls, opened, closed } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const controller = new AbortController();
+    const onProgress = vi.fn();
+    const result = sessions.searchSessions('cloud', 'fix', controller.signal, { onProgress });
+    controller.abort();
+    opened[0]!.onBody({ type: 'item', value: { type: 'matches', items: [] } });
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' });
+    expect(onProgress).not.toHaveBeenCalled();
+    expect(closed).toEqual([{ streamId: opened[0]!.streamId, cancel: true }]);
+    const interrupted = sessions.searchSessions('cloud', 'next');
+    sessions.ended('cloud', 'offline');
+    await expect(interrupted).rejects.toMatchObject({ code: 'offline' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('never silently restarts a partial search or retries a failed authorization check', async () => {
+    const { link, calls, opened } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const result = sessions.searchSessions('cloud', 'fix');
+    opened[0]!.onBody({ type: 'item', value: { type: 'matches', items: [] } });
+    opened[0]!.onBody({ type: 'error', error: { code: 'stream_closed' } });
+    await expect(result).rejects.toMatchObject({ code: 'unavailable' });
+    const denied = sessions.searchSessions('cloud', 'next');
+    opened[1]!.onBody({ type: 'error', error: { code: 'teamwork/not_authenticated' } });
+    await expect(denied).rejects.toMatchObject({ code: 'not_authenticated' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it.each(['stream_not_allowed', 'gateway/invocation-unavailable', 'gateway/method-unavailable', 'gateway/definition-unavailable', 'stream_closed', 'workspace_not_allowed'])(
+    'uses legacy search on %s before results and fences an aborted answer', async code => {
+    const { link, calls, opened } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const pending = sessions.searchSessions('cloud', 'release');
+    opened[0]!.onBody({ type: 'error', error: { code } });
+    await expect(pending).resolves.toEqual({ items: [{ sessionId: 's1', snippet: 'Fix it now' }], hasMore: false });
     expect(calls.at(-1)).toEqual({ computerId: 'cloud', method: 'session/search', args: { request: { query: 'release' } } });
     const controller = new AbortController();
     controller.abort();

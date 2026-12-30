@@ -210,6 +210,8 @@ export function sessionTimeBucket(updatedAt: string, now: number): { unit: 'now'
 export interface SessionSearchRow {
   session: SessionSummary;
   snippet?: string;
+  field?: string;
+  highlights?: SessionContentSearch['items'][number]['highlights'];
 }
 
 /** Immediate metadata rows lead newest-first; ranked content-only rows follow and duplicates receive the snippet. */
@@ -229,9 +231,14 @@ export function mergedSessionSearch(
   };
   for (const session of searchSessions(sessions, query, true)) include(session);
   for (const hit of content.items) include(byId.get(hit.sessionId));
-  const snippets = new Map(content.items.map((hit) => [hit.sessionId, hit.snippet]));
+  const hits = new Map(content.items.map(hit => [hit.sessionId, hit]));
   return {
-    items: ordered.slice(0, limit).map((session) => ({ session, ...(snippets.has(session.id) ? { snippet: snippets.get(session.id)! } : {}) })),
+    items: ordered.slice(0, limit).map(session => {
+      const hit = hits.get(session.id);
+      if (!hit) return { session };
+      const { snippet, field, highlights } = hit;
+      return { session, snippet, ...(field && { field }), ...(highlights && { highlights }) };
+    }),
     hasMore: content.hasMore || ordered.length > limit,
   };
 }

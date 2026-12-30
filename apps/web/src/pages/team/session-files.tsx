@@ -173,7 +173,7 @@ function treeOf(paths: readonly string[]): Node[] {
   return sort(root.children!);
 }
 
-function Highlighted({ text, query }: { text: string; query: string }) {
+export function Highlighted({ text, query }: { text: string; query: string }) {
   const at = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
   if (at < 0) return <>{text}</>;
   return <>{text.slice(0, at)}<mark className="rounded-sm bg-brand/15 text-inherit">{text.slice(at, at + query.length)}</mark>{text.slice(at + query.length)}</>;
