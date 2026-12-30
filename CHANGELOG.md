@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Reuse the home page hero frames for session recordings
+
+- **What:** Use the hero browser toolbar, phone status bar and device frames around the existing recordings.
+- **Why:** Keep the devices visually consistent across the home page.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/devices.tsx`
+
 ## 2026-12-30 — Strengthen the browser frame in the device preview
 
 - **What:** Add a thicker navy outline to the browser beside the phone on the home page.

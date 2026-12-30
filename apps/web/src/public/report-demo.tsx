@@ -36,20 +36,24 @@ function Chart({ copy, phone }: { copy: Copy; phone: boolean }) {
   );
 }
 
+export function DeviceBar({ phone = false }: { phone?: boolean }) {
+  return phone ? (
+    <div aria-hidden className="flex items-center gap-[.35em] px-[.65em] text-[.76em] font-semibold">
+      9:41<span className="mx-auto h-[1.4em] w-[5.5em] translate-x-[.7em] rounded-full bg-black" /><Signal /><Wifi /><BatteryFull />
+    </div>
+  ) : (
+    <div aria-hidden className="review-chrome">
+      <i /><i /><i /><ChevronLeft className="ml-[1em]" /><ChevronRight />
+      <span><LockKeyhole />dshteamwork.com</span>
+    </div>
+  );
+}
+
 function Device({ messages, phone = false }: { messages: Messages; phone?: boolean }) {
   const { home: { demo: copy }, team: { nav }, common } = messages;
   return (
     <div className={phone ? 'review-phone' : 'review-browser'} data-delay={phone ? 1.25 : 0}>
-      {phone ? (
-        <div className="flex items-center gap-[.35em] px-[.65em] text-[.76em] font-semibold">
-          9:41<span className="mx-auto h-[1.4em] w-[5.5em] translate-x-[.7em] rounded-full bg-black" /><Signal /><Wifi /><BatteryFull />
-        </div>
-      ) : (
-        <div className="review-chrome">
-          <i /><i /><i /><ChevronLeft className="ml-[1em]" /><ChevronRight />
-          <span><LockKeyhole />dshteamwork.com</span>
-        </div>
-      )}
+      <DeviceBar phone={phone} />
       <div className="relative flex min-h-0 grow">
         {!phone && (
           <div className="review-nav">

@@ -349,6 +349,8 @@ body:has(.tide-story) {
   .report-demo label { max-width: 57%; font-size: min(12px, 3.25cqw); padding-inline: 0; gap: .35em; line-height: 1.35; }
   .report-demo label svg { flex: none; }
 }
+.device-recordings .review-browser { top: 16%; right: 0; width: 66%; font-size: 1.55cqw; }
+.device-recordings .review-phone { top: 0; left: 1%; width: 29%; font-size: 1.72cqw; }
 .tide-intro > .tide-link {
   position: absolute;
   z-index: 2;
