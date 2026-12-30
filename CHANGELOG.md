@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Show a quarterly review across devices
+
+- **What:** Illustrate a shared report updated from a phone, with a layered ocean and a new humpback engraving in the background.
+- **Why:** Show a complete handoff without making visitors read a scaled-down console or follow several simultaneous animations.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/public/tide.ts`
+
 ## 2026-12-30 — Connect the browser and phone in the hero
 
 - **What:** Show a pausable weekly report review across devices and let the whales swim along the waves instead of jumping.
