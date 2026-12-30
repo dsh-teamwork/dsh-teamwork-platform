@@ -26,7 +26,14 @@ func TestAttentionUpgrade(t *testing.T) {
 			c.Team.Create().SetID("team").SetName("Team").ExecX(ctx)
 			for _, id := range []string{"a", "b"} {
 				c.User.Create().SetID(id).ExecX(ctx)
-				c.Membership.Create().SetTeamID("team").SetUserID(id).SetRole("member").ExecX(ctx)
+				// Seed the pre-upgrade schema without columns added by later migrations.
+				args := "?, CURRENT_TIMESTAMP, 'member', 'team', ?"
+				if name == "postgres" {
+					args = "$1, CURRENT_TIMESTAMP, 'member', 'team', $2"
+				}
+				if _, err := conn.ExecContext(ctx, "INSERT INTO memberships (id, created_at, role, team_id, user_id) VALUES ("+args+")", id, id); err != nil {
+					t.Fatal(err)
+				}
 			}
 			start := time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)
 			values := `('k',?,'knowledge',?,'team','a'), ('a',?,'artifacts',?,'team','a')`

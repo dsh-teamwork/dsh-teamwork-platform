@@ -48,7 +48,6 @@ import { api, ApiError, type Schemas, type Team } from '@/lib/api';
 import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
 import { NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
-import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
 import { useDocumentMention } from '../layout';

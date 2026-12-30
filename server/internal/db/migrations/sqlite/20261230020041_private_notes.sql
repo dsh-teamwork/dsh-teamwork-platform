@@ -1,7 +1,7 @@
 -- Disable the enforcement of foreign-keys constraints
 PRAGMA foreign_keys = off;
 -- Create "new_knowledge_spaces" table
-CREATE TABLE `new_knowledge_spaces` (`id` text NOT NULL, `created_at` datetime NOT NULL, `notes_membership_id` text NULL, `team_id` text NOT NULL, `name` text NOT NULL, `description` text NOT NULL DEFAULT (''), `reading` text NOT NULL DEFAULT ('team'), `created_by` text NOT NULL, `templates_folder_id` text NOT NULL DEFAULT (''), `owner_id` text NOT NULL DEFAULT (''), `edits` text NOT NULL DEFAULT ('direct'), PRIMARY KEY (`id`));
+CREATE TABLE `new_knowledge_spaces` (`id` text NOT NULL, `created_at` datetime NOT NULL, `notes_membership_id` text NULL, `team_id` text NOT NULL, `name` text NOT NULL, `description` text NULL, `reading` text NOT NULL DEFAULT ('team'), `created_by` text NOT NULL, `templates_folder_id` text NOT NULL DEFAULT (''), `owner_id` text NOT NULL DEFAULT (''), `edits` text NOT NULL DEFAULT ('direct'), PRIMARY KEY (`id`));
 -- Copy rows from old table "knowledge_spaces" to new temporary table "new_knowledge_spaces"
 INSERT INTO `new_knowledge_spaces` (`id`, `created_at`, `team_id`, `name`, `description`, `reading`, `created_by`, `templates_folder_id`, `owner_id`, `edits`) SELECT `id`, `created_at`, `team_id`, `name`, `description`, `reading`, `created_by`, `templates_folder_id`, `owner_id`, `edits` FROM `knowledge_spaces`;
 -- Drop "knowledge_spaces" table after copying rows
