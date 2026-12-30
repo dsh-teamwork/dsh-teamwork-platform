@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Keep two distant whales on the home page
+
+- **What:** Remove the swimmer clipped by the right edge at the start of the animation.
+- **Why:** Leave more open water behind the main whale.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/tide.ts`
+
 ## 2026-12-30 — Bring back the original large whale and layered sea
 
 - **What:** Restore the engraved whale artwork and slow surface swim from `8ca33b89` alongside the current cross-device demo.

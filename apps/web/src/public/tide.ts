@@ -85,7 +85,6 @@ function addSwimStroke(whale: SVGSVGElement) {
 const pod = [
   { start: .82, size: .31, level: .33, period: 22, phase: .18 },
   { start: .66, size: .55, level: .39, period: 27, phase: -.41 },
-  { start: -.18, size: .48, level: .41, period: 24, phase: .19 },
   { start: .21, size: 1, level: .48, period: 31, phase: .04 },
 ];
 
