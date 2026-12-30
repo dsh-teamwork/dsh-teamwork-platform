@@ -98,13 +98,17 @@ function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, w
     const speed = Math.min(11, width / 105) * (.55 + .45 * size);
     const distance = width + length;
     const x = (distance + start * width + length / 2 + time * speed) % distance - length;
-    const depth = (1 - Math.cos((time / period + phase) * Math.PI * 2)) / 2;
+    const cycle = (time / period + phase) * Math.PI * 2;
+    const depth = (1 - Math.cos(cycle)) / 2;
     const horizon = height * level;
     const crest = (u: number) => horizon + size * (5 * Math.sin(u / 78 - time * .46)
       + 2.4 * Math.sin(u / 32 + time * .6) + 1.2 * Math.sin(u / 14 - time * .77));
     // Shear strips around the spine. The flukes travel farther than the head.
     const top = crest(x + length * .65) + length * (near ? depth * .049 - .089 : depth * .103 - .102);
-    const lift = (aft: number) => aft * aft * Math.sin(.71 * time - aft * 3.5 + period) * Math.min(length, 540) * .058;
+    // Let the main whale's tail trail the descent without lifting the shoulders.
+    const tailRise = near ? length * .012 * Math.max(0, Math.sin(cycle)) ** 2 : 0;
+    const lift = (aft: number) => aft * aft * Math.sin(.71 * time - aft * 3.5 + period) * Math.min(length, 540) * .058
+      - tailRise * (Math.max(0, aft - .4) / .6) ** 2;
     ctx.save();
     ctx.globalAlpha = (.32 + .57 * size) * (1 - depth * .45);
     const scale = ctx.getTransform().a;
