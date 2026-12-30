@@ -437,7 +437,7 @@ export function HomePage(props: HomeProps) {
                 {workspace?.community && <Community community={workspace.community} className={`${installLink} gap-1.5`} />}
               </div>
             </div>
-            <ReportDemo copy={messages.home.demo} pause={t('collaborate.pause')} play={t('collaborate.play')} />
+            <ReportDemo messages={messages} pause={t('collaborate.pause')} play={t('collaborate.play')} />
           </div>
           <a href="#shift" className="tide-link">{t('woodcut.dive')} <span aria-hidden="true">↓</span></a>
         </section>

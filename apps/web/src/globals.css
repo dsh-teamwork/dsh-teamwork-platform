@@ -212,7 +212,7 @@ body:has(.tide-story) {
   line-height: 1.43;
   font-family: Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
-.review-browser .lucide, .review-phone .lucide { width: 1.22em; height: 1.22em; flex: none; stroke-width: 1.7; }
+.review-browser .lucide, .review-phone .lucide { width: 1.22em; height: 1.22em; flex: none; }
 .review-browser {
   width: 89%;
   height: 33.8em;
@@ -252,8 +252,12 @@ body:has(.tide-story) {
 .review-nav { display: flex; flex-direction: column; width: 23%; padding: 1em .65em; background: #f4f6fa; color: #41506b; }
 .review-nav > * { display: flex; align-items: center; gap: .6em; padding: .62em; border-radius: .55em; white-space: nowrap; }
 .review-nav strong { padding: 0 .4em 1.4em; color: #172747; }
-.review-nav strong svg { margin-left: auto; }
-.review-nav img, .review-nav b { width: 1.85em; height: 1.85em; }
+.review-nav strong .lucide { margin-left: auto; }
+.review-nav b { width: 1.85em; height: 1.85em; }
+.review-nav { isolation: isolate; }
+.review-selected { position: relative; font-weight: 500; }
+.review-selected::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #e7ebf1; border-radius: inherit; }
+.review-selected::after { content: ''; position: absolute; inset: 18% auto 18% 0; width: .24em; border-radius: 1em; background: var(--brand); }
 .review-nav b { display: grid; place-items: center; border-radius: 50%; background: #d6e2fa; color: #344c85; }
 .review-nav small { margin-top: 1.7em; color: #667993; font-size: .9em; }
 .review-nav i { margin-left: auto; flex: none; width: .55em; height: .55em; border-radius: 50%; background: #22ae80; }
@@ -275,7 +279,8 @@ body:has(.tide-story) {
 .review-phone:lang(en) { font-size: 1.42cqw; }
 .review-phone .lucide-signal, .review-phone .lucide-wifi, .review-phone .lucide-battery-full { stroke-width: 2.4; }
 .review-phone::after { content: ''; position: absolute; bottom: .48em; left: 34%; width: 32%; height: .26em; background: #182031; border-radius: 1em; }
-.review-phone .lucide-chart-no-axes-combined { width: 2em; height: 2em; }
+.review-phone .lucide-shapes { width: 2em; height: 2em; }
+.tour-list, .tour-shell { position: absolute; inset: 1.85em .92em 1.65em; display: flex; flex-direction: column; background: white; }
 .review-phone p { align-self: end; max-width: 91%; padding: .62em .82em; background: #f1f3f7; border-radius: 1em; text-wrap: pretty; }
 @media (max-width: 36rem) {
   .report-demo { aspect-ratio: 100 / 91; }
@@ -290,17 +295,36 @@ body:has(.tide-story) {
   .review-metrics > :last-child, .report-total { display: none; }
   .review-paper > strong { font-size: 1.7em; }
 }
-/* Phone request, chart update, then agent confirmation. A static visit sees
-   the finished report, including the second series. */
+/* One clock, with opaque scenes layered over the static, completed report. */
+.tour-doc, .tour-usage, .tour-list, .tour-shell { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .report-ask { animation: report-ask 18s infinite; }
-  .report-region { animation: report-region 18s infinite; }
-  .report-answer { animation: report-answer 18s infinite; }
+  .report-demo { --tour: 12s infinite; }
+  .report-ask { animation: report-ask var(--tour); }
+  .report-region { animation: report-region var(--tour); }
+  .report-answer { animation: report-answer var(--tour); }
+  .tour-doc { animation: tour-doc var(--tour); }
+  .tour-selection::before, .tour-selection::after { animation: tour-select var(--tour); animation-play-state: inherit; }
+  .tour-usage { animation: tour-usage var(--tour); }
+  .tour-list { animation: tour-list var(--tour); }
+  .tour-shell { animation: tour-shell var(--tour); }
+  .tour-draft { animation: tour-draft var(--tour); }
+  .tour-draft code { animation: tour-type var(--tour) steps(15); }
+  .tour-send { animation: tour-send var(--tour); }
+  .tour-result { animation: tour-result var(--tour); }
   .report-demo:has(input:checked) * { animation-play-state: paused; }
 }
-@keyframes report-ask { 0%, 20%, 100% { opacity: 0; translate: 0 .5em; } 24%, 94% { opacity: 1; translate: none; } }
-@keyframes report-region { 0%, 43%, 100% { clip-path: inset(-4px 102% -4px -4px); } 53%, 94% { clip-path: inset(-4px); } }
-@keyframes report-answer { 0%, 60%, 100% { opacity: 0; } 65%, 94% { opacity: 1; } }
+@keyframes report-ask { 0%, 4%, 100% { opacity: 0; translate: 0 .5em; } 7%, 85% { opacity: 1; translate: none; } }
+@keyframes report-region { 0%, 9%, 100% { clip-path: inset(-4px 102% -4px -4px); } 15%, 85% { clip-path: inset(-4px); } }
+@keyframes report-answer { 0%, 17%, 100% { opacity: 0; } 20%, 85% { opacity: 1; } }
+@keyframes tour-doc { 0%, 33%, 85%, 100% { opacity: 0; } 35%, 80% { opacity: 1; } }
+@keyframes tour-select { 0%, 33%, 85%, 100% { translate: none; } 35%, 80% { translate: 0 2.67em; } }
+@keyframes tour-usage { 0%, 69%, 100% { opacity: 0; } 71%, 98% { opacity: 1; } }
+@keyframes tour-list { 0%, 37%, 60%, 100% { opacity: 0; } 39%, 56% { opacity: 1; } }
+@keyframes tour-shell { 0%, 51%, 100% { opacity: 0; } 53%, 98% { opacity: 1; } }
+@keyframes tour-draft { 0%, 53%, 65%, 100% { opacity: 0; } 54%, 64% { opacity: 1; } }
+@keyframes tour-type { 0%, 54% { clip-path: inset(0 100% 0 0); } 61%, 100% { clip-path: inset(0); } }
+@keyframes tour-send { 0%, 64% { opacity: 0; } 66%, 100% { opacity: 1; } }
+@keyframes tour-result { 0%, 76% { opacity: 0; } 79%, 100% { opacity: 1; } }
 .tide-intro > .tide-link {
   position: absolute;
   z-index: 2;

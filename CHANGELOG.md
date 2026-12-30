@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Shorten the home page tour
+
+- **What:** Show shared reports, knowledge, usage and mobile DSH sessions in twelve seconds with console icons and a larger surfacing whale.
+- **Why:** Show the first handoff immediately and convey the whale's scale without showing its full outline.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/src/public/tide.ts`
+
 ## 2026-12-30 — Show a quarterly review across devices
 
 - **What:** Illustrate a shared report updated from a phone, with a layered ocean and a new humpback engraving in the background.
