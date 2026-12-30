@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, ArrowUp, BatteryFull, Check, ChevronDown, ChevronLeft, ChevronRight, Delete, Ellipsis, FileSpreadsheet, FolderOpen,
+  ArrowLeft, ArrowUp, BatteryFull, Check, ChevronDown, ChevronLeft, ChevronRight, Delete, Ellipsis, FolderOpen, PlugZap,
   House, Laptop, LibraryBig, LoaderCircle, LockKeyhole, MessageSquare, MousePointer2, PanelLeftClose, Pause, Play, Plus,
   CornerDownLeft, Globe, Shapes, Signal, Sparkles, Square, SquarePen, Users, Wifi,
 } from 'lucide-react';
@@ -151,13 +151,13 @@ function Session({ messages, phone }: { messages: Messages; phone: boolean }) {
         <div className="review-thread min-h-0 grow overflow-hidden">
           <div className="review-ready flex h-full flex-col items-center justify-center gap-[.8em]" data-until="5.4">
             <Sparkles className="text-[1.75em] text-blue-800" /><strong className="text-[1.18em]">{copy.ready}</strong>
-            <span className="flex items-center gap-[.4em] rounded-[.55em] border border-slate-200 p-[.55em]"><FileSpreadsheet className="text-teal-700" />orders.csv</span>
+            <span className="flex items-center gap-[.4em] rounded-[.55em] border border-slate-200 p-[.55em]"><PlugZap className="text-teal-700" />{copy.crm}</span>
           </div>
           <div className="review-log" data-at="5.4">
             <p>{prompt}</p>
             <div data-until="6.1" className="flex items-center gap-[.5em] text-slate-500"><LoaderCircle className="animate-spin" />{dsh.activity.analyzing}</div>
             <div data-at="6.1" data-type=".65">{phone ? copy.phonePlan : copy.plan}</div>
-            {step(6.8, 7.8, 'head orders.csv')}
+            {step(6.8, 7.8, copy.queryOrders)}
             <div data-at="7.8" data-type=".75">{copy.applyRule}</div>
             {step(8.6, 9.6, 'python q3.py')}
             <div data-at="9.6" data-type="1">{phone ? copy.phoneChecked : copy.checked}</div>

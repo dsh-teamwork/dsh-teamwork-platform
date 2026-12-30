@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Use a connected company CRM in the Q3 walkthrough
+
+- **What:** Replace the sample CSV with a CRM connection, order lookup and CRM source labels in both walkthroughs.
+- **Why:** Show how an agent can use a company's existing system as the source for a shared report.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`, `apps/web/content/docs/zh-CN/connectors.md`
+
 ## 2026-12-30 — Show the Q3 report loading on both devices
 
 - **What:** Show a brief shimmering placeholder and spinner before the report appears in each walkthrough.
