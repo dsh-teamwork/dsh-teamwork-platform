@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-30 — Show personal DSH activity in user and team lists
 
-- **What:** Add sortable registered, paired, active today, online and last active DSH metrics to both management lists and APIs, and member counts to teams.
+- **What:** Add sortable registered, paired, active today and last active DSH metrics to both management lists, and member counts to teams. The list APIs also return online counts.
 - **Why:** Operators can compare accounts and teams without opening each detail page.
 - **Breaking:** None
 - **Upgrade:** Nothing

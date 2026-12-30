@@ -12,7 +12,6 @@ const hostColumns = [
   ['registered', 'dshRegistered'],
   ['paired', 'dshPaired'],
   ['activeToday', 'dshActiveToday'],
-  ['online', 'dshOnline'],
   ['lastActiveAt', 'dshLastActive'],
 ] as const;
 
