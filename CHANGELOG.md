@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Restore the full whale profile on the home page
+
+- **What:** Restore the original whale proportions, swim and translucent waves from `90ee82a7`, keeping two distant whales.
+- **Why:** Show the main whale's full silhouette as it swims below the surface.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `90ee82a7`
+
 ## 2026-12-30 — Tilt the main whale into its dive
 
 - **What:** Pitch the main whale head-first during descent instead of lifting only the tail.

@@ -85,7 +85,7 @@ function addSwimStroke(whale: SVGSVGElement) {
 const pod = [
   { start: .82, size: .31, level: .33, period: 22, phase: .18 },
   { start: .66, size: .55, level: .39, period: 27, phase: -.41 },
-  { start: .21, size: 1, level: .48, period: 31, phase: .04 },
+  { start: .24, size: 1, level: .48, period: 31, phase: .04 },
 ];
 
 function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, width: number, height: number, time: number) {
@@ -93,30 +93,24 @@ function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, w
   const span = Math.min(540, width * (width < 640 ? .64 : .39));
   for (const { start, size, level, period, phase } of pod) {
     if (width < 640 && size < .5) continue;
-    const near = size === 1;
-    const length = near ? Math.min(1320, Math.max(width * .92, Math.min(840, width * 1.55))) : span * size;
+    const length = span * size;
     const speed = Math.min(11, width / 105) * (.55 + .45 * size);
     const distance = width + length;
     const x = (distance + start * width + length / 2 + time * speed) % distance - length;
-    const cycle = (time / period + phase) * Math.PI * 2;
-    const depth = (1 - Math.cos(cycle)) / 2;
+    const depth = (1 - Math.cos((time / period + phase) * Math.PI * 2)) / 2;
     const horizon = height * level;
     const crest = (u: number) => horizon + size * (5 * Math.sin(u / 78 - time * .46)
       + 2.4 * Math.sin(u / 32 + time * .6) + 1.2 * Math.sin(u / 14 - time * .77));
     // Shear strips around the spine. The flukes travel farther than the head.
-    const top = crest(x + length * .65) + length * (near ? depth * .049 - .089 : depth * .103 - .102);
-    // Pitch the whole swimmer about mid-back as the head dives.
-    const pitch = near ? .075 * Math.max(0, Math.sin(cycle)) ** 2 : 0;
-    const lift = (aft: number) => aft * aft * Math.sin(.71 * time - aft * 3.5 + period) * Math.min(length, 540) * .058
-      + length * pitch * (.45 - aft);
+    const top = crest(x + length * .65) + length * (depth * .103 - .102);
+    const lift = (aft: number) => aft * aft * Math.sin(.71 * time - aft * 3.5 + period) * length * .058;
     ctx.save();
     ctx.globalAlpha = (.32 + .57 * size) * (1 - depth * .45);
     const scale = ctx.getTransform().a;
     // Adjacent strips share a device-pixel edge to avoid alpha seams.
     const pixels = Math.round(length * scale);
-    const end = Math.min(pixels, Math.ceil((width - x) * scale));
-    for (let left = Math.max(0, Math.floor(-x * scale)); left < end; left += 12) {
-      const strip = Math.min(12, end - left);
+    for (let left = 0; left < pixels; left += 12) {
+      const strip = Math.min(12, pixels - left);
       const aft = 1 - left / pixels;
       const y = lift(aft);
       const slope = (lift(aft - strip / pixels) - y) * scale / strip;
@@ -127,9 +121,8 @@ function paintSurface(ctx: CanvasRenderingContext2D, whale: HTMLCanvasElement, w
 
     // A translucent swell crosses each swimmer. The ink fades with depth.
     const sea = ctx.createLinearGradient(0, horizon, 0, height);
-    sea.addColorStop(0, near ? '#82b4da80' : '#a6cbe54a');
-    if (near) sea.addColorStop(.22, '#92bfe0df');
-    sea.addColorStop(.58, near ? '#a2c9e5' : '#d4e8f599');
+    sea.addColorStop(0, size === 1 ? '#82b4da80' : '#a6cbe54a');
+    sea.addColorStop(.58, size === 1 ? '#a2c9e5cb' : '#d4e8f599');
     sea.addColorStop(1, '#e1eef8');
     ctx.beginPath();
     for (let u = 0; u < width + 6; u += 6) ctx.lineTo(u, crest(u));
