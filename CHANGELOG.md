@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-30 — Shorten the English session button in the hero demo
+
+- **What:** Use “New” beside the session list heading in the English walkthrough.
+- **Why:** Keep the heading and button on one line on the phone.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/public/report-demo.tsx`
+
 ## 2026-12-30 — Reuse the home page hero frames for session recordings
 
 - **What:** Use the hero browser toolbar, phone status bar and device frames around the existing recordings.

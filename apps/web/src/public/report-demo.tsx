@@ -137,9 +137,9 @@ function Session({ messages, phone }: { messages: Messages; phone: boolean }) {
         <div className="flex items-center gap-[.55em] border-b border-slate-100 pb-[.9em]">
           <Laptop /><strong>{copy.computer}</strong><span className="ml-auto text-[.85em] text-teal-700">● {dsh.online}</span>
         </div>
-        <div className="my-[1.35em] flex items-center justify-between">
+        <div className="my-[1.35em] flex items-center justify-between whitespace-nowrap">
           <strong>DSH · {dsh.sessionsTitle}</strong>
-          <span className="review-action flex items-center gap-[.4em] rounded-[.6em] bg-[#202d5e] px-[.8em] py-[.56em] text-white" data-click="1.1"><SquarePen />{dsh.newSession}</span>
+          <span className="review-action flex items-center gap-[.4em] rounded-[.6em] bg-[#202d5e] px-[.8em] py-[.56em] text-white" data-click="1.1"><SquarePen />{copy.newSessionButton}</span>
         </div>
         <div className="mb-[.5em] flex items-center gap-[.4em] text-[.91em] text-slate-500"><ChevronDown /><FolderOpen />{copy.workspace}</div>
         {copy.recent.map((title, i) => <div key={title} className="flex items-center gap-[.55em] border-b border-slate-100 py-[1em]"><MessageSquare />{title}<span className="ml-auto text-[.8em] text-slate-500">{['09:32', '09:16', '08:40'][i]}</span></div>)}

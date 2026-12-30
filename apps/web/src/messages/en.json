@@ -199,6 +199,7 @@
       "version": "Shared page · Version 1",
       "workspace": "Sales analysis",
       "summary": "Quarterly insight",
+      "newSessionButton": "New",
       "ready": "What should we analyze?",
       "period": "Company CRM · Jul–Sep",
       "space": "Space"
