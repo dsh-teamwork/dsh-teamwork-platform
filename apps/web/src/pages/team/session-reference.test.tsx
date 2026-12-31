@@ -9,7 +9,7 @@ const read = vi.hoisted(() => vi.fn((path: string | null) => ({ data: path?.incl
   ? { title: 'Daily report', icon: '📊', currentVersion: 6, versions: [
     { number: 6, author: { name: 'Latest' }, createdAt: '2026-12-30T02:30:00Z' },
     { number: 5, author: { name: 'Lin' }, createdAt: '2026-12-29T02:30:00Z' },
-  ], text: '# AwesomeBuilders 收录数据看板' }
+  ], text: '# AwesomeBuilders résumé' }
   : { title: 'Shared dashboard', currentVersion: 4, versions: [{ number: 3, author: { id: 'a', name: 'Kai' }, createdAt: '2026-12-28T02:30:00Z' }] } })));
 vi.mock('@/lib/use-api', () => ({ useApi: read }));
 
@@ -24,7 +24,7 @@ afterEach(() => { vi.unstubAllGlobals(); read.mockClear(); });
 
 describe('session references', () => {
   it('uses the cited version for the card and the internal document route', () => {
-    const html = render('- Report\n  knowledge:doc@5#awesomebuilders-收录数据看板');
+    const html = render('- Report\n  knowledge:doc@5#awesomebuilders-résumé');
     expect(read).toHaveBeenCalledWith('teams/t/knowledge/documents/doc?version=5');
     expect(html).toContain('session-reference');
     expect(html).toContain('Daily report');
@@ -35,8 +35,8 @@ describe('session references', () => {
     expect(html).toContain('Lin');
     expect(html).not.toContain('Latest');
     expect(html).toContain('2026-12-29T02:30:00Z');
-    expect(html).toContain('AwesomeBuilders 收录数据看板');
-    expect(html).toContain('/teams/t/knowledge/doc?version=5#' + encodeURIComponent('awesomebuilders-收录数据看板'));
+    expect(html).toContain('AwesomeBuilders résumé');
+    expect(html).toContain('/teams/t/knowledge/doc?version=5#' + encodeURIComponent('awesomebuilders-résumé'));
     expect(html).not.toContain('_blank');
   });
   it.each(['artifact:a@3', '`artifact:a@3`', 'https://team.example/teams/t/artifacts/a?v=3', '[wrong](/teams/t/artifacts/a?version=3)'])('opens %s internally', value => {
