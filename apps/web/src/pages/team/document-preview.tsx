@@ -36,7 +36,7 @@ export function DocumentPreview({ teamId, documentId, version, anchor, state, op
     return <p role="alert" className="p-4 text-sm text-muted-foreground">{gone ? t('unavailable') : word(error)}</p>;
   }
   // Wiki links are drawn when the editor mounts; resolve them against the member's own tree.
-  if (!doc || (!tree.data && !tree.error)) return <p className="p-4 text-sm text-muted-foreground">{t('loading')}</p>;
+  if (!doc || (!tree.data && !tree.error)) return <p role="status" className="p-4 text-sm text-muted-foreground">{t('loading')}</p>;
 
   const { frontMatter, body } = splitFrontMatter(doc.text);
   const text = splitLeadingTitle(body, doc.title).rest;
