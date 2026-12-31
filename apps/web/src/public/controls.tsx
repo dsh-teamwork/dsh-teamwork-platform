@@ -3,11 +3,11 @@
  * (components/theme-toggle.tsx, components/ui/select.tsx) but without React in
  * the browser: the markup is prerendered and src/public/client.ts wires it.
  * The theme button shows the theme in force through `.dark` on <html>, which
- * the first-paint script sets; the language menu is a <details> whose items post the choice and reload.
+ * the first-paint script sets; the language menu links to each translation.
  */
 
 import { Check, ChevronDown, Languages, Moon, Sun } from 'lucide-react';
-
+import { createContext, useContext } from 'react';
 import { IntlProvider } from 'use-intl';
 
 import { SiteFooter } from '@/components/site-footer';
@@ -16,16 +16,21 @@ import { cn } from '@/lib/utils';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
+import { publicPath } from './site';
+
+/** The same unprefixed path used for this document's alternate URLs. */
+export const PublicPagePath = createContext('/');
+
 export function PublicHeader({ locale }: { locale: Locale }) {
   const { common, docs } = locale === 'zh-CN' ? zhCN : en;
   return (
     <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-3 min-[480px]:gap-3 sm:px-6">
-        <a href="/" aria-label={common.appName} className="flex shrink-0 items-center gap-2.5 font-bold tracking-tight">
+        <a href={publicPath('/', locale)} aria-label={common.appName} className="flex shrink-0 items-center gap-2.5 font-bold tracking-tight">
           <img src="/logo.svg" alt="" width={26} height={26} />
           <span className="hidden min-[480px]:inline">{common.appName}</span>
         </a>
-        <a href="/docs" className="px-2 text-sm text-muted-foreground hover:text-foreground min-[480px]:px-0">{docs.title}</a>
+        <a href={publicPath('/docs', locale)} className="px-2 text-sm text-muted-foreground hover:text-foreground min-[480px]:px-0">{docs.title}</a>
         <div className="ml-auto flex items-center gap-1 sm:gap-3">
           <LocaleMenu locale={locale} label={common.language} names={(l) => common.localeNames[l]} placement="header" />
           <ThemeButton label={common.theme.toggle} />
@@ -89,6 +94,7 @@ export function LocaleMenu({
   placement?: 'header' | 'footer';
 }) {
   const header = placement === 'header';
+  const path = useContext(PublicPagePath);
   return (
     <details data-menu="" className="relative">
       <summary
@@ -118,17 +124,18 @@ export function LocaleMenu({
         )}
       >
         {LOCALES.map((l) => (
-          <button
+          <a
             key={l}
-            type="button"
-            role="menuitemradio"
-            aria-checked={l === locale}
+            href={publicPath(path, l)}
+            hrefLang={l}
+            role="menuitem"
+            aria-current={l === locale ? 'page' : undefined}
             data-locale={l}
             className="relative flex w-full items-center rounded-md py-1.5 pr-8 pl-2.5 text-left text-sm hover:bg-accent"
           >
             {names(l)}
             {l === locale && <Check className="absolute right-2 size-4" aria-hidden />}
-          </button>
+          </a>
         ))}
       </div>
     </details>

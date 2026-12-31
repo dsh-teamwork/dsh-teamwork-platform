@@ -1,11 +1,10 @@
 ---
 title: 快速入门
-description: 从一个人的 DSH，到整个团队的 AI 工作空间。
+searchTitle: DeepSeek Harness 团队协作入门
+description: 创建团队 AI 工作空间，安装 DSH 插件，邀请成员共享模型和知识。以一份周报为例，学习如何让 Agent 引用团队资料并请同事审阅。
 ---
 
-既要商业 AI 产品的完整体验，也要开源生态的自由与掌控。
-
-DSH Teamwork 基于 DeepSeek Harness（DSH）开源生态构建。在桌面或终端开始工作，用网页或手机跟进进度，把报告分享给同事审阅。团队可以自主选择模型，统一管理权限和预算，也可以在自己的服务器上部署开源社区版。
+DSH Teamwork 是基于 DeepSeek Harness（DSH）的团队 AI 工作空间。[安装插件](/docs/install)后，在桌面或终端开始工作，用[手机远程跟进 DSH 会话](/docs/my-dsh)，把报告分享给同事审阅。团队可以统一管理模型、权限和预算，也可以[私有化部署开源社区版](/docs/self-hosting)。
 
 试着从周报开始。让 Agent 引用团队知识文档，把周报发布为保留版本的共享页面，分享给同事，再发起协作事项请对方审阅。
 

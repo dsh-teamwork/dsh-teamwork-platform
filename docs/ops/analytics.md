@@ -1,6 +1,6 @@
 # Analytics
 
-> **Status:** Current · **Updated:** 2026-11-18
+> **Status:** Current · **Updated:** 2026-12-31
 
 What reaches PostHog: anonymous page counts from the browser (and, in the
 closed edition, anonymous screen counts from its phone app), and nothing else.
@@ -72,3 +72,26 @@ ORDER BY day
 Do not, without a decision recorded here first. Tracking what a person or an
 account does is a non-goal; a question PostHog's page counts cannot answer is
 answered from the database.
+
+## 6. Search indexing, outside product analytics
+
+Before a public URL change, record the previous 28 days of clicks, impressions,
+CTR and top queries by language and page in the verified properties. After
+deploying, run `node apps/web/scripts/check-indexability.mjs https://your-domain.example`
+with the public origin, not a console URL. The check reads the live robots
+declaration, sitemap and initial HTML without cookies. A failure means check
+the deployed application URL, redirects, build and indexing directives before
+submission. It does not measure actual index membership or submit anything.
+
+Submit the same final `/sitemap.xml` URL once in [Google Search Console](https://search.google.com/search-console/)
+and [Baidu Search Resource Platform](https://ziyuan.baidu.com/linksubmit/index)
+under the verified origin. Check processing status and last read, not just
+submission. Baidu's daily submission quota is separate from file capacity.
+If it is zero, keep the robots declaration and check eligibility with the site owner.
+
+After a week and again after 28 days, inspect `/`, `/en/`, `/docs/my-dsh`
+and `/en/docs/my-dsh` in Google URL Inspection. Compare submitted and indexed
+pages, selected canonicals and crawl errors. In Baidu compare the whole site,
+`/docs/` and `/en/` directory rules, crawl errors and search queries. Pending
+data is not zero. Compare brand and non-brand clicks separately over equal
+periods; do not infer index totals from `site:` results.

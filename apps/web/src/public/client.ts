@@ -60,30 +60,30 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-d
   }).observe(video);
 }
 
-// The language menu (src/public/controls.tsx): writes the choice (the `locale`
-// cookie, and the profile when signed in) and reloads, so the server picks the
-// page in that language. A refusal leaves the page as it is.
-for (const item of document.querySelectorAll<HTMLButtonElement>('button[data-locale]')) {
-  item.addEventListener('click', async () => {
-    if (item.getAttribute('aria-checked') === 'true') {
+// The link works without JS. Remember an explicit choice for the console, too.
+for (const item of document.querySelectorAll<HTMLAnchorElement>('a[data-locale]')) {
+  item.addEventListener('click', async (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    if (item.getAttribute('aria-current') === 'page') {
       item.closest('details')?.removeAttribute('open');
       return;
     }
-    item.disabled = true;
+    const target = new URL(item.href);
+    // Home anchors are shared; documentation headings are translated.
+    if (target.pathname === '/' || target.pathname === '/en/') target.hash = location.hash;
     try {
       const res = await fetch('/api/locale', {
         method: 'POST',
+        signal: AbortSignal.timeout(3000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ locale: item.dataset.locale }),
       });
-      if (res.ok) {
-        location.reload();
-        return;
-      }
-    } catch {
-      // Offline: handled below, as a refusal is.
+      if (!res.ok) console.warn('Could not save console language', res.status);
+    } catch (error) {
+      console.warn('Could not save console language', error);
     }
-    item.disabled = false;
+    location.assign(target);
   });
 }
 

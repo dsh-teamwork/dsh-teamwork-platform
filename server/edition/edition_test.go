@@ -151,8 +151,9 @@ func TestEditionWebConsoleReplacesTheBuild(t *testing.T) {
 	}
 	files := fstest.MapFS{
 		"index.html":                page("edition console"),
-		"public/home.en.html":       page("edition home"),
-		"public/pricing.en.html":    page("edition pricing"),
+		"public/home.en.html":       page("edition home en"),
+		"public/home.zh-CN.html":    page("edition home zh"),
+		"public/pricing.en.html":    page("edition pricing en"),
 		"public/pricing.zh-CN.html": page("edition pricing zh"),
 		"assets/edition.js":         {Data: []byte("edition")},
 	}
@@ -161,7 +162,11 @@ func TestEditionWebConsoleReplacesTheBuild(t *testing.T) {
 		return nil, nil
 	}}
 	editiontest.Each(t, []edition.Extension{ext}, editiontest.Options{}, func(t *testing.T, in *editiontest.Instance) {
-		for path, want := range map[string]string{"/": "edition home", "/pricing": "edition pricing", "/teams": "edition console", "/assets/edition.js": "edition"} {
+		for path, want := range map[string]string{
+			"/": "edition home zh", "/en/": "edition home en",
+			"/pricing": "edition pricing zh", "/en/pricing": "edition pricing en",
+			"/teams": "edition console", "/assets/edition.js": "edition",
+		} {
 			req, _ := http.NewRequest("GET", in.URL+path, nil)
 			req.Header.Set("Accept-Language", "en")
 			res, err := http.DefaultClient.Do(req)

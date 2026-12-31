@@ -15,11 +15,14 @@ import { CommunityLink } from '@/components/community';
 import { LocalePicker } from '@/components/locale-picker';
 import { LEGAL_PAGES, SiteFooter } from '@/components/site-footer';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { useSiteLocale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
+import { publicPath } from '@/public/site';
 
 const navItem = 'hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground sm:flex';
 
 export function SiteFrame({ children }: { children: ReactNode }) {
+  const locale = useSiteLocale();
   const tc = useTranslations('common');
   const td = useTranslations('docs');
   const tl = useTranslations('team.list');
@@ -28,7 +31,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-6">
           {/* The public home and docs are served by the server, not by this app's router. */}
-          <a href="/" className="mr-auto flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight">
+          <a href={publicPath('/', locale)} className="mr-auto flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight">
             <img src="/logo.svg" alt="" width={30} height={30} />
             {tc('appName')}
           </a>
@@ -36,7 +39,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
             <LayoutGrid className="size-4" aria-hidden />
             {tl('title')}
           </NavLink>
-          <a href="/docs" className={navItem}>
+          <a href={publicPath('/docs', locale)} className={navItem}>
             <BookOpen className="size-4" aria-hidden />
             {td('title')}
           </a>
