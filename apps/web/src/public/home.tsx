@@ -428,7 +428,7 @@ export function HomePage(props: HomeProps) {
                   </div>
                 </details>
               </div>
-              <div className="flex flex-wrap items-center gap-4">
+              <div className={workspace?.community ? 'flex flex-wrap items-center gap-4' : 'hidden sm:flex'}>
                 <details className="group relative hidden sm:block" data-menu="">
                   <summary className={`${installLink} cursor-pointer gap-1.5 [&::-webkit-details-marker]:hidden`}>
                     <Plug aria-hidden className="size-4" />{t('installPlugin')}<ChevronDown aria-hidden className="size-3.5 group-open:rotate-180" />
@@ -438,7 +438,6 @@ export function HomePage(props: HomeProps) {
                     {compatibility}
                   </div>
                 </details>
-                <a href={publicPath(docPath('self-hosting'), locale)} className={`${installLink} gap-1.5 sm:hidden`}><Server aria-hidden className="size-4" />{t('deploy')}</a>
                 {workspace?.community && <Community community={workspace.community} className={`${installLink} gap-1.5`} />}
               </div>
             </div>
