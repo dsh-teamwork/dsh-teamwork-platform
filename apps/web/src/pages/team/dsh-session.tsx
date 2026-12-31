@@ -1451,7 +1451,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         <ArtifactCard key={row.id} artifact={row.artifact} onOpen={passive ? undefined : () => openArtifact(row.artifact)} />
       ) : row.kind === 'assistant' ? (
         <div key={row.id} data-reading-id={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
-          <SessionMarkdown passive={passive} text={row.text} streaming={!passive && row.streaming} openFile={passive || row.streaming ? undefined : openFile} />
+          <SessionMarkdown teamId={team.id} passive={passive} text={row.text} streaming={!passive && row.streaming} openFile={passive || row.streaming ? undefined : openFile} />
           {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
           <MessageActions passive={passive} text={row.text} createdAt={row.createdAt} onLoop={!handoff?.spaceId && !row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
         </div>
