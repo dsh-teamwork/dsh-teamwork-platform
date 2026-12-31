@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-31 — Publish separate Chinese and English URLs for the AI workspace
 
-- **What:** Serve public pages in Chinese at the original paths and English under `/en/`. Link both versions in navigation, metadata and the sitemap. Clarify the home and guide search titles.
+- **What:** Serve public pages in Chinese at the original paths and English under `/en/`. Link both versions in navigation, metadata and the sitemap. Clarify the home and guide search titles and permanently redirect `/docs/admins` to the team setup guide at `/docs/models`.
 - **Why:** Make both languages discoverable without cookies or browser language headers.
 - **Breaking:** English links to bilingual public pages need the `/en` prefix to keep showing English. Console and legal URLs are unchanged.
 - **Upgrade:** Rebuild the web pages and server together. Check the public sitemap and indexing reports as described in `docs/ops/analytics.md`.

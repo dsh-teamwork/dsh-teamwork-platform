@@ -146,6 +146,15 @@ func TestLegalPagesOnlyWhenBuilt(t *testing.T) {
 	}
 }
 
+func TestRetiredAdminGuide(t *testing.T) {
+	for _, prefix := range []string{"", "/en"} {
+		res := serve(t, handler(build(false), nil), prefix+"/docs/admins?ref=guide", nil)
+		if res.StatusCode != 308 || res.Header.Get("Location") != prefix+"/docs/models?ref=guide" {
+			t.Fatalf("%s: %d %s", prefix, res.StatusCode, res.Header.Get("Location"))
+		}
+	}
+}
+
 func TestDocsUsePathLocale(t *testing.T) {
 	cases := []struct {
 		path   string

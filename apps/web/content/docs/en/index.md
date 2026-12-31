@@ -1,6 +1,6 @@
 ---
 title: Getting started
-searchTitle: Team collaboration in DeepSeek Harness
+searchTitle: DeepSeek Harness: working with your DSH agent as a team
 description: Set up a team AI workspace, install the DSH plugin and share models and knowledge. Learn how to publish a weekly report and request a teammate’s review.
 ---
 

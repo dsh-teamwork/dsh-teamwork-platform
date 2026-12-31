@@ -1,6 +1,6 @@
 ---
 title: 私有化部署社区版
-searchTitle: 私有化部署团队 AI 工作空间：Docker 与独立程序
+searchTitle: DSH Teamwork 服务器私有化部署：Docker 与独立程序
 description: 使用 Docker 或独立程序在自己的服务器上部署 DSH Teamwork 开源社区版，接入团队成员的 DSH，备份数据并升级服务。
 ---
 

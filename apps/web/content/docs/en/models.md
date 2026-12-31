@@ -1,7 +1,10 @@
 ---
 title: Models and budgets
-description: For admins. Create a team, connect a model provider, publish models with their rates, and cap what the team spends.
+searchTitle: Set up a DSH team: models, access and budgets
+description: Connect a provider to DeepSeek Harness, share models without distributing API keys, invite teammates and set spending limits for the team or individual members.
 ---
+
+Setting up a DSH team for the first time? Create the team and publish a model below, then [invite members](/docs/members) and [share plugins and skills](/docs/team-resources).
 
 A team is ready to use once it has a model members can call. You connect the
 provider and its key here; members get the models in their DSH, never the

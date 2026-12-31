@@ -252,6 +252,11 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // A document this build does not hold is not found rather than the console.
 func (s *site) doc(w http.ResponseWriter, r *http.Request, slug, locale string) {
+	if slug == "admins" {
+		target := url.URL{Path: publicPath("docs.models." + locale + ".html"), RawQuery: r.URL.RawQuery}
+		http.Redirect(w, r, target.RequestURI(), http.StatusPermanentRedirect)
+		return
+	}
 	if !pageName.MatchString(slug) {
 		http.NotFound(w, r)
 		return
