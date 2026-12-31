@@ -20,6 +20,8 @@ import { computerInTeam } from '@/lib/computer-team';
 import { useTeam } from './layout';
 import { myComputers, useComputersChanged } from '@/lib/relay';
 import { useSession } from '@/lib/session';
+import { useSiteLocale } from '@/lib/locale';
+import { publicPath } from '@/public/site';
 
 /** Signing DSH in from a shell, for a computer with no browser (the plugin's `teamwork dsh`). */
 const LOGIN = 'teamwork dsh login';
@@ -212,12 +214,13 @@ export function DshConnected({ dsh, base }: { dsh: OwnDsh; base: string }) {
 
 /** Signing DSH in to Teamwork on a computer: the plugin to install, the command to run, and the server where it is not the plugin's own. */
 export function SignInSteps() {
+  const locale = useSiteLocale();
   const t = useTranslations('team.overview.dsh');
   const server = window.location.origin;
   const code = (chunks: ReactNode) => <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] text-foreground">{chunks}</code>;
   return (
     <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-      <span>{t.rich('signIn.install', { link: (chunks) => <a href="/docs/install" className="text-foreground underline underline-offset-4">{chunks}</a> })}</span>
+      <span>{t.rich('signIn.install', { link: (chunks) => <a href={publicPath('/docs/install', locale)} className="text-foreground underline underline-offset-4">{chunks}</a> })}</span>
       <Command text={PLUGIN} />
       <span>{t('signIn.login')}</span>
       <Command text={LOGIN} />
@@ -252,4 +255,3 @@ export function Mark({ n, done }: { n: number; done: boolean }) {
     </span>
   );
 }
-

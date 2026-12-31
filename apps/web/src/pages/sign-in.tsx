@@ -14,6 +14,8 @@ import { AUTH_ERRORS, authError, type AuthError } from '@/lib/auth-error';
 import { returnPath } from '@/lib/return-path';
 import { useSession } from '@/lib/session';
 import { editionSecurity } from '@/lib/edition';
+import { useSiteLocale } from '@/lib/locale';
+import { publicPath } from '@/public/site';
 
 /** An `?error=` a sign-in round trip came back with; anything not ours reads as `unavailable`. */
 function fromQuery(value: string | null): AuthError | null {
@@ -95,6 +97,7 @@ function Field({ id, label, icon: Icon, children }: { id: string; label: string;
  * (ADR 0006).
  */
 export function SignInPage() {
+  const locale = useSiteLocale();
   const t = useTranslations('signIn');
   const te = useTranslations('authErrors');
   const tc = useTranslations('common');
@@ -142,7 +145,7 @@ export function SignInPage() {
       <BrandPanel />
       <div className="flex min-h-dvh flex-col">
         <header className="flex h-16 items-center gap-2 px-6">
-          <a href="/" className="mr-auto flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <a href={publicPath('/', locale)} className="mr-auto flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="size-4" aria-hidden />
             {tc('backHome')}
           </a>

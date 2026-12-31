@@ -17,10 +17,11 @@ import { THEME_SCRIPT } from '@/lib/theme';
 import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
+import { PublicPagePath } from './controls';
 import { DOC_PAGES, DocsPage, docPath, loadDoc } from './docs';
 import { HomePage, type HomeWorkspace } from './home';
 import { LegalDocument } from './legal-document';
-import { SITE_ORIGIN } from './site';
+import { publicPath, SITE_ORIGIN } from './site';
 
 export interface Assets {
   /** The console's stylesheet, so the pages look like the console. */
@@ -44,10 +45,11 @@ interface DocumentProps {
   path: string;
   assets: Assets;
   children: ReactNode;
+  singleLanguage?: boolean;
 }
 
-function Document({ locale, title, description, path, assets, children }: DocumentProps) {
-  const url = `${SITE_ORIGIN}${path}`;
+function Document({ locale, title, description, path, assets, children, singleLanguage }: DocumentProps) {
+  const url = SITE_ORIGIN + (singleLanguage ? path : publicPath(path, locale));
   const home = (locale === 'zh-CN' ? zhCN : en).home;
   const image = `${SITE_ORIGIN}/opengraph-image${locale === 'zh-CN' ? '.zh-CN' : ''}.png`;
   const shareTitle = path === '/' ? `${APP_NAME} · ${home.title}` : title;
@@ -60,6 +62,10 @@ function Document({ locale, title, description, path, assets, children }: Docume
         <title>{title}</title>
         <meta name="description" content={description} />
         <link rel="canonical" href={url} />
+        {!singleLanguage && <>
+          {LOCALES.map((lang) => <link key={lang} rel="alternate" hrefLang={lang} href={SITE_ORIGIN + publicPath(path, lang)} />)}
+          <link rel="alternate" hrefLang="x-default" href={SITE_ORIGIN + path} />
+        </>}
         <link rel="icon" href="/icon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/apple-icon.png" />
         <meta property="og:type" content="website" />
@@ -85,7 +91,9 @@ function Document({ locale, title, description, path, assets, children }: Docume
         ))}
         <script type="module" src={assets.script} />
       </head>
-      <body className="bg-background text-foreground antialiased">{children}</body>
+      <body className="bg-background text-foreground antialiased">
+        <PublicPagePath.Provider value={path}>{children}</PublicPagePath.Provider>
+      </body>
     </html>
   );
 }
@@ -119,7 +127,7 @@ export function renderPages(
     const doc = loadDoc(locale, slug);
     const docs = (locale === 'zh-CN' ? zhCN : en).docs.title;
     pages[`docs.${slug}.${locale}.html`] = page(
-      <Document locale={locale} title={`${doc.title} · ${APP_NAME} ${docs}`} description={doc.description} path={docPath(slug)} assets={assets}>
+      <Document locale={locale} title={`${doc.searchTitle || doc.title} · ${APP_NAME} ${docs}`} description={doc.description} path={docPath(slug)} assets={assets}>
         <DocsPage locale={locale} slug={slug} legal={legal !== null} />
       </Document>,
     );
@@ -138,7 +146,7 @@ export function renderPages(
  */
 export function legalPage(assets: Assets, name: string, title: string, description: string, markdown: string): string {
   return page(
-    <Document locale="en" title={`${title} · ${APP_NAME}`} description={description} path={`/${name}`} assets={assets}>
+    <Document singleLanguage locale="en" title={`${title} · ${APP_NAME}`} description={description} path={`/${name}`} assets={assets}>
       <LegalDocument markdown={markdown} />
     </Document>,
   );

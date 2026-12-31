@@ -5,6 +5,22 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-31 — Publish separate Chinese and English URLs for the AI workspace
+
+- **What:** Serve public pages in Chinese at the original paths and English under `/en/`. Link both versions in navigation, metadata and the sitemap. Clarify the home and guide search titles and permanently redirect `/docs/admins` to the team setup guide at `/docs/models`.
+- **Why:** Make both languages discoverable without cookies or browser language headers.
+- **Breaking:** English links to bilingual public pages need the `/en` prefix to keep showing English. Console and legal URLs are unchanged.
+- **Upgrade:** Rebuild the web pages and server together. Check the public sitemap and indexing reports as described in `docs/ops/analytics.md`.
+- **Refs:** `server/internal/web`, `apps/web/src/public`, `docs/ops/analytics.md`
+
+## 2026-12-31 — Align the public web footer with the homepage
+
+- **What:** The shared footer now describes Teamwork as the team AI workspace for DeepSeek Harness in both languages.
+- **Why:** Keep the product description consistent across public pages.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/messages/`
+
 ## 2026-12-30 — Focus local branch checks on critical Postgres paths
 
 - **What:** Run the closed edition's critical Go tests on Postgres for local branch pushes including main. Use UTC, limit local worker contention and retain full remote CI on main and full local release checks.

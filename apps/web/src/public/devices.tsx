@@ -6,6 +6,7 @@ import zhCN from '@/messages/zh-CN.json';
 
 import { docPath } from './docs';
 import { DeviceBar } from './report-demo';
+import { publicPath } from './site';
 
 export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string }) {
   const copy = (locale === 'zh-CN' ? zhCN : en).home.everywhere;
@@ -20,7 +21,7 @@ export function Devices({ locale, teamHref }: { locale: Locale; teamHref: string
             <h3 className="flex items-center gap-2 text-lg font-bold">
               <Icon aria-hidden className="size-5" />
               {key === 'cloud' ? (
-                <a href={docPath('cloud-dsh')} className="hover:underline">{copy.cloud.title}<ArrowUpRight aria-hidden className="ms-1 inline size-4" /></a>
+                <a href={publicPath(docPath('cloud-dsh'), locale)} className="hover:underline">{copy.cloud.title}<ArrowUpRight aria-hidden className="ms-1 inline size-4" /></a>
               ) : copy[key].title}
             </h3>
             <p className="grow text-pretty leading-relaxed text-muted-foreground">{copy[key].description}</p>

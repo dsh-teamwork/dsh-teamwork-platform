@@ -1,5 +1,6 @@
 ---
 title: 安装 Teamwork 插件并登录
+searchTitle: DeepSeek Harness 插件安装教程：接入团队 AI 工作空间
 description: 在 DeepSeek Harness 中安装或更新 Teamwork 插件，通过浏览器确认登录，排查常见安装问题。
 ---
 

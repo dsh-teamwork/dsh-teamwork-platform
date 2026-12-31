@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/xml"
 	"io"
 	"io/fs"
 	"net/http"
@@ -71,35 +72,27 @@ func handler(root fs.FS, v *viewer) http.Handler {
 	return New(root, o)
 }
 
-func TestHomePicksTheViewersPage(t *testing.T) {
-	cases := []struct {
-		name   string
-		viewer *viewer
-		header map[string]string
-		want   string
-	}{
-		{"nobody, nothing said", nil, nil, "home.en"},
-		{"Accept-Language", nil, map[string]string{"Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8"}, "home.zh-CN"},
-		{"Accept-Language by q, not by order", nil, map[string]string{"Accept-Language": "en;q=0.5, zh;q=0.9"}, "home.zh-CN"},
-		{"Accept-Language with q=0 dropped", nil, map[string]string{"Accept-Language": "zh;q=0, en;q=0.1"}, "home.en"},
-		{"Traditional Chinese is not Simplified", nil, map[string]string{"Accept-Language": "zh-TW, en;q=0.5"}, "home.en"},
-		{"the cookie over Accept-Language", nil, map[string]string{"Cookie": "locale=zh-CN", "Accept-Language": "en"}, "home.zh-CN"},
-		{"a cookie that is no locale is ignored", nil, map[string]string{"Cookie": "locale=fr", "Accept-Language": "zh"}, "home.zh-CN"},
-		{"signed in, no profile locale", &viewer{signedIn: true}, map[string]string{"Cookie": "locale=zh-CN"}, "home.zh-CN.signed-in"},
-		{"the profile over the cookie", &viewer{locale: "en", signedIn: true}, map[string]string{"Cookie": "locale=zh-CN", "Accept-Language": "zh"}, "home.en.signed-in"},
-		{"the profile's Chinese", &viewer{locale: "zh-CN", signedIn: true}, map[string]string{"Accept-Language": "en"}, "home.zh-CN.signed-in"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			res := serve(t, handler(build(false), c.viewer), "/", c.header)
-			got := body(t, res)
-			if res.StatusCode != 200 || !strings.Contains(got, "<body>"+c.want+"</body>") {
-				t.Fatalf("%d %s, want %s", res.StatusCode, got, c.want)
+func TestHomeUsesPathAndSignInOnly(t *testing.T) {
+	for _, c := range []struct {
+		path, preferred, want string
+	}{{"/", "en", "home.zh-CN"}, {"/en/", "zh-CN", "home.en"}} {
+		for _, v := range []*viewer{nil, {locale: c.preferred, signedIn: true}} {
+			want := c.want
+			if v != nil {
+				want += ".signed-in"
 			}
-			if res.Header.Get("Vary") != "Cookie, Authorization, Accept-Language" || res.Header.Get("Cache-Control") != "no-cache" {
+			res := serve(t, handler(build(false), v), c.path, map[string]string{"Cookie": "locale=" + c.preferred, "Accept-Language": c.preferred})
+			if got := body(t, res); res.StatusCode != 200 || !strings.Contains(got, "<body>"+want+"</body>") {
+				t.Fatalf("%s: %d %s, want %s", c.path, res.StatusCode, got, want)
+			}
+			if res.Header.Get("Vary") != "Cookie, Authorization" || res.Header.Get("Cache-Control") != "no-cache" {
 				t.Fatalf("headers %v", res.Header)
 			}
-		})
+		}
+	}
+	res := serve(t, handler(build(false), nil), "/en?ref=a%20b", nil)
+	if res.StatusCode != http.StatusPermanentRedirect || res.Header.Get("Location") != "/en/?ref=a%20b" {
+		t.Fatalf("English home: %d %v", res.StatusCode, res.Header)
 	}
 }
 
@@ -113,7 +106,7 @@ func TestAppURLNeverReachesAResponse(t *testing.T) {
 	}
 	for name, root := range roots {
 		t.Run(name, func(t *testing.T) {
-			paths := []string{"/", "/privacy", "/terms", "/sign-in", "/teams/x", "/public/home.en.html", "/public/privacy.html", "/robots.txt", "/sitemap.xml"}
+			paths := []string{"/", "/en/", "/docs", "/en/docs", "/privacy", "/terms", "/sign-in", "/teams/x", "/public/home.en.html", "/public/privacy.html", "/robots.txt", "/sitemap.xml"}
 			for _, v := range []*viewer{nil, {locale: "zh-CN", signedIn: true}} {
 				for _, p := range paths {
 					got := body(t, serve(t, handler(root, v), p, nil))
@@ -153,30 +146,39 @@ func TestLegalPagesOnlyWhenBuilt(t *testing.T) {
 	}
 }
 
-// /docs and /docs/{slug} answer in the viewer's language, like the home page,
-// and a page the build does not hold is not found rather than the console.
-func TestDocsPickTheViewersLanguage(t *testing.T) {
+func TestRetiredAdminGuide(t *testing.T) {
+	for _, prefix := range []string{"", "/en"} {
+		res := serve(t, handler(build(false), nil), prefix+"/docs/admins?ref=guide", nil)
+		if res.StatusCode != 308 || res.Header.Get("Location") != prefix+"/docs/models?ref=guide" {
+			t.Fatalf("%s: %d %s", prefix, res.StatusCode, res.Header.Get("Location"))
+		}
+	}
+}
+
+func TestDocsUsePathLocale(t *testing.T) {
 	cases := []struct {
 		path   string
 		header map[string]string
 		v      *viewer
 		want   string
 	}{
-		{"/docs", nil, nil, "docs.index.en"},
+		{"/docs", nil, nil, "docs.index.zh-CN"},
+		{"/en/docs", nil, nil, "docs.index.en"},
 		{"/docs/install", map[string]string{"Accept-Language": "zh-CN"}, nil, "docs.install.zh-CN"},
-		{"/docs/install", map[string]string{"Accept-Language": "zh-CN"}, &viewer{locale: "en"}, "docs.install.en"},
+		{"/docs/install", map[string]string{"Accept-Language": "en"}, &viewer{locale: "en"}, "docs.install.zh-CN"},
+		{"/en/docs/install", map[string]string{"Accept-Language": "zh-CN"}, &viewer{locale: "zh-CN"}, "docs.install.en"},
 	}
 	for _, c := range cases {
 		res := serve(t, handler(build(false), c.v), c.path, c.header)
 		if got := body(t, res); res.StatusCode != 200 || !strings.Contains(got, "<body>"+c.want+"</body>") || strings.Contains(got, "%APP_URL%") {
 			t.Fatalf("%s: %d %s", c.path, res.StatusCode, got)
 		}
-		if res.Header.Get("Vary") != vary {
+		if res.Header.Get("Vary") != "" {
 			t.Fatalf("%s: Vary %q", c.path, res.Header.Get("Vary"))
 		}
 	}
-	for _, p := range []string{"/docs/missing", "/docs/install/more", "/docs/install.en"} {
-		if res := serve(t, handler(build(false), nil), p, nil); res.StatusCode != http.StatusNotFound {
+	for _, p := range []string{"/docs/missing", "/docs/install/more", "/docs/install.en", "/en/docs/missing", "/en/docs/install/more", "/en/docs/install.en", "/en/teams", "/en/sign-in", "/en/privacy", "/en/assets/index-abc.js", "/en/sitemap.xml", "/en/robots.txt"} {
+		if res := serve(t, handler(build(true), nil), p, nil); res.StatusCode != http.StatusNotFound {
 			t.Fatalf("%s: %d", p, res.StatusCode)
 		}
 	}
@@ -246,19 +248,26 @@ func TestCrawlerFiles(t *testing.T) {
 		return body(t, res)
 	}
 	t.Run("lists the public pages and none of the signed-in ones", func(t *testing.T) {
-		want := "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url>\n<loc>https://example.com</loc>\n</url>\n<url>\n<loc>https://example.com/docs</loc>\n</url>\n<url>\n<loc>https://example.com/docs/install</loc>\n</url>\n</urlset>\n"
-		if got := sitemap(false); got != want {
-			t.Fatalf("%s", got)
+		var doc struct {
+			XMLName   xml.Name `xml:"http://www.sitemaps.org/schemas/sitemap/0.9 urlset"`
+			Locations []string `xml:"url>loc"`
+		}
+		if err := xml.Unmarshal([]byte(sitemap(false)), &doc); err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"https://example.com/", "https://example.com/docs", "https://example.com/docs/install", "https://example.com/en/", "https://example.com/en/docs", "https://example.com/en/docs/install"}
+		if !slices.Equal(doc.Locations, want) {
+			t.Fatalf("locations: %v", doc.Locations)
 		}
 	})
 	t.Run("lists the legal pages only where the build published them", func(t *testing.T) {
 		got := sitemap(true)
-		for _, u := range []string{"https://example.com</loc>", "https://example.com/privacy</loc>", "https://example.com/terms</loc>"} {
+		for _, u := range []string{"https://example.com/</loc>", "https://example.com/privacy</loc>", "https://example.com/terms</loc>"} {
 			if !strings.Contains(got, "<loc>"+u) {
 				t.Fatalf("%s is missing %s", got, u)
 			}
 		}
-		if strings.Count(got, "<loc>") != 5 {
+		if strings.Count(got, "<loc>") != 8 {
 			t.Fatalf("%s", got)
 		}
 	})
@@ -331,6 +340,10 @@ func TestTheConsoleCarriesTheViewersLocale(t *testing.T) {
 		want   string
 	}{
 		{"browser", nil, map[string]string{"Accept-Language": "zh-CN,en;q=0.5"}, "zh-CN"},
+		{"browser by q, not order", nil, map[string]string{"Accept-Language": "en;q=0.5, zh;q=0.9"}, "zh-CN"},
+		{"browser drops q=0", nil, map[string]string{"Accept-Language": "zh;q=0, en;q=0.1"}, "en"},
+		{"Traditional Chinese is not Simplified", nil, map[string]string{"Accept-Language": "zh-TW, en;q=0.5"}, "en"},
+		{"invalid cookie ignored", nil, map[string]string{"Cookie": "locale=fr", "Accept-Language": "zh"}, "zh-CN"},
 		{"cookie over browser", nil, map[string]string{"Accept-Language": "zh-CN", "Cookie": "locale=en"}, "en"},
 		{"profile over cookie", &viewer{locale: "zh-CN", signedIn: true}, map[string]string{"Cookie": "locale=en"}, "zh-CN"},
 	}
@@ -378,7 +391,8 @@ func TestEditionPagesByFileName(t *testing.T) {
 	b["public/plugin.html"] = page("plugin replaced")
 	h := handler(b, nil)
 	for _, c := range []struct{ path, lang, want string }{
-		{"/pricing", "en", "pricing.en"},
+		{"/en/pricing", "zh-CN", "pricing.en"},
+		{"/pricing", "en", "pricing.zh-CN"},
 		{"/pricing", "zh-CN", "pricing.zh-CN"},
 		{"/pricing/", "zh-CN", "pricing.zh-CN"},
 		{"/plugin", "en", "plugin replaced"},
@@ -390,12 +404,14 @@ func TestEditionPagesByFileName(t *testing.T) {
 			t.Fatalf("%s in %s: %s", c.path, c.lang, got)
 		}
 	}
-	if res := serve(t, h, "/pricing", nil); res.Header.Get("Vary") != vary {
-		t.Fatalf("a page per locale must vary: %q", res.Header.Get("Vary"))
+	if res := serve(t, h, "/pricing", nil); res.Header.Get("Vary") != "" {
+		t.Fatalf("a fixed translation must not vary: %q", res.Header.Get("Vary"))
 	}
 	sitemap := body(t, serve(t, h, "/sitemap.xml", nil))
-	if !strings.Contains(sitemap, "<loc>https://example.com/pricing</loc>") || !strings.Contains(sitemap, "<loc>https://example.com/plugin</loc>") || strings.Count(sitemap, "/pricing<") != 1 {
-		t.Fatalf("sitemap: %s", sitemap)
+	for _, path := range []string{"/pricing", "/en/pricing", "/plugin"} {
+		if strings.Count(sitemap, "<loc>https://example.com"+path+"</loc>") != 1 {
+			t.Fatalf("want %s once in %s", path, sitemap)
+		}
 	}
 }
 
@@ -406,7 +422,7 @@ func TestDevPagesFromVite(t *testing.T) {
 		switch r.URL.Path {
 		case "/__pages":
 			w.Write([]byte(`["home.en.html","home.zh-CN.html","pricing.en.html","docs.index.en.html"]`))
-		case "/__pages/home.zh-CN.html", "/__pages/pricing.en.html", "/__pages/docs.index.en.html":
+		case "/__pages/home.zh-CN.html", "/__pages/home.en.html", "/__pages/pricing.en.html", "/__pages/docs.index.en.html":
 			w.Write([]byte(`<html><head><link rel="canonical" href="%APP_URL%/"/></head><body>` + strings.TrimPrefix(r.URL.Path, "/__pages/") + `</body></html>`))
 		case "/index.html":
 			w.Write([]byte(`<html lang="en"><head></head><body>vite spa</body></html>`))
@@ -423,8 +439,10 @@ func TestDevPagesFromVite(t *testing.T) {
 	if got := body(t, serve(t, h, "/", html)); !strings.Contains(got, "home.zh-CN.html") || !strings.Contains(got, `href="http://localhost:3800/"`) {
 		t.Fatalf("home: %s", got)
 	}
-	if got := body(t, serve(t, h, "/pricing", map[string]string{"Accept-Language": "en"})); !strings.Contains(got, "pricing.en.html") {
-		t.Fatalf("pricing: %s", got)
+	for path, name := range map[string]string{"/en/": "home.en.html", "/en/docs": "docs.index.en.html", "/en/pricing": "pricing.en.html"} {
+		if got := body(t, serve(t, h, path, html)); !strings.Contains(got, name) {
+			t.Fatalf("%s: %s", path, got)
+		}
 	}
 	if got := body(t, serve(t, h, "/teams/x", html)); !strings.Contains(got, `<html lang="zh-CN" data-locale="zh-CN">`) || !strings.Contains(got, "vite spa") {
 		t.Fatalf("console: %s", got)
@@ -432,7 +450,7 @@ func TestDevPagesFromVite(t *testing.T) {
 	if got := body(t, serve(t, h, "/src/main.tsx", map[string]string{"Accept": "*/*"})); got != "module" {
 		t.Fatalf("module: %s", got)
 	}
-	if got := body(t, serve(t, h, "/sitemap.xml", nil)); !strings.Contains(got, "/pricing</loc>") {
+	if got := body(t, serve(t, h, "/sitemap.xml", nil)); !strings.Contains(got, "/en/pricing</loc>") || strings.Contains(got, ":3800/pricing</loc>") || strings.Count(got, "<loc>") != 4 {
 		t.Fatalf("sitemap: %s", got)
 	}
 	vite.Close()

@@ -14,7 +14,7 @@ import zhCN from '@/messages/zh-CN.json';
 import { HeaderAction, LocaleMenu, ThemeButton } from './controls';
 import { docPath, loadDoc, type Slug } from './docs';
 import paths from './sidebar-paths.json';
-import { SITE_ORIGIN } from './site';
+import { publicPath, SITE_ORIGIN } from './site';
 import { UsagePreview } from './usage-preview';
 import { Devices, StoreLinks } from './devices';
 import { Topology } from './topology';
@@ -167,6 +167,10 @@ export interface HomeProps {
   workspace?: HomeWorkspace;
 }
 
+function cloudHref(locale: Locale, workspace?: HomeWorkspace) {
+  return workspace?.cloudLink ? publicPath(workspace.cloudLink.href, locale) : `https://www.dshteamwork.com${publicPath('/cloud', locale)}`;
+}
+
 function featureTitle(locale: Locale, slug: Slug) {
   return slug === 'team-resources' && locale === 'en' ? en.home.nav.assets : loadDoc(locale, slug).title;
 }
@@ -174,7 +178,7 @@ function featureTitle(locale: Locale, slug: Slug) {
 function coreFeatures(locale: Locale) {
   const { nav } = (locale === 'zh-CN' ? zhCN : en).home;
   const feature = (slug: Slug & keyof typeof en.home.pricing.comparison, Icon: typeof Bot | typeof LoopsIcon, hint: string, title = featureTitle(locale, slug)) =>
-    ({ slug, Icon, hint, title, href: docPath(slug) });
+    ({ slug, Icon, hint, title, href: publicPath(docPath(slug), locale) });
   return [
     { label: nav.collaboration, items: [
       feature('loops', LoopsIcon, nav.loopsHint),
@@ -203,8 +207,8 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
   // Signed out, the way in is creating a team: sign-in returns to /teams, where that happens.
   const start = signedIn ? { href: '/teams', label: messages.docs.console } : { href: '/sign-in?next=%2Fteams', label: t('createTeam') };
   const nav = [
-    { href: '/docs', label: t('nav.docs') },
-    { href: '/#self-host', label: t('pricing.title') },
+    { href: publicPath('/docs', locale), label: t('nav.docs') },
+    { href: '#self-host', label: t('pricing.title') },
   ];
   const menuLink = 'block rounded-lg p-2 hover:bg-accent focus-visible:bg-accent';
   const menuTitle = 'flex items-center gap-1.5 font-semibold text-foreground';
@@ -236,7 +240,7 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
               </a>
               <StoreLinks iconsOnly label={t('everywhere.phone.platformsLabel')} />
             </div>
-            <a href={workspace?.cloudLink?.href ?? 'https://www.dshteamwork.com/cloud'} className={menuLink}>
+            <a href={cloudHref(locale, workspace)} className={menuLink}>
               <span className={menuTitle}><Cloud aria-hidden className="size-5 p-0.5" />{t('pricing.hostedTitle')}</span>
               <span className={menuHint}>{t('nav.cloudHint')}</span>
             </a>
@@ -269,7 +273,7 @@ function SiteHeader({ locale, signedIn, workspace }: HomeProps) {
   );
   return (
     <header className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-1 px-3 max-[22.5rem]:px-2 sm:gap-4 sm:px-6 xl:gap-8">
-      <a href="/" className="flex shrink-0 items-center gap-1 text-sm max-[22.5rem]:text-xs font-bold tracking-tight min-[22.5rem]:gap-1.5 min-[22.5rem]:text-base sm:gap-2.5 sm:text-lg">
+      <a href={publicPath('/', locale)} className="flex shrink-0 items-center gap-1 text-sm max-[22.5rem]:text-xs font-bold tracking-tight min-[22.5rem]:gap-1.5 min-[22.5rem]:text-base sm:gap-2.5 sm:text-lg">
         <img src="/logo.svg" alt="" width={30} height={30} className="max-[22.5rem]:size-7" />
         {tc('appName')}
         {brandTagline && <span className="hidden whitespace-nowrap text-[0.85em] font-medium text-muted-foreground sm:inline">{brandTagline}</span>}
@@ -325,7 +329,7 @@ function SiteFooter({ locale, legal, workspace }: HomeProps) {
           {tc('appName')}
         </span>
         <nav aria-label={t('nav.label')} className="ml-auto flex flex-wrap items-center justify-end gap-x-4 sm:gap-x-6">
-          <a href="/docs">{t('nav.docs')}</a>
+          <a href={publicPath('/docs', locale)}>{t('nav.docs')}</a>
           {workspace?.community && <Community community={workspace.community} className="inline-flex items-center gap-1.5 py-1.5 hover:text-foreground" footer />}
           {legal && (
             <>
@@ -363,18 +367,19 @@ export function HomePage(props: HomeProps) {
   );
 
   const origin = SITE_ORIGIN;
+  const url = origin + publicPath('/', locale);
   const groups = coreFeatures(locale);
   const features = groups.flatMap(({ items }) => items);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'Organization', '@id': `${origin}/#org`, name: tc('appName'), url: origin, logo: `${origin}/icon.png` },
-      { '@type': 'WebSite', '@id': `${origin}/#site`, name: tc('appName'), url: origin, description: t('tagline'), publisher: { '@id': `${origin}/#org` } },
+      { '@type': 'WebSite', '@id': `${url}#site`, name: tc('appName'), url, description: t('tagline'), publisher: { '@id': `${origin}/#org` } },
       {
-        '@type': 'SoftwareApplication', '@id': `${origin}/#software`, name: tc('appName'), url: origin,
+        '@type': 'SoftwareApplication', '@id': `${url}#software`, name: tc('appName'), url,
         description: t('tagline'), applicationCategory: 'BusinessApplication', operatingSystem: 'Web',
         inLanguage: locale, featureList: features.map(({ title }) => title), sameAs: COMMUNITY_REPO,
-        publisher: { '@id': `${origin}/#org` }, mainEntityOfPage: { '@id': `${origin}/#site` },
+        publisher: { '@id': `${origin}/#org` }, mainEntityOfPage: { '@id': `${url}#site` },
       },
     ],
   };
@@ -412,7 +417,7 @@ export function HomePage(props: HomeProps) {
                   <a href={start.href}>{start.label} <span aria-hidden>→</span></a>
                 </Button>
                 <Button asChild variant="outline" className="hidden h-11 px-5 text-base sm:inline-flex">
-                  <a href={docPath('self-hosting')}><Server aria-hidden />{t('deploy')}</a>
+                  <a href={publicPath(docPath('self-hosting'), locale)}><Server aria-hidden />{t('deploy')}</a>
                 </Button>
                 <details data-menu="" className="sm:hidden">
                   <summary className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
@@ -433,7 +438,7 @@ export function HomePage(props: HomeProps) {
                     {compatibility}
                   </div>
                 </details>
-                <a href={docPath('self-hosting')} className={`${installLink} gap-1.5 sm:hidden`}><Server aria-hidden className="size-4" />{t('deploy')}</a>
+                <a href={publicPath(docPath('self-hosting'), locale)} className={`${installLink} gap-1.5 sm:hidden`}><Server aria-hidden className="size-4" />{t('deploy')}</a>
                 {workspace?.community && <Community community={workspace.community} className={`${installLink} gap-1.5`} />}
               </div>
             </div>
@@ -535,7 +540,7 @@ export function HomePage(props: HomeProps) {
               <ul className="divide-y border-y">
                 {([['tools', 'team-resources', Boxes], ['models', 'models', ChartColumn], ['agents', 'coding-agents', Plug], ['host', 'self-hosting', Server]] as const).map(([key, slug, Icon]) => (
                   <li key={key}>
-                    <a className="flex items-center gap-4 py-5 hover:underline" href={docPath(slug)}>
+                    <a className="flex items-center gap-4 py-5 hover:underline" href={publicPath(docPath(slug), locale)}>
                       <Icon aria-hidden className="size-5 shrink-0" />{t(`assets.${key}`)}<span className="ms-auto" aria-hidden>→</span>
                     </a>
                   </li>
@@ -606,7 +611,7 @@ export function HomePage(props: HomeProps) {
                           <a href={COMMUNITY_REPO}>{t('pricing.repo')}</a>
                         </Button>
                         <Button asChild size="sm" variant="outline">
-                          <a href="/docs/self-hosting">{t('pricing.guide')}</a>
+                          <a href={publicPath(docPath('self-hosting'), locale)}>{t('pricing.guide')}</a>
                         </Button>
                       </div>
                     </td>
@@ -614,7 +619,7 @@ export function HomePage(props: HomeProps) {
                       <div className="flex flex-wrap gap-2">
                         {workspace && <Button asChild size="sm"><a href={start.href}>{start.label}</a></Button>}
                         <Button asChild size="sm" variant="outline">
-                          <a href={workspace?.cloudLink?.href ?? 'https://www.dshteamwork.com/cloud'}>{workspace?.cloudLink?.label ?? t('pricing.hostedTitle')}</a>
+                          <a href={cloudHref(locale, workspace)}>{workspace?.cloudLink?.label ?? t('pricing.hostedTitle')}</a>
                         </Button>
                       </div>
                     </td>

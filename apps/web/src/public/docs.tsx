@@ -5,8 +5,7 @@
  * drawn by `scripts/docs-shots/make.mjs`. Each page is a Markdown file in `content/docs/{locale}/{slug}.md`
  * with a `title` and `description` in its front matter; `SECTIONS` is the
  * sidebar's order. Prerendered with the other public pages (render.tsx), one
- * file per page and locale; the Go server picks the viewer's language, as it
- * does for the home page (server/internal/web).
+ * file per page and locale; the Go server selects the language by URL.
  *
  * Like the home page it runs no React in the browser: the narrow screen's
  * page list is a <details>, and the code blocks' copy buttons are wired by
@@ -25,6 +24,7 @@ import en from '@/messages/en.json';
 import zhCN from '@/messages/zh-CN.json';
 
 import { PublicFooter, PublicHeader } from './controls';
+import { publicPath } from './site';
 
 export const CORE_FEATURES = ['loops', 'artifacts', 'knowledge', 'team-resources', 'cloud-dsh', 'team-agent', 'connectors'] as const;
 
@@ -46,6 +46,8 @@ const SOURCES = import.meta.glob<string>('../../content/docs/*/*.md', { query: '
 
 export interface Doc {
   title: string;
+  /** Standalone title for search and sharing when the navigation label needs context. */
+  searchTitle?: string;
   description: string;
   body: string;
 }
@@ -58,7 +60,12 @@ export function parseDoc(source: string): Doc {
     const at = line.indexOf(':');
     if (at > 0) fields[line.slice(0, at).trim()] = line.slice(at + 1).trim();
   }
-  return { title: fields.title ?? '', description: fields.description ?? '', body: match ? source.slice(match[0].length) : source };
+  return {
+    title: fields.title ?? '',
+    searchTitle: fields.searchTitle,
+    description: fields.description ?? '',
+    body: match ? source.slice(match[0].length) : source,
+  };
 }
 
 /** One page in one language; a page missing in that language is a build error, not a blank page. */
@@ -116,10 +123,12 @@ function CodeBlock({ children, label }: { children?: ReactNode; label: string })
 }
 
 /** Links out open as they are; a link within the site stays in this tab. */
-function DocLink({ href, children, ...rest }: ComponentProps<'a'>) {
+function DocLink({ locale, href, children, ...rest }: ComponentProps<'a'> & { locale: Locale }) {
   const external = href ? /^https?:/.test(href) : false;
+  const path = href?.split(/[?#]/, 1)[0];
+  const localized = path === '/' || path === '/cloud' || path === '/docs' || path?.startsWith('/docs/');
   return (
-    <a href={href} {...(external ? { rel: 'noreferrer' } : {})} {...rest}>
+    <a href={href && localized ? publicPath(href, locale) : href} {...(external ? { rel: 'noreferrer' } : {})} {...rest}>
       {children}
     </a>
   );
@@ -143,7 +152,7 @@ export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; 
           {section.pages.map((page) => (
             <a
               key={page}
-              href={docPath(page)}
+              href={publicPath(docPath(page), locale)}
               aria-current={page === slug ? 'page' : undefined}
               className={cn(
                 'relative rounded-md px-2.5 py-1.5 text-sm hover:bg-accent',
@@ -185,7 +194,7 @@ export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; 
                 h2: ({ children }) => <Heading level={2}>{children}</Heading>,
                 h3: ({ children }) => <Heading level={3}>{children}</Heading>,
                 pre: ({ children }) => <CodeBlock label={t('copy')}>{children}</CodeBlock>,
-                a: DocLink,
+                a: ({ node: _node, ...props }) => <DocLink {...props} locale={locale} />,
                 img: ({ src, alt }) => <img src={src} alt={alt} loading="lazy" className="my-5 w-full rounded-lg border" />,
               }}
             >
@@ -195,13 +204,13 @@ export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; 
 
           <nav aria-label={t('pager')} className="mt-14 grid gap-3 border-t pt-6 sm:grid-cols-2">
             {previous && (
-              <a href={docPath(previous)} className="flex flex-col gap-0.5 rounded-lg border p-4 hover:bg-accent">
+              <a href={publicPath(docPath(previous), locale)} className="flex flex-col gap-0.5 rounded-lg border p-4 hover:bg-accent">
                 <span className="text-xs text-muted-foreground">{t('previous')}</span>
                 <span className="font-medium">{titleOf(previous)}</span>
               </a>
             )}
             {next && (
-              <a href={docPath(next)} className="flex flex-col gap-0.5 rounded-lg border p-4 text-right hover:bg-accent sm:col-start-2">
+              <a href={publicPath(docPath(next), locale)} className="flex flex-col gap-0.5 rounded-lg border p-4 text-right hover:bg-accent sm:col-start-2">
                 <span className="text-xs text-muted-foreground">{t('next')}</span>
                 <span className="font-medium">{titleOf(next)}</span>
               </a>

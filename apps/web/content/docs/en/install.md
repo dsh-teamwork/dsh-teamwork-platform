@@ -1,5 +1,6 @@
 ---
 title: Install the Teamwork plugin
+searchTitle: Install the Teamwork plugin for DeepSeek Harness
 description: Install or update the Teamwork plugin in DeepSeek Harness, sign in through your browser and troubleshoot installation problems.
 ---
 
