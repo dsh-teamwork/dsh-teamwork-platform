@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
 import { publicPage, renderPages } from './render';
+import { personalizeDownload } from './download';
 import { SITE_ORIGIN } from './site';
 
 it('ships localized previews and distinct search metadata in the initial HTML', () => {
@@ -60,4 +61,35 @@ it('localizes a bilingual edition page without prefixing its input path twice', 
   const doc = new DOMParser().parseFromString(html, 'text/html');
   expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${SITE_ORIGIN}/en/pricing`);
   expect(doc.querySelector('link[hreflang="zh-CN"]')?.getAttribute('href')).toBe(`${SITE_ORIGIN}/pricing`);
+});
+
+it('offers the matching store directly on mobile and keeps manual selection on desktop and unknown devices', () => {
+  const pages = renderPages({ css: [], script: '/public.js' }, null);
+  for (const [name, html] of Object.entries(pages)) {
+    if (!name.startsWith('home.')) continue;
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const menu = doc.querySelector('details[data-app-download]')!;
+    const label = menu.querySelector('summary')!.textContent!.trim();
+    for (const [userAgent, maxTouchPoints, host] of [
+      ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5, 'apps.apple.com'],
+      ['Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)', 5, 'apps.apple.com'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', 5, 'apps.apple.com'],
+      ['Mozilla/5.0 (Linux; Android 15; Pixel 9)', 5, 'play.google.com'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', 0, null],
+      ['Unknown', 5, null],
+    ] as const) {
+      const sample = document.implementation.createHTMLDocument();
+      sample.body.append(menu.cloneNode(true));
+      personalizeDownload(sample, { userAgent, maxTouchPoints });
+      if (!host) {
+        expect(sample.querySelectorAll('details a[data-store]')).toHaveLength(2);
+        continue;
+      }
+      expect(sample.querySelector('details')).toBeNull();
+      const link = sample.querySelector('a')!;
+      expect(link.hostname).toBe(host);
+      expect(link.textContent).toBe(label);
+      expect(link.querySelector('svg')).toBeTruthy();
+    }
+  }
 });

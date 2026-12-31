@@ -419,7 +419,7 @@ export function HomePage(props: HomeProps) {
                 <Button asChild variant="outline" className="hidden h-11 px-5 text-base sm:inline-flex">
                   <a href={publicPath(docPath('self-hosting'), locale)}><Server aria-hidden />{t('deploy')}</a>
                 </Button>
-                <details data-menu="" className="sm:hidden">
+                <details data-menu="" data-app-download="" className="sm:hidden">
                   <summary className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
                     {t('download')} <ChevronDown aria-hidden className="size-4" />
                   </summary>
