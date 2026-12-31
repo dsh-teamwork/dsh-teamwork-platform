@@ -42,7 +42,7 @@ func TestHomeAndTheLocale(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{web: homes()})
 
-		t.Run("signed out: the locale cookie affects the console, not the home page", func(t *testing.T) {
+		t.Run("signed out: the cookie overrides browser language", func(t *testing.T) {
 			b := e.browser()
 			if got := b.home("/en/", "zh-CN,en;q=0.5"); got != "home.en" {
 				t.Fatalf("%s", got)
@@ -53,7 +53,7 @@ func TestHomeAndTheLocale(t *testing.T) {
 			if b.cookie("locale") != "en" {
 				t.Fatal("no locale cookie")
 			}
-			if got := b.home("/", "en"); got != "home.zh-CN" {
+			if got := b.home("/", "zh-CN"); got != "home.en" {
 				t.Fatalf("%s", got)
 			}
 			if got := do(t, b.client, "GET", e.url+"/sign-in", nil, map[string]string{"Accept-Language": "zh-CN"}); !strings.Contains(string(got.body), `data-locale="en"`) {
@@ -61,7 +61,7 @@ func TestHomeAndTheLocale(t *testing.T) {
 			}
 		})
 
-		t.Run("signed in: the profile overrides the cookie only on the console", func(t *testing.T) {
+		t.Run("signed in: the profile overrides the cookie at root and in the console", func(t *testing.T) {
 			b := e.browser()
 			must(t, do(t, b.client, "POST", e.url+"/api/auth/setup",
 				map[string]string{"email": "a@x.io", "password": "correct horse battery"},
@@ -69,7 +69,7 @@ func TestHomeAndTheLocale(t *testing.T) {
 			if profile := must(t, b.get("/api/profile"), 200); profile["locale"] != "en" {
 				t.Fatalf("setup locale = %v", profile["locale"])
 			}
-			if got := b.home("/", "en"); got != "home.zh-CN.signed-in" {
+			if got := b.home("/", "zh-CN"); got != "home.en.signed-in" {
 				t.Fatalf("%s", got)
 			}
 			if r := b.post("/api/locale", map[string]string{"locale": "zh-CN"}); r.status != http.StatusNoContent {
@@ -80,6 +80,9 @@ func TestHomeAndTheLocale(t *testing.T) {
 			}
 			u, _ := url.Parse(e.url)
 			b.client.Jar.SetCookies(u, []*http.Cookie{{Name: "locale", Value: "en", Path: "/"}})
+			if got := b.home("/", "en"); got != "home.zh-CN.signed-in" {
+				t.Fatalf("%s", got)
+			}
 			if got := b.home("/en/", "en"); got != "home.en.signed-in" {
 				t.Fatalf("%s", got)
 			}

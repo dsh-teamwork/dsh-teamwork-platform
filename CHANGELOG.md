@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-31 — Remember the home page language
+
+- **What:** Temporarily redirect English visitors from `/` to `/en/` and remember the first supported browser language for a year. Keep profile and manual choices ahead of browser detection.
+- **Why:** Show the preferred home page without changing explicit language links.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web pages and server together.
+- **Refs:** `CLAUDE.md` (Locale)
+
 ## 2026-12-31 — Publish separate Chinese and English URLs for the AI workspace
 
 - **What:** Serve public pages in Chinese at the original paths and English under `/en/`. Link both versions in navigation, metadata and the sitemap. Clarify the home and guide search titles and permanently redirect `/docs/admins` to the team setup guide at `/docs/models`.

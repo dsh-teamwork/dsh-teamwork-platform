@@ -163,7 +163,7 @@ func TestEditionWebConsoleReplacesTheBuild(t *testing.T) {
 	}}
 	editiontest.Each(t, []edition.Extension{ext}, editiontest.Options{}, func(t *testing.T, in *editiontest.Instance) {
 		for path, want := range map[string]string{
-			"/": "edition home zh", "/en/": "edition home en",
+			"/": "edition home en", "/en/": "edition home en",
 			"/pricing": "edition pricing zh", "/en/pricing": "edition pricing en",
 			"/teams": "edition console", "/assets/edition.js": "edition",
 		} {

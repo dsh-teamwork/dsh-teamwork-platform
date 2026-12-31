@@ -65,10 +65,8 @@ for (const item of document.querySelectorAll<HTMLAnchorElement>('a[data-locale]'
   item.addEventListener('click', async (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
-    if (item.getAttribute('aria-current') === 'page') {
-      item.closest('details')?.removeAttribute('open');
-      return;
-    }
+    const current = item.getAttribute('aria-current') === 'page';
+    if (current) item.closest('details')?.removeAttribute('open');
     const target = new URL(item.href);
     // Home anchors are shared; documentation headings are translated.
     if (target.pathname === '/' || target.pathname === '/en/') target.hash = location.hash;
@@ -83,7 +81,7 @@ for (const item of document.querySelectorAll<HTMLAnchorElement>('a[data-locale]'
     } catch (error) {
       console.warn('Could not save console language', error);
     }
-    location.assign(target);
+    if (!current) location.assign(target);
   });
 }
 

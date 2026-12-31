@@ -158,7 +158,7 @@ func (s *site) viewer(r *http.Request) (locale string, signedIn bool) {
 	if s.opts.Viewer != nil {
 		profile, signedIn = s.opts.Viewer(r)
 	}
-	return ViewerLocale(r, profile), signedIn
+	return profile, signedIn
 }
 
 func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -177,7 +177,7 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	// The public URL, not a profile, cookie or language header, selects the translation.
+	// Only the root negotiates language; explicit English URLs never redirect back.
 	if clean == "/en" {
 		if r.URL.Path != "/en/" {
 			target := url.URL{Path: "/en/", RawQuery: r.URL.RawQuery}
@@ -193,13 +193,26 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case clean == "/":
-		_, signedIn := s.viewer(r)
+		profile, signedIn := s.viewer(r)
+		w.Header().Set("Vary", "Cookie, Authorization")
+		if r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			w.Header().Set("Vary", vary)
+			w.Header().Set("Cache-Control", "private, no-store")
+			preferred := preferredLocale(r, profile)
+			if preferred != "" && profile == "" && cookieLocale(r) == "" && r.Method == http.MethodGet {
+				RememberLocale(w, preferred, strings.HasPrefix(s.opts.AppURL, "https://"))
+			}
+			if preferred == "en" {
+				target := url.URL{Path: "/en/", RawQuery: r.URL.RawQuery}
+				http.Redirect(w, r, target.RequestURI(), http.StatusFound)
+				return
+			}
+		}
 		name := "home." + locale
 		if signedIn {
 			name += ".signed-in"
 		}
 		if b, ok := s.src.page(name + ".html"); ok {
-			w.Header().Set("Vary", "Cookie, Authorization")
 			s.html(w, b)
 			return
 		}
@@ -245,7 +258,8 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The console still reads the viewer's language from the root element.
-	locale, _ = s.viewer(r)
+	profile, _ := s.viewer(r)
+	locale = ViewerLocale(r, profile)
 	w.Header().Set("Vary", vary)
 	s.html(w, bytes.Replace(index, []byte(`<html lang="en">`), []byte(`<html lang="`+locale+`" data-locale="`+locale+`">`), 1))
 }
@@ -276,7 +290,9 @@ const vary = "Cookie, Authorization, Accept-Language"
 
 func (s *site) html(w http.ResponseWriter, b []byte) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
+	if w.Header().Get("Cache-Control") == "" {
+		w.Header().Set("Cache-Control", "no-cache")
+	}
 	w.Write(b)
 }
 
