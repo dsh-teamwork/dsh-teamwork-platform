@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-31 — Open conversation references in the session sidebar
+
+- **What:** Knowledge documents and shared pages open as tabs alongside files. Long documents scroll inside the sidebar.
+- **Why:** Keep the composer in view and avoid covering the conversation when the sidebar opens.
+- **Breaking:** None
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/session-sidebar.tsx`
+
 ## 2026-12-31 — Remember the home page language
 
 - **What:** Temporarily redirect English visitors from `/` to `/en/` and remember the first supported browser language for a year. Keep profile and manual choices ahead of browser detection.

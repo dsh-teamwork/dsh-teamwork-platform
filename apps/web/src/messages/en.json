@@ -1762,6 +1762,8 @@
         "moveHere": "Move here",
         "splitLeft": "Add left split",
         "splitRight": "Add right split",
+        "document": "Knowledge document",
+        "page": "Shared page",
         "startTitle": "Open in the sidebar",
         "filesHint": "Browse this session's working directory and search it by name",
         "filesUnavailable": "Update DSH Teamwork on this computer to browse its files here.",
