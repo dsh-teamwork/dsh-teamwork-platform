@@ -104,6 +104,15 @@ describe('the saved sidebar', () => {
     expect(kinds(loadSidebar('c1.s2'))).toEqual([[]]);
   });
 
+  it('reuses a version across anchors and never saves the quoted passage', () => {
+    const doc = { kind: 'reference' as const, href: '/teams/t/knowledge/a?version=4', passageState: { quote: 'private' } };
+    const state = openTab(openTab(emptySidebar(), doc), { ...doc, href: doc.href + '#notes' });
+    expect(kinds(state)).toEqual([['reference']]);
+    saveSidebar('refs', state);
+    expect(active(loadSidebar('refs'))).toEqual({ kind: 'reference', id: active(state)!.id, href: doc.href + '#notes' });
+    expect(kinds(openTab(state, { ...doc, href: '/teams/t/knowledge/a?version=5' }))).toEqual([['reference', 'reference']]);
+  });
+
   it('drops what it cannot read', () => {
     localStorage.setItem('teamwork.sidebar.v1.x', JSON.stringify({ panes: [{ id: 'p', active: 't', tabs: [{ id: 't', kind: 'file' }, { id: 'u', kind: 'evil' }] }] }));
     expect(kinds(loadSidebar('x'))).toEqual([[]]);

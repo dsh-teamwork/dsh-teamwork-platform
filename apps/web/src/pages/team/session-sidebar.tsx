@@ -11,6 +11,7 @@ import { ContextMenu } from 'radix-ui';
 import {
   createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode,
 } from 'react';
+import { ReferenceBody, useReferenceTabs } from './reference-preview';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'use-intl';
 
@@ -76,14 +77,17 @@ export function SessionSidebar({ state, change, body, canBrowse }: {
   canBrowse: boolean;
 }) {
   const t = useTranslations('team.dsh.sidebar');
+  useReferenceTabs(state, change);
   const { slot, room } = useSidebarSlot();
-  const narrow = useNarrow();
+  const smallScreen = useNarrow();
   const max = Math.min(room * MAX_RATIO, room - CENTRE_MIN);
   const fits = max >= MIN_WIDTH;
   const width = Math.round(Math.max(MIN_WIDTH, Math.min(remembered ?? room * DEFAULT_RATIO, max)));
   const [, redraw] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [reloads, setReloads] = useState<Record<string, number>>({});
+  const narrow = smallScreen || (room > 0 && !fits && state.panes.some(pane =>
+    pane.tabs.some(tab => tab.id === pane.active && tab.kind === 'reference')));
   const fullscreen = state.fullscreen || narrow;
   const shown = state.open && (fullscreen || fits);
 
@@ -415,6 +419,7 @@ function PaneView({ pane, state, change, last, flex, fullscreen, narrow, splitBl
           <div key={tab.id} role="tabpanel" aria-hidden={tab.id !== pane.active} className={cn('min-h-0 flex-1 flex-col', tab.id === pane.active ? 'flex' : 'hidden')}>
             {tab.kind === 'start'
               ? <StartPage canBrowse={canBrowse} onFiles={() => change((s) => openTab(s, { kind: 'files' }, { replace: true, pane: pane.id }))} />
+              : tab.kind === 'reference' ? <ReferenceBody key={reloads[tab.id] ?? 0} tab={tab} />
               : body({ tab, pane, reload: reloads[tab.id] ?? 0, onReload: () => reload(tab.id) })}
           </div>
         ))}
@@ -438,6 +443,11 @@ function PaneView({ pane, state, change, last, flex, fullscreen, narrow, splitBl
 
 function tabTitle(tab: Tab, t: ReturnType<typeof useTranslations<'team.dsh.sidebar'>>): string {
   switch (tab.kind) {
+    case 'reference': {
+      const version = /[?]version=(\d+)/.exec(tab.href)?.[1];
+      const title = tab.label || (tab.href.includes('/knowledge/') ? t('document') : t('page'));
+      return title + (version ? ' · v' + version : '');
+    }
     case 'start': return t('start');
     case 'files': return t('files');
     case 'file': return baseName(tab.path) || tab.path;

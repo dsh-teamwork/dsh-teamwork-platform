@@ -11,6 +11,7 @@ import type { PublishedArtifact } from '@dsh-teamwork/relay-client';
 export type TabContent =
   | { kind: 'start' }
   | { kind: 'files' }
+  | { kind: 'reference'; href: string; label?: string; passageState?: unknown }
   | { kind: 'file'; path: string; line?: number }
   | { kind: 'artifact'; artifact: PublishedArtifact }
   /** What a turn changed, DSH's review of it, opened at the file `index` of its list. */
@@ -53,6 +54,7 @@ export function emptySidebar(): SidebarState {
 /** What a tab shows, for telling one tab from another: the same file at another line is the same tab. */
 function identity(content: TabContent): string {
   switch (content.kind) {
+    case 'reference': return content.href.split('#')[0]!;
     case 'file': return `file:${content.path}`;
     case 'artifact': return `artifact:${content.artifact.teamId}:${content.artifact.artifactId}`;
     case 'changes': return `changes:${content.seq}`;
@@ -257,6 +259,7 @@ function validTab(tab: unknown): tab is Tab {
   switch (value.kind) {
     case 'start':
     case 'files': return true;
+    case 'reference': return typeof value.href === 'string' && (value.label === undefined || typeof value.label === 'string');
     case 'file': return typeof value.path === 'string' && (value.line === undefined || typeof value.line === 'number');
     case 'changes': return typeof value.seq === 'number' && typeof value.turn === 'number' && (value.index === undefined || typeof value.index === 'number');
     case 'artifact': return !!value.artifact && typeof (value.artifact as PublishedArtifact).artifactId === 'string' && typeof (value.artifact as PublishedArtifact).teamId === 'string';
@@ -267,7 +270,7 @@ function validTab(tab: unknown): tab is Tab {
 export function saveSidebar(scope: string, state: SidebarState) {
   try {
     const { flash: _, ...kept } = state;
-    localStorage.setItem(`${KEY}.${scope}`, JSON.stringify(kept));
+    localStorage.setItem(`${KEY}.${scope}`, JSON.stringify(kept, (key, value) => key === 'passageState' ? undefined : value));
   } catch {
     // Storage refused: the sidebar lasts for this page only.
   }
