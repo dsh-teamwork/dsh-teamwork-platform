@@ -21,6 +21,7 @@
     "./concept-icons": "./src/concept-icons.ts",
     "./knowledge-diff": "./src/knowledge-diff.ts",
     "./knowledge-format": "./src/knowledge-format.ts",
+    "./team-link": "./src/team-link.ts",
     "./knowledge-properties": "./src/knowledge-properties.ts",
     "./knowledge-tree": "./src/knowledge-tree.ts",
     "./pagination": "./src/pagination.ts",

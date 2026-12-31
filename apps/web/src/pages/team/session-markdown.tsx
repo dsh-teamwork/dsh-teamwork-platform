@@ -1,3 +1,4 @@
+import { ReferenceTeam, referenceLinks, resolveReference, SessionReference } from './session-reference';
 import { Check, Copy } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown';
@@ -67,6 +68,9 @@ const components: Components = {
   code: function MarkdownCode({ node: _node, className, children, ...props }) {
     const openFile = useContext(OpenFile);
     const insideLink = useContext(InsideLink);
+    const team = useContext(ReferenceTeam);
+    const target = !insideLink && typeof children === 'string' && !children.includes('\n') && resolveReference(children, team);
+    if (target) return <SessionReference target={target} card={!!_node?.properties['data-standalone']}>{children}</SessionReference>;
     const file = openFile && !insideLink && !className && typeof children === 'string' && !children.includes('\n')
       ? fileReference(children)
       : null;
@@ -76,6 +80,8 @@ const components: Components = {
   },
   a: function MarkdownLink({ node: _node, href = '', children, ...props }) {
     const openFile = useContext(OpenFile);
+    const target = resolveReference(href, useContext(ReferenceTeam));
+    if (target) return <SessionReference target={target} card={!!_node?.properties['data-standalone']}>{children}</SessionReference>;
     const file = fileReference(href);
     const label = <InsideLink.Provider value>{children}</InsideLink.Provider>;
     if (file) {
@@ -88,21 +94,25 @@ const components: Components = {
   },
 };
 
-export function SessionMarkdown({ text, openFile, passive, streaming }: { text: string; streaming?: boolean; openFile?: (file: FileTarget) => void; passive?: boolean }) {
+export function SessionMarkdown({ text, openFile, passive, teamId, streaming }: { streaming?: boolean; teamId?: string; text: string; openFile?: (file: FileTarget) => void; passive?: boolean }) {
+  const team = passive ? undefined : teamId;
   return (
     <div className="session-markdown min-w-0">
-      <OpenFile.Provider value={openFile}>
-        <Markdown
-          remarkPlugins={[remarkGfm]}
-          skipHtml
-          disallowedElements={passive ? ['a', 'img'] : undefined}
-          unwrapDisallowed={passive}
-          components={components}
-          urlTransform={(url, key) => key === 'href' && fileReference(url) ? url : defaultUrlTransform(url)}
-        >
-          {streaming ? streamingMarkdown(text) : text}
-        </Markdown>
-      </OpenFile.Provider>
+      <ReferenceTeam.Provider value={team}>
+        <OpenFile.Provider value={openFile}>
+          <Markdown
+            remarkPlugins={[remarkGfm]}
+            rehypePlugins={team ? [referenceLinks] : []}
+            skipHtml
+            disallowedElements={passive ? ['a', 'img'] : undefined}
+            unwrapDisallowed={passive}
+            components={components}
+            urlTransform={(url, key) => key === 'href' && (resolveReference(url, team) || fileReference(url)) ? url : defaultUrlTransform(url)}
+          >
+            {streaming ? streamingMarkdown(text) : text}
+          </Markdown>
+        </OpenFile.Provider>
+      </ReferenceTeam.Provider>
     </div>
   );
 }

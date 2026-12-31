@@ -32,6 +32,7 @@ import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'rea
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { readPassage } from '../page-passage';
 import { usePageAsk, useStartArtifactLoop, type DocumentSubject } from '../page-handoff';
 import { PAGE_COLUMN } from '@/components/page';
 import { ArchivedBadge, ArchivedNotice } from '@/components/archive';
@@ -223,7 +224,7 @@ export function DocumentView({ privateNotes = false, team, me, tree, documentId,
   const { ask, label: askLabel } = usePageAsk(team.id, doc?.title ?? '');
   const startLoop = useStartArtifactLoop(team.id);
   const list = usePageLoops(team.id, documentId, selected, !privateNotes && rail === 'related', 'document');
-  const cited = list.subject;
+  const cited = selected ? list.subject : privateNotes ? undefined : readPassage(location.state, { teamId: team.id, me, type: 'document', id: documentId, version });
   const collaboration = useTranslations('team.knowledge.collaboration');
   const { attach, dialog: attachDialog } = useAttach({
     teamId: team.id,
@@ -848,7 +849,7 @@ export function DocumentView({ privateNotes = false, team, me, tree, documentId,
           member={member}
           sourceOffset={doc.text.length - body.length}
           savedBody={body}
-          passage={selected && cited?.version === doc.version && cited.anchor && cited.quote ? { anchor: cited.anchor, quote: cited.quote } : undefined}
+          passage={cited?.version === doc.version && cited.anchor && cited.quote ? { anchor: cited.anchor, quote: cited.quote } : undefined}
           onPlaced={setPlaced}
           onQuote={privateNotes || editing ? undefined : setQuote}
           selectionActions={!privateNotes && ours ? ({ selection }) => <Actions label={askLabel} compact act={type => collaborate(type, selection())} /> : undefined}

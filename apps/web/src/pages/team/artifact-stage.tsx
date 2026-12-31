@@ -8,7 +8,8 @@
 
 import { Archive, ArrowLeft, RotateCcw, ChevronDown, Columns2, Copy, ExternalLink, Lock, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { readPassage } from './page-passage';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
@@ -67,7 +68,9 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const shown = artifact?.versions.find(v => v.number === chosen)?.number ?? artifact?.currentVersion;
   const list = usePageLoops(team.id, artifactId, selected, rail && tab === 'loops', 'artifact');
   const useFocus = edition.useLoopFocus ?? noFocus;
-  const refocus = useFocus({ teamId: team.id, artifactId, version: shown ?? 0, subject: list.subject });
+  const location = useLocation();
+  const subject = selected ? list.subject : readPassage(location.state, { teamId: team.id, me, type: 'artifact', id: artifactId, version: shown ?? 0 });
+  const refocus = useFocus({ teamId: team.id, artifactId, version: shown ?? 0, subject });
   const view = useArtifactView(base, shown);
   const version = artifact?.versions.find((v) => v.number === shown);
   const session = useSessionLink(team.id, me, version);

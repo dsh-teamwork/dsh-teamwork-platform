@@ -813,7 +813,7 @@ body:has(.tide-story) {
   padding-inline-start: 0.75rem;
 }
 
-.session-markdown :is(a, .session-markdown-file) {
+.session-markdown :is(a:not(.session-reference), .session-markdown-file) {
   text-align: start;
   text-decoration: underline;
   text-underline-offset: 0.15em;
