@@ -1,4 +1,12 @@
 {
+  "referencePreview": {
+    "title": "Reference",
+    "original": "Open original",
+    "expand": "Expand",
+    "restore": "Restore",
+    "close": "Close preview",
+    "loading": "Loading…"
+  },
   "common": {
     "computers": "Computers",
     "appName": "DSH Teamwork",
