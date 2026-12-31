@@ -626,6 +626,10 @@ func (d *desktopWeb) dial(ctx context.Context, host *desktopWebHost) (net.Conn, 
 	defer cancel()
 	session, _ := ctx.Value(desktopWebSessionKey{}).(*desktopWebSession)
 	asked := time.Now()
+	stage := "spare"
+	defer func() {
+		slog.Debug("desktop web: tunnel wait", "stage", stage, "elapsed_ms", time.Since(asked).Milliseconds(), "slots", len(host.slots))
+	}()
 	taken := func(conn net.Conn) net.Conn {
 		// What the request waited for its tunnel, which the Teamwork bar shows; a spare that was ready waited none.
 		host.lastDial.Store(max(time.Since(asked).Microseconds(), 1))
@@ -636,6 +640,7 @@ func (d *desktopWeb) dial(ctx context.Context, host *desktopWebHost) (net.Conn, 
 	if conn := host.fresh(); conn != nil {
 		return taken(conn), nil
 	}
+	stage = "waiting for slot"
 	select {
 	case host.slots <- struct{}{}:
 	case <-ctx.Done():
@@ -643,11 +648,13 @@ func (d *desktopWeb) dial(ctx context.Context, host *desktopWebHost) (net.Conn, 
 	case <-host.socket.ctx.Done():
 		return nil, host.socket.ctx.Err()
 	}
+	stage = "waiting for tunnel"
 	d.ask(host, false)
 	for {
 		select {
 		case t := <-host.tunnels:
 			if time.Since(t.at) < desktopWebSpareFresh {
+				stage = "connected"
 				return taken(t.conn), nil
 			}
 			t.conn.Close()
