@@ -419,7 +419,7 @@ export function HomePage(props: HomeProps) {
                 <Button asChild variant="outline" className="hidden h-11 px-5 text-base sm:inline-flex">
                   <a href={publicPath(docPath('self-hosting'), locale)}><Server aria-hidden />{t('deploy')}</a>
                 </Button>
-                <details data-menu="" className="sm:hidden">
+                <details data-menu="" data-app-download="" className="sm:hidden">
                   <summary className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
                     {t('download')} <ChevronDown aria-hidden className="size-4" />
                   </summary>
@@ -428,7 +428,7 @@ export function HomePage(props: HomeProps) {
                   </div>
                 </details>
               </div>
-              <div className="flex flex-wrap items-center gap-4">
+              <div className={workspace?.community ? 'flex flex-wrap items-center gap-4' : 'hidden sm:flex'}>
                 <details className="group relative hidden sm:block" data-menu="">
                   <summary className={`${installLink} cursor-pointer gap-1.5 [&::-webkit-details-marker]:hidden`}>
                     <Plug aria-hidden className="size-4" />{t('installPlugin')}<ChevronDown aria-hidden className="size-3.5 group-open:rotate-180" />
@@ -438,7 +438,6 @@ export function HomePage(props: HomeProps) {
                     {compatibility}
                   </div>
                 </details>
-                <a href={publicPath(docPath('self-hosting'), locale)} className={`${installLink} gap-1.5 sm:hidden`}><Server aria-hidden className="size-4" />{t('deploy')}</a>
                 {workspace?.community && <Community community={workspace.community} className={`${installLink} gap-1.5`} />}
               </div>
             </div>

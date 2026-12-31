@@ -349,7 +349,7 @@ function TitleEditor({ title, onSave }: { title: string; onSave: (title: string)
 }
 
 /** One version filling the stage: bare, with no frame of its own, or framed beside another; only the bare one opens the rail. */
-function Stage({ teamId, artifact, n, view, bare, openTab, reload }: {
+export function Stage({ teamId, artifact, n, view, bare, openTab, reload }: {
   teamId: string; artifact: Detail; n: number; view: ReturnType<typeof useArtifactView>; bare?: boolean; openTab?: (id: string) => void; reload?: () => void;
 }) {
   const t = useTranslations('team.artifacts');

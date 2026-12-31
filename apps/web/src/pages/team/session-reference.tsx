@@ -1,6 +1,6 @@
 import { BookOpen, Shapes } from 'lucide-react';
 import { createContext, useContext, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { PreviewLink as Link } from '@/pages/team/reference-preview';
 import { useFormatter, useTranslations } from 'use-intl';
 import { headingsOf } from '@dsh-teamwork/knowledge-ui';
 import type { ElementContent } from '@dsh-teamwork/relay-client/markdown';

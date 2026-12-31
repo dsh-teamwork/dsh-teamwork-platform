@@ -81,7 +81,7 @@ export function StoreLinks({ label, iconsOnly, web }: StoreLinksProps) {
           <span className="inline-flex items-center gap-1 sm:gap-1.5">{web.label}<ArrowUpRight aria-hidden className="hidden size-4 sm:block" /></span>
         </a>
       )}
-      <a href="https://apps.apple.com/app/id6836742245" title="iOS · App Store" target="_blank" rel="noopener noreferrer" className={link}>
+      <a data-store="ios" href="https://apps.apple.com/app/id6836742245" title="iOS · App Store" target="_blank" rel="noopener noreferrer" className={link}>
         {!iconsOnly && <img src="/home/ios.svg" alt="" width={112} height={112} loading="lazy" className="aspect-square w-full max-w-28 rounded-xl ring-1 ring-slate-200 transition-colors group-hover:ring-indigo-400" />}
         <span className="inline-flex items-center gap-1.5">
           <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
@@ -90,7 +90,7 @@ export function StoreLinks({ label, iconsOnly, web }: StoreLinksProps) {
           <span className={iconsOnly ? 'sr-only' : undefined}>iOS</span>{!iconsOnly && <ExternalLink aria-hidden className="hidden size-3 sm:block" />}
         </span>
       </a>
-      <a href="https://play.google.com/store/apps/details?id=com.dshteamwork.app" title="Android · Google Play" target="_blank" rel="noopener noreferrer" className={link}>
+      <a data-store="android" href="https://play.google.com/store/apps/details?id=com.dshteamwork.app" title="Android · Google Play" target="_blank" rel="noopener noreferrer" className={link}>
         {!iconsOnly && <img src="/home/android.svg" alt="" width={112} height={112} loading="lazy" className="aspect-square w-full max-w-28 rounded-xl ring-1 ring-slate-200 transition-colors group-hover:ring-indigo-400" />}
         <span className="inline-flex items-center gap-1.5">
           <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">

@@ -10,11 +10,13 @@ import { startAnalytics } from '@/lib/analytics';
 import type { Schemas } from '@/lib/api';
 import { otherTheme, readTheme, setTheme, watchSystemTheme } from '@/lib/theme';
 
+import { personalizeDownload } from './download';
 import { followTide } from './tide';
 
 void startAnalytics();
 
 watchSystemTheme();
+personalizeDownload(document, navigator);
 
 // Only load the visible walkthrough. A deliberate pause survives scrolling and tab changes.
 for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-demo]')) {

@@ -9,7 +9,8 @@
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { ReferencePreview, useConversationKey, useReferencePreview } from './reference-preview';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useRelayError, canRetryRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
@@ -1029,24 +1030,26 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
   }
   const fresh = sessionId === '' || sessionId === born;
   return (
-    <SessionView
-      cacheScope={cacheScope}
-      key={JSON.stringify([computerId, team.id, fresh ? `new:${round}` : sessionId])}
-      computerId={computerId}
-      sessionId={sessionId}
-      title={title}
-      name={name}
-      tasks={tasks}
-      notice={notice}
-      sessions={sessions}
-      icon={icon}
-      workspace={workspace}
-      modelId={model}
-      started={(id, path, detached) => {
-        setBorn(id);
-        started(id, path, detached);
-      }}
-    />
+    <ReferencePreview teamId={team.id}>
+      <SessionView
+        cacheScope={cacheScope}
+        key={JSON.stringify([computerId, team.id, fresh ? `new:${round}` : sessionId])}
+        computerId={computerId}
+        sessionId={sessionId}
+        title={title}
+        name={name}
+        tasks={tasks}
+        notice={notice}
+        sessions={sessions}
+        icon={icon}
+        workspace={workspace}
+        modelId={model}
+        started={(id, path, detached) => {
+          setBorn(id);
+          started(id, path, detached);
+        }}
+      />
+    </ReferencePreview>
   );
 }
 
@@ -1069,7 +1072,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   // The session's id, from the address, or once its first message started it.
   const [id, setId] = useState(sessionId);
   const handoff = useHandoff();
-  const questionKey = useLocation().key;
+  const questionKey = useConversationKey();
   const original = !sessionId ? handoff?.question : undefined;
   const { question, toggleCitation } = useCitation(original, questionKey);
   const questions = useTranslations('questions');
@@ -1361,6 +1364,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       return (await files.target(chosen)).id;
     },
   };
+  const previewReference = useReferencePreview();
   async function openReference(item: ReferenceCandidate) {
     if (item.kind === 'file' && openFile) return openFile({ path: item.id });
     if (item.kind === 'directory' && openFile) {
@@ -1372,7 +1376,9 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       try {
         const binding = await readReferenceTeam(references, id);
         const page = item.kind === 'knowledge' ? 'knowledge' : 'artifacts';
-        return navigate(`/teams/${encodeURIComponent(binding.team)}/${page}/${encodeURIComponent(item.id)}`);
+        const path = `/teams/${encodeURIComponent(binding.team)}/${page}/${encodeURIComponent(item.id)}`;
+        if (!previewReference(path)) return navigate(path);
+        return;
       } catch { /* Do not try a different team. */ }
     }
     toast.error(t('references.failed'));
