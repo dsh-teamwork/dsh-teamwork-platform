@@ -1,5 +1,6 @@
 ---
 title: Self-hosting the community edition
+searchTitle: Self-host the AI workspace with Docker or a binary
 description: Deploy the open-source DSH Teamwork server with or without Docker, connect team members, back up your data and upgrade the server.
 ---
 

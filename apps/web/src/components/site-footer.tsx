@@ -11,6 +11,9 @@
 import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
+import { useSiteLocale } from '@/lib/locale';
+import { publicPath } from '@/public/site';
+
 /** The community edition: the open half of this product (ADR 0005), self-hosted. */
 export const COMMUNITY_REPO = 'https://github.com/dsh-teamwork/dsh-teamwork-platform';
 /** Where a problem with the plugin or the service is reported. */
@@ -25,24 +28,25 @@ export const LEGAL_PAGES: boolean = import.meta.env.VITE_LEGAL_PAGES === 'true';
 const link = 'text-muted-foreground transition-colors hover:text-foreground';
 
 export function SiteFooter({ legal, controls, community }: { legal: boolean; controls: ReactNode; community?: ReactNode }) {
+  const locale = useSiteLocale();
   const t = useTranslations('footer');
   const tc = useTranslations('common');
   const columns: { title: string; links: { href: string; label: string; external?: boolean }[]; extra?: ReactNode }[] = [
     {
       title: t('product'),
       links: [
-        { href: '/', label: t('home') },
+        { href: publicPath('/', locale), label: t('home') },
         { href: '/teams', label: t('teams') },
-        { href: '/docs/self-hosting', label: t('selfHosting') },
+        { href: publicPath('/docs/self-hosting', locale), label: t('selfHosting') },
       ],
     },
     {
       title: t('docs'),
       links: [
-        { href: '/docs', label: t('start') },
-        { href: '/docs/install', label: t('install') },
-        { href: '/docs/use-in-dsh', label: t('use') },
-        { href: '/docs/models', label: t('admins') },
+        { href: publicPath('/docs', locale), label: t('start') },
+        { href: publicPath('/docs/install', locale), label: t('install') },
+        { href: publicPath('/docs/use-in-dsh', locale), label: t('use') },
+        { href: publicPath('/docs/models', locale), label: t('admins') },
       ],
     },
     {
@@ -59,7 +63,7 @@ export function SiteFooter({ legal, controls, community }: { legal: boolean; con
       <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-10 px-6 pt-12 pb-6 text-sm md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="flex max-w-xs flex-col items-start gap-3">
           {/* The public home is served by the server, not by the app's router. */}
-          <a href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
+          <a href={publicPath('/', locale)} className="flex items-center gap-2.5 font-bold tracking-tight">
             <img src="/logo.svg" alt="" width={26} height={26} />
             {tc('appName')}
           </a>

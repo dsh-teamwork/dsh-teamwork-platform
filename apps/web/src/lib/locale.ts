@@ -1,12 +1,17 @@
 /**
  * The viewer's language. The languages and the rule that picks one are
- * `@dsh-teamwork/shared`'s, which the mobile app reads too. The locale is
- * never in the URL: a chosen one is the profile's or the `locale` cookie,
- * otherwise the browser's.
+ * `@dsh-teamwork/shared`'s, which the mobile app reads too. Console URLs
+ * stay language-neutral. Links to public pages use the rendered language.
  */
 import { isLocale, LOCALES, type Locale, matchLocale } from '@dsh-teamwork/shared';
+import { useLocale } from 'use-intl';
 
 export { isLocale, LOCALES, matchLocale, type Locale };
+
+/** Both the console and the static footer render inside a localized provider. */
+export function useSiteLocale(): Locale {
+  return useLocale() === 'zh-CN' ? 'zh-CN' : 'en';
+}
 
 /**
  * What the server resolved (the profile's, then the cookie, then the

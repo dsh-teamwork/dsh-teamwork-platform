@@ -1,3 +1,10 @@
+import type { Locale } from '@/lib/locale';
+
+/** An unprefixed, root-relative path to a bilingual public page. */
+export function publicPath(path: string, locale: Locale): string {
+  return locale === 'en' ? `/en${path}` : path;
+}
+
 /**
  * The site's own address in a prerendered page. The binary is built once and
  * deployed anywhere, so the page carries this placeholder wherever it names

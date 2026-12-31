@@ -5,6 +5,8 @@ import { useTranslations } from 'use-intl';
 
 import { CardPage, Loading } from '@/components/page';
 import { Button } from '@/components/ui/button';
+import { useSiteLocale } from '@/lib/locale';
+import { publicPath } from '@/public/site';
 
 import { signOutPreviews } from './session-preview';
 import { api, type Session } from './api';
@@ -25,6 +27,7 @@ const SessionContext = createContext<SessionState | null>(null);
  * rather than left spinning.
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const locale = useSiteLocale();
   const t = useTranslations('authErrors');
   const tc = useTranslations('common');
   const [session, setSession] = useState<Session | null>(null);
@@ -56,8 +59,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     await signOutPreviews();
-    window.location.assign('/');
-  }, [t]);
+    window.location.assign(publicPath('/', locale));
+  }, [locale, t]);
 
   if (failed && !session) {
     return (

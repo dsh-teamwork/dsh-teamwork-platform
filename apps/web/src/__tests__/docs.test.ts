@@ -86,10 +86,10 @@ describe('the published documentation', () => {
       expect(html).not.toContain('href="/mobile"');
       const pricing = html.match(/<table[^>]*aria-labelledby="pricing-title".*?<\/table>/s)?.[0];
       for (const section of [header, pricing]) {
-        expect(section, 'Link Cloud DSH to its cloud guide, not local computer pairing').toContain('href="/docs/cloud-dsh"');
-        expect(section, 'Keep local DSH access separate from Cloud DSH').toContain('href="/docs/my-dsh"');
+        expect(section, 'Link Cloud DSH to its cloud guide, not local computer pairing').toContain('href="/en/docs/cloud-dsh"');
+        expect(section, 'Keep local DSH access separate from Cloud DSH').toContain('href="/en/docs/my-dsh"');
       }
-      const guides = (markup = '') => [...markup.matchAll(/href="\/docs\/([^"#]+)"/g)].map((match) => match[1]);
+      const guides = (markup = '') => [...markup.matchAll(/href="\/en\/docs\/([^"#]+)"/g)].map((match) => match[1]);
       expect(guides(pricing?.split('</tbody>')[0])).toEqual([...new Set(guides(header))]);
       expect(pricing?.match(/<th colSpan="3"/gi)).toHaveLength(3);
       expect(html).toContain('/src/public/client.ts');

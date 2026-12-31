@@ -547,9 +547,11 @@ person; every other Bearer is an agent's to the knowledge rules
 
 ### Locale
 
-`en` and `zh-CN`, and **never in the URL**: the profile's `locale`, then the
-`locale` cookie, then `Accept-Language`. The server resolves it for the pages
-it serves (`server/internal/web/locale.go`) and writes it on the console's
+Public bilingual pages use unprefixed Chinese URLs and `/en/` for English.
+Only these pages take their language from the URL; single-language legal pages keep their original paths.
+The console chooses `en` or `zh-CN` from the profile's `locale`, then the
+`locale` cookie, then `Accept-Language`. The server resolves it
+(`server/internal/web/locale.go`) and writes it on the console's
 root element; the console and the closed mobile app read the list and the
 rule from `@dsh-teamwork/shared`. A signed-in choice is written to the profile
 (`POST /api/locale`).
@@ -579,9 +581,8 @@ What a crawler or a link preview reads: an instance's own `robots.txt`,
   (`server/internal/web/web_test.go` holds them together).
 - **Share cards are drawn at build time** in both languages from the brand
   logo and product screenshots. The home page carries `Organization`,
-  `WebSite` and `SoftwareApplication` JSON-LD. Public page URLs do not
-  distinguish locales, so
-  there is no hreflang.
+  `WebSite` and `SoftwareApplication` JSON-LD. Bilingual pages declare both
+  languages through reciprocal hreflang links, with Chinese as `x-default`.
 - **AI crawlers** (`server/internal/web/ai_crawlers.go`, the same list as every
   sibling's `ai-crawlers.ts`): crawlers that gather training data are refused
   in `robots.txt`; search and assistant fetchers are deliberately not named,

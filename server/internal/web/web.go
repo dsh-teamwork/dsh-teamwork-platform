@@ -8,7 +8,9 @@
 // (apps/web/scripts/prerender.mjs) into dist/public, one file per page:
 // home.{locale}[.signed-in].html for /, docs.{slug}.{locale}.html for /docs,
 // and {name}.{locale}.html or {name}.html for /{name}, which is how an
-// edition adds a page (or replaces one) without the server knowing it. Each
+// edition adds a page (or replaces one) without the server knowing it. The
+// Chinese pages use these paths, English ones add /en, and a single-language
+// page such as a legal document has just its unprefixed path. Each
 // names the site's own address as %APP_URL%, written over with APP_URL here,
 // since the binary is built once and deployed anywhere.
 package web
@@ -55,8 +57,12 @@ type Options struct {
 // signed-in or sign-in screen. The sitemap lists none of them.
 var robotsDisallow = []string{"/api/", "/account", "/auth/", "/teams", "/plugin", "/oauth/"}
 
-// pageName is a public page's own address, /{name}: one path segment.
+// pageName matches a public page's name or documentation slug.
 var pageName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+func editionPage(name string) bool {
+	return pageName.MatchString(name) && name != "home" && name != "docs" && name != "en"
+}
 
 // Handler serves the embedded build, or files when an edition replaced it.
 func Handler(files fs.FS, o Options) http.Handler {
@@ -157,23 +163,7 @@ func (s *site) viewer(r *http.Request) (locale string, signedIn bool) {
 
 func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	clean := path.Clean("/" + r.URL.Path)
-	switch clean {
-	case "/":
-		locale, signedIn := s.viewer(r)
-		name := "home." + locale
-		if signedIn {
-			name += ".signed-in"
-		}
-		if b, ok := s.src.page(name + ".html"); ok {
-			// One address, four pages: a cache must key on what chose this one.
-			w.Header().Set("Vary", vary)
-			s.html(w, b)
-			return
-		}
-	case "/docs":
-		s.doc(w, r, "index")
-		return
-	case "/robots.txt", "/sitemap.xml":
+	if clean == "/robots.txt" || clean == "/sitemap.xml" {
 		robots, sitemap := s.robots, s.sitemap
 		if robots == nil {
 			robots, sitemap = s.crawlerFiles()
@@ -187,23 +177,55 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if slug, ok := strings.CutPrefix(clean, "/docs/"); ok {
-		s.doc(w, r, slug)
-		return
-	}
-	// /{name}: a page in the viewer's language, else one in a single language
-	// (the legal pages). Without one, the console routes the path itself.
-	if name := clean[1:]; pageName.MatchString(name) && name != "home" && name != "docs" {
-		locale, _ := s.viewer(r)
-		if b, ok := s.src.page(name + "." + locale + ".html"); ok {
-			w.Header().Set("Vary", vary)
-			s.html(w, b)
+	// The public URL, not a profile, cookie or language header, selects the translation.
+	if clean == "/en" {
+		if r.URL.Path != "/en/" {
+			target := url.URL{Path: "/en/", RawQuery: r.URL.RawQuery}
+			http.Redirect(w, r, target.RequestURI(), http.StatusPermanentRedirect)
 			return
+		}
+		clean = "/en/"
+	}
+	locale := "zh-CN"
+	if strings.HasPrefix(clean, "/en/") {
+		locale = "en"
+		clean = strings.TrimPrefix(clean, "/en")
+	}
+	switch {
+	case clean == "/":
+		_, signedIn := s.viewer(r)
+		name := "home." + locale
+		if signedIn {
+			name += ".signed-in"
 		}
 		if b, ok := s.src.page(name + ".html"); ok {
+			w.Header().Set("Vary", "Cookie, Authorization")
 			s.html(w, b)
 			return
 		}
+	case clean == "/docs":
+		s.doc(w, r, "index", locale)
+		return
+	case strings.HasPrefix(clean, "/docs/"):
+		s.doc(w, r, strings.TrimPrefix(clean, "/docs/"), locale)
+		return
+	}
+	if name := clean[1:]; editionPage(name) {
+		if b, ok := s.src.page(name + "." + locale + ".html"); ok {
+			s.html(w, b)
+			return
+		}
+		if locale != "en" {
+			if b, ok := s.src.page(name + ".html"); ok {
+				s.html(w, b)
+				return
+			}
+		}
+	}
+	// /en/ is for translated public pages only, never the console or static files.
+	if locale == "en" {
+		http.NotFound(w, r)
+		return
 	}
 	if s.src.file(w, r) {
 		return
@@ -222,28 +244,27 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, s.src.missing(), http.StatusNotFound)
 		return
 	}
-	// The console renders in the viewer's language, the profile's first, as
-	// the home page does; it reads it from the root element.
-	locale, _ := s.viewer(r)
+	// The console still reads the viewer's language from the root element.
+	locale, _ = s.viewer(r)
 	w.Header().Set("Vary", vary)
 	s.html(w, bytes.Replace(index, []byte(`<html lang="en">`), []byte(`<html lang="`+locale+`" data-locale="`+locale+`">`), 1))
 }
 
-// doc answers /docs and /docs/{slug} with the page in the viewer's language
-// (docs.{slug}.{locale}.html, apps/web/src/public/docs.tsx), as the home
-// page picks its own; a page this build does not hold is not found.
-func (s *site) doc(w http.ResponseWriter, r *http.Request, slug string) {
-	locale, _ := s.viewer(r)
+// A document this build does not hold is not found rather than the console.
+func (s *site) doc(w http.ResponseWriter, r *http.Request, slug, locale string) {
+	if !pageName.MatchString(slug) {
+		http.NotFound(w, r)
+		return
+	}
 	b, ok := s.src.page("docs." + slug + "." + locale + ".html")
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Vary", vary)
 	s.html(w, b)
 }
 
-// vary is every request header that chooses which page an address answers
+// vary is every request header that chooses which console page an address answers
 // with: the session (a cookie, or a Bearer token), the locale cookie and the
 // browser's languages.
 const vary = "Cookie, Authorization, Accept-Language"
@@ -365,6 +386,40 @@ func robotsGroups() []RobotsGroup {
 	}
 }
 
+// publicPath inverts the public page file names for anonymous requests.
+// Signed-in variants have another suffix and do not create sitemap entries.
+func publicPath(name string) string {
+	stem, ok := strings.CutSuffix(name, ".html")
+	if !ok {
+		return ""
+	}
+	prefix := ""
+	switch {
+	case strings.HasSuffix(stem, ".en"):
+		prefix, stem = "/en", strings.TrimSuffix(stem, ".en")
+	case strings.HasSuffix(stem, ".zh-CN"):
+		stem = strings.TrimSuffix(stem, ".zh-CN")
+	default:
+		if editionPage(stem) {
+			return "/" + stem
+		}
+		return ""
+	}
+	switch stem {
+	case "home":
+		return prefix + "/"
+	case "docs.index":
+		return prefix + "/docs"
+	}
+	if slug, ok := strings.CutPrefix(stem, "docs."); ok && pageName.MatchString(slug) {
+		return prefix + "/docs/" + slug
+	}
+	if editionPage(stem) {
+		return prefix + "/" + stem
+	}
+	return ""
+}
+
 // crawlerFiles are robots.txt and sitemap.xml, from APP_URL and never the
 // Host header, which a stranger can set. The sitemap lists the home page, the
 // documentation, and every other public page this build holds.
@@ -385,40 +440,16 @@ func (s *site) crawlerFiles() (robots, sitemap []byte) {
 	fmt.Fprintf(&b, "Sitemap: %s/sitemap.xml\n", s.opts.AppURL)
 	robots = []byte(b.String())
 
-	// The home page, each documentation page and every other public page
-	// once, by its English (or only) file: the locale is never in the URL.
-	urls := []string{s.opts.AppURL}
-	var docs, pages []string
+	var urls []string
 	for _, name := range s.src.names() {
-		if slug, ok := strings.CutPrefix(name, "docs."); ok {
-			if slug, ok := strings.CutSuffix(slug, ".en.html"); ok {
-				docs = append(docs, slug)
-			}
-			continue
-		}
-		page, ok := strings.CutSuffix(name, ".en.html")
-		if !ok {
-			page, ok = strings.CutSuffix(name, ".html")
-		}
-		if ok && pageName.MatchString(page) && page != "home" {
-			pages = append(pages, page)
+		if p := publicPath(name); p != "" {
+			urls = append(urls, s.opts.AppURL+p)
 		}
 	}
-	slices.Sort(docs)
-	for _, slug := range docs {
-		if slug == "index" {
-			urls = append(urls, s.opts.AppURL+"/docs")
-		} else {
-			urls = append(urls, s.opts.AppURL+"/docs/"+slug)
-		}
-	}
-	slices.Sort(pages)
-	for _, page := range slices.Compact(pages) {
-		urls = append(urls, s.opts.AppURL+"/"+page)
-	}
+	slices.Sort(urls)
 	b.Reset()
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
-	for _, u := range urls {
+	for _, u := range slices.Compact(urls) {
 		fmt.Fprintf(&b, "<url>\n<loc>%s</loc>\n</url>\n", html.EscapeString(u))
 	}
 	b.WriteString("</urlset>\n")
