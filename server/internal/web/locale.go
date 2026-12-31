@@ -6,12 +6,23 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
 // LocaleCookie is the cookie a chosen language is kept in, signed in or not.
 const LocaleCookie = "locale"
+
+// RememberLocale shares the same browser preference with the console.
+func RememberLocale(w http.ResponseWriter, locale string, secure bool) {
+	const age = 365 * 24 * time.Hour
+	http.SetCookie(w, &http.Cookie{
+		Name: LocaleCookie, Value: locale, Path: "/",
+		Expires: time.Now().Add(age), MaxAge: int(age.Seconds()),
+		Secure: secure, SameSite: http.SameSiteLaxMode,
+	})
+}
 
 const defaultLocale = "en"
 
@@ -92,10 +103,7 @@ func AcceptLanguage(header string) []string {
 // ViewerLocale is the language a page renders in, never from the URL: the
 // signed-in profile's choice, then the cookie, then Accept-Language.
 func ViewerLocale(r *http.Request, profile string) string {
-	if wire.IsLocale(profile) {
-		return profile
-	}
-	if locale := RegistrationLocale(r); locale != "" {
+	if locale := preferredLocale(r, profile); locale != "" {
 		return locale
 	}
 	return defaultLocale
@@ -103,8 +111,22 @@ func ViewerLocale(r *http.Request, profile string) string {
 
 // RegistrationLocale keeps the browser choice or a supported language, leaving an unknown preference empty.
 func RegistrationLocale(r *http.Request) string {
+	return preferredLocale(r, "")
+}
+
+func preferredLocale(r *http.Request, profile string) string {
+	if wire.IsLocale(profile) {
+		return profile
+	}
+	if locale := cookieLocale(r); locale != "" {
+		return locale
+	}
+	return matchedLocale(AcceptLanguage(r.Header.Get("Accept-Language")))
+}
+
+func cookieLocale(r *http.Request) string {
 	if c, err := r.Cookie(LocaleCookie); err == nil && wire.IsLocale(c.Value) {
 		return c.Value
 	}
-	return matchedLocale(AcceptLanguage(r.Header.Get("Accept-Language")))
+	return ""
 }

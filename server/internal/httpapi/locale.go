@@ -4,14 +4,10 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
-
-// localeCookieAge is how long a chosen language is remembered: a year.
-const localeCookieAge = 365 * 24 * time.Hour
 
 // chooseLocale is the language picker's one write. The cookie is written for
 // everybody, so a choice made while signed out survives signing in; a
@@ -33,11 +29,7 @@ func (s *Server) chooseLocale(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	http.SetCookie(w, &http.Cookie{
-		Name: web.LocaleCookie, Value: in.Locale, Path: "/",
-		Expires: time.Now().Add(localeCookieAge), MaxAge: int(localeCookieAge.Seconds()),
-		Secure: s.secure(), SameSite: http.SameSiteLaxMode,
-	})
+	web.RememberLocale(w, in.Locale, s.secure())
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

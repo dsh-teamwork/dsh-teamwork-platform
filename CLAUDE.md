@@ -548,7 +548,9 @@ person; every other Bearer is an agent's to the knowledge rules
 ### Locale
 
 Public bilingual pages use unprefixed Chinese URLs and `/en/` for English.
-Only these pages take their language from the URL; single-language legal pages keep their original paths.
+Only `/` negotiates a temporary redirect to `/en/` using console preference order,
+defaulting to Chinese. A first supported browser language is remembered in the
+one-year locale cookie. Explicit public paths keep their language.
 The console chooses `en` or `zh-CN` from the profile's `locale`, then the
 `locale` cookie, then `Accept-Language`. The server resolves it
 (`server/internal/web/locale.go`) and writes it on the console's

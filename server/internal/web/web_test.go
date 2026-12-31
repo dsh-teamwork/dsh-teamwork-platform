@@ -72,10 +72,30 @@ func handler(root fs.FS, v *viewer) http.Handler {
 	return New(root, o)
 }
 
-func TestHomeUsesPathAndSignInOnly(t *testing.T) {
+func TestHomeNegotiation(t *testing.T) {
+	for _, c := range []struct {
+		lang, cookie, remember string
+		status                 int
+	}{
+		{"en-US", "", "en", 302}, {"zh-CN", "", "zh-CN", 200},
+		{"en", "zh-CN", "", 200}, {"zh", "en", "", 302},
+		{"en", "invalid", "en", 302}, {"*", "", "", 200}, {"fr", "", "", 200},
+	} {
+		res := serve(t, handler(build(false), nil), "/?ref=a%20b", map[string]string{"Accept-Language": c.lang, "Cookie": "locale=" + c.cookie})
+		if res.StatusCode != c.status || res.Header.Get("Vary") != vary || res.Header.Get("Cache-Control") != "private, no-store" || (c.status == 302 && res.Header.Get("Location") != "/en/?ref=a%20b") {
+			t.Fatalf("%+v: %d %v", c, res.StatusCode, res.Header)
+		}
+		cookies := res.Cookies()
+		if c.remember == "" && len(cookies) != 0 || c.remember != "" && (len(cookies) != 1 || cookies[0].Value != c.remember || cookies[0].MaxAge != 31536000 || !cookies[0].Secure) {
+			t.Fatalf("%+v: %v", c, cookies)
+		}
+	}
+}
+
+func TestHomeUsesSignIn(t *testing.T) {
 	for _, c := range []struct {
 		path, preferred, want string
-	}{{"/", "en", "home.zh-CN"}, {"/en/", "zh-CN", "home.en"}} {
+	}{{"/", "zh-CN", "home.zh-CN"}, {"/en/", "zh-CN", "home.en"}} {
 		for _, v := range []*viewer{nil, {locale: c.preferred, signedIn: true}} {
 			want := c.want
 			if v != nil {
@@ -85,7 +105,7 @@ func TestHomeUsesPathAndSignInOnly(t *testing.T) {
 			if got := body(t, res); res.StatusCode != 200 || !strings.Contains(got, "<body>"+want+"</body>") {
 				t.Fatalf("%s: %d %s, want %s", c.path, res.StatusCode, got, want)
 			}
-			if res.Header.Get("Vary") != "Cookie, Authorization" || res.Header.Get("Cache-Control") != "no-cache" {
+			if c.path == "/en/" && (res.Header.Get("Vary") != "Cookie, Authorization" || res.Header.Get("Cache-Control") != "no-cache") {
 				t.Fatalf("headers %v", res.Header)
 			}
 		}
