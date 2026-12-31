@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-31 — Align the public web footer with the homepage
+
+- **What:** The shared footer now describes Teamwork as the team AI workspace for DeepSeek Harness in both languages.
+- **Why:** Keep the product description consistent across public pages.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/messages/`
+
 ## 2026-12-30 — Focus local branch checks on critical Postgres paths
 
 - **What:** Run the closed edition's critical Go tests on Postgres for local branch pushes including main. Use UTC, limit local worker contention and retain full remote CI on main and full local release checks.
