@@ -1,3 +1,9 @@
+// Both clients provide WHATWG URL. The shared package deliberately excludes the DOM.
+declare const URL: new (input: string, base?: string) => {
+  origin: string; username: string; password: string; pathname: string; hash: string;
+  searchParams: { get(name: string): string | null };
+};
+
 export function teamLink(raw: string, server: string, teamId: string) {
   const citation = /^(knowledge|artifact):([\w-]+)(?:@([1-9]\d*))?(?:#([^\s#]+))?$/.exec(raw);
   try {
